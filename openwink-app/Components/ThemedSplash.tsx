@@ -12,55 +12,49 @@ import { scheduleOnRN } from "react-native-worklets";
 
 import { ColorTheme } from "../helper/Constants";
 
-/**
- * Themed splash overlay. Mirrors the Android system splash (theme color bg +
- * centered icon held for ~700ms then faded). Absolutely positioned so it can
- * be layered on top of the full app tree while providers/navigation mount
- * underneath.
- *
- * iOS LaunchScreen is static (white/black system bg with a transparent 1×1
- * placeholder), so this overlay covers it as soon as React mounts and is the
- * only theme-aware splash the user actually sees.
- */
-
 const iconByTheme: Record<ColorTheme.ThemeKey, number> = {
-  crystalWhite:       require("../assets/icon_crystal_white.png"),
-  brilliantBlack:     require("../assets/icon_burgundy.png"),
-  classicRed:         require("../assets/icon_classic_red.png"),
-  sunburstYellow:     require("../assets/icon_sunburst_yellow.png"),
-  marinerBlue:        require("../assets/icon_marina_blue.png"),
+  crystalWhite: require("../assets/icon_crystal_white.png"),
+  brilliantBlack: require("../assets/icon_burgundy.png"),
+  classicRed: require("../assets/icon_classic_red.png"),
+  sunburstYellow: require("../assets/icon_sunburst_yellow.png"),
+  marinerBlue: require("../assets/icon_marina_blue.png"),
   britishRacingGreen: require("../assets/icon_british_racing_green.png"),
 };
 
 export const splashBackgroundByTheme: Record<ColorTheme.ThemeKey, string> = {
-  crystalWhite:       "#bd9664",
-  brilliantBlack:     "#550000",
-  classicRed:         "#c8102e",
-  sunburstYellow:     "#ffcc00",
-  marinerBlue:        "#0033a0",
+  crystalWhite: "#bd9664",
+  brilliantBlack: "#550000",
+  classicRed: "#c8102e",
+  sunburstYellow: "#ffcc00",
+  marinerBlue: "#0033a0",
   britishRacingGreen: "#004d26",
 };
 
-// Matches the iOS LaunchScreen backgroundColor in app.config.ts so the JS
-// overlay starts on the exact same color the native screen was showing.
+// Must match the splash backgroundColor in app.config.ts
 const NATIVE_SPLASH_BG = "#004d26";
 
-const FADE_IN_MS  = 250;
-const HOLD_MS     = 700;
+const FADE_IN_MS = 250;
+const HOLD_MS = 700;
 const FADE_OUT_MS = 350;
+const ICON_SIZE = 200;
 
-type Props = {
+interface IThemedSplashProps {
   themeName: ColorTheme.ThemeKey;
   contentReady?: boolean;
   onLayout?: () => void;
   onHidden?: () => void;
-};
+}
 
-export function ThemedSplash({ themeName, contentReady = true, onLayout, onHidden }: Props) {
+export function ThemedSplash({
+  themeName,
+  contentReady = true,
+  onLayout,
+  onHidden,
+}: IThemedSplashProps) {
   const startBg = NATIVE_SPLASH_BG;
-  const endBg   = splashBackgroundByTheme[themeName];
+  const endBg = splashBackgroundByTheme[themeName];
 
-  const fadeIn  = useSharedValue(0);
+  const fadeIn = useSharedValue(0);
   const fadeOut = useSharedValue(1);
 
   useEffect(() => {
@@ -97,33 +91,29 @@ export function ThemedSplash({ themeName, contentReady = true, onLayout, onHidde
   return (
     <Animated.View
       pointerEvents="none"
-      style={[StyleSheet.absoluteFill, styles.container, containerStyle]}
+      style={[
+        StyleSheet.absoluteFill,
+        { alignItems: "center", justifyContent: "center" },
+        containerStyle,
+      ]}
       onLayout={onLayout}
     >
-      <Animated.View style={[styles.iconMask, iconStyle]}>
-        <Animated.Image source={iconByTheme[themeName]} style={styles.icon} />
+      <Animated.View
+        style={[
+          {
+            width: ICON_SIZE,
+            height: ICON_SIZE,
+            borderRadius: ICON_SIZE / 2,
+            overflow: "hidden",
+          },
+          iconStyle,
+        ]}
+      >
+        <Animated.Image
+          source={iconByTheme[themeName]}
+          style={{ width: "100%", height: "100%", resizeMode: "cover" }}
+        />
       </Animated.View>
     </Animated.View>
   );
 }
-
-const ICON_SIZE = 200;
-const ICON_RADIUS = ICON_SIZE / 2;
-
-const styles = StyleSheet.create({
-  container: {
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  iconMask: {
-    width: ICON_SIZE,
-    height: ICON_SIZE,
-    borderRadius: ICON_RADIUS,
-    overflow: "hidden",
-  },
-  icon: {
-    width: "100%",
-    height: "100%",
-    resizeMode: "cover",
-  },
-});

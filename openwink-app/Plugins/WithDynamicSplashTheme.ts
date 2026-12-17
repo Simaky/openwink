@@ -9,54 +9,32 @@ import {
 import * as fs from "fs";
 import * as path from "path";
 
-/**
- * Dynamic splash + adaptive icon per color theme for Android.
- *
- * `@howincodes/expo-dynamic-app-icon` already switches the launcher icon at
- * runtime by toggling `<activity-alias>` entries. The catch: an alias can't
- * carry its own `android:theme`, so a stock setup would always show the same
- * splash regardless of which icon is active.
- *
- * To work around that, this plugin:
- *   1. Marks `MainActivity` as `open` and generates an empty Kotlin subclass
- *      per theme (`MainActivity<Name>Impl`).
- *   2. Adds a splash theme + background color resource per theme.
- *   3. Points `MainActivity` at the default variant's splash (so the first
- *      launch — before any `setAppIcon()` call — matches the default theme).
- *   4. Re-points each dynamic-icon alias at its matching `Impl`, so once the
- *      library swaps the icon, the new alias launches into the right splash.
- *
- * MainActivity stays the default launcher at install time; aliases are kept
- * disabled and only get enabled by `setAppIcon()` (which also disables
- * MainActivity). That keeps the canonical Expo/EAS build flow working —
- * including `npx expo run:android` — with no manual gradle dance.
- *
- * Adding a new theme: append to `variants` and drop the icon PNG into
- * ./assets/.
- */
+// An activity-alias can not have its own theme, so every icon color gets an empty
+// MainActivity subclass with its own splash theme and the alias is pointed at it.
+// Keys must match the expo-dynamic-app-icon names in app.config.ts
 
 type Variant = {
-  key: string;       // Alias name used by expo-dynamic-app-icon
-  name: string;      // PascalCase, used for the Impl class + style names
-  color: string;     // Splash background
-  iconPath: string;  // Foreground PNG, relative to project root
+  key: string;
+  name: string;
+  color: string;
+  iconPath: string;
 };
 
 const variants: Variant[] = [
-  { key: "white",  name: "White",  color: "#bd9664", iconPath: "./assets/icon_crystal_white_android.png" },
-  { key: "black",  name: "Black",  color: "#550000", iconPath: "./assets/icon_burgundy_android.png" },
-  { key: "red",    name: "Red",    color: "#c8102e", iconPath: "./assets/icon_classic_red_android.png" },
+  { key: "white", name: "White", color: "#bd9664", iconPath: "./assets/icon_crystal_white_android.png" },
+  { key: "black", name: "Black", color: "#550000", iconPath: "./assets/icon_burgundy_android.png" },
+  { key: "red", name: "Red", color: "#c8102e", iconPath: "./assets/icon_classic_red_android.png" },
   { key: "yellow", name: "Yellow", color: "#ffcc00", iconPath: "./assets/icon_sunburst_yellow_android.png" },
-  { key: "blue",   name: "Blue",   color: "#0033a0", iconPath: "./assets/icon_marina_blue_android.png" },
-  { key: "green",  name: "Green",  color: "#004d26", iconPath: "./assets/icon_british_racing_green_android.png" },
+  { key: "blue", name: "Blue", color: "#0033a0", iconPath: "./assets/icon_marina_blue_android.png" },
+  { key: "green", name: "Green", color: "#004d26", iconPath: "./assets/icon_british_racing_green_android.png" },
 ];
 
 const defaultKey = "green";
 const densities = ["mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi"];
 
-const implClass    = (v: Variant) => `MainActivity${v.name}Impl`;
-const splashTheme  = (v: Variant) => `Theme.App.SplashScreen.${v.name}`;
-const bgColorName  = (v: Variant) => `${v.key}_background`;
+const implClass = (v: Variant) => `MainActivity${v.name}Impl`;
+const splashTheme = (v: Variant) => `Theme.App.SplashScreen.${v.name}`;
+const bgColorName = (v: Variant) => `${v.key}_background`;
 
 const adaptiveIconXml = (key: string) => `<?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
@@ -98,7 +76,7 @@ const withAdaptiveIcons: ConfigPlugin = (config) =>
   withDangerousMod(config, [
     "android",
     (cfg) => {
-      const resDir    = path.join(cfg.modRequest.platformProjectRoot, "app/src/main/res");
+      const resDir = path.join(cfg.modRequest.platformProjectRoot, "app/src/main/res");
       const anydpiDir = path.join(resDir, "mipmap-anydpi-v26");
       fs.mkdirSync(anydpiDir, { recursive: true });
 
@@ -144,9 +122,9 @@ const withSplashStyles: ConfigPlugin = (config) =>
       const entry = {
         $: { name: splashTheme(v), parent: "Theme.SplashScreen" },
         item: [
-          { $: { name: "windowSplashScreenBackground" },   _: `@color/${bgColorName(v)}` },
+          { $: { name: "windowSplashScreenBackground" }, _: `@color/${bgColorName(v)}` },
           { $: { name: "windowSplashScreenAnimatedIcon" }, _: `@mipmap/${v.key}` },
-          { $: { name: "postSplashScreenTheme" },          _: "@style/AppTheme" },
+          { $: { name: "postSplashScreenTheme" }, _: "@style/AppTheme" },
         ],
       };
       const i = styles.findIndex((s) => s.$.name === entry.$.name);
@@ -156,8 +134,7 @@ const withSplashStyles: ConfigPlugin = (config) =>
     return cfg;
   });
 
-// MainActivity stays the launcher (default variant splash); aliases target the
-// matching Impl and are disabled until the library enables one at runtime.
+// MainActivity stays the launcher, aliases stay disabled until setAppIcon() enables one
 const withManifestRewrites: ConfigPlugin = (config) =>
   withAndroidManifest(config, (cfg) => {
     const manifest = cfg.modResults.manifest;

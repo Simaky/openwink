@@ -42,11 +42,8 @@ export default function App() {
     CustomButtonFrequencyStore.decay();
   }, []);
 
-  // iOS LaunchScreen is static, so a JS overlay drives the themed splash —
-  // its onLayout hides the native screen as soon as the overlay is on screen.
-  // Android's native SplashScreen API already renders the per-theme icon and
-  // background via the dynamic-splash-theme plugin, so we just hide it once
-  // fonts are ready.
+  // iOS splash is static, so the ThemedSplash overlay hides it once it is on screen.
+  // Android already shows the themed splash natively, so just hide it when fonts load.
   const handleOverlayLayout = useCallback(() => {
     SplashScreen.hideAsync().catch(() => { });
   }, []);
