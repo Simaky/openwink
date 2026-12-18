@@ -16,7 +16,6 @@ const ICON_NAME_BY_THEME: Record<ColorTheme.ThemeKey, string> = {
 };
 
 type StyleSheetInterface = {
-  tabContainer: ViewStyle;
   container: ViewStyle;
   infoContainer: ViewStyle;
   infoBoxOuter: ViewStyle;
@@ -32,10 +31,8 @@ type StyleSheetInterface = {
   headlightStatusBarUnderlay: ViewStyle;
   headlightStatusBarOverlay: ViewStyle;
 
-  moduleSettingsContainer: ViewStyle;
   contentContainer: ViewStyle;
   homeScreenConnectionButton: ViewStyle;
-  homeScreenConnectionButtonPressed: ViewStyle;
   homeScreenConnectionButtonText: TextStyle;
   homeScreenButtonsContainer: ViewStyle;
   labelHeader: TextStyle;
@@ -44,8 +41,6 @@ type StyleSheetInterface = {
   mainLongButtonPressableView: ViewStyle;
   mainLongButtonPressableText: TextStyle;
   mainLongButtonPressableIcon: ViewStyle;
-
-  settingsDropdownContainer: ViewStyle;
 
   modalBackground: ViewStyle;
   modalSettingsContentContainer: ViewStyle;
@@ -60,28 +55,12 @@ type StyleSheetInterface = {
 
   subSettingHeaderText: TextStyle;
 
-  intervalInfoContainer: ViewStyle;
   tooltipContainer: ViewStyle;
   tooltipContainerText: TextStyle;
   tooltipContainerView: ViewStyle;
   tooltipText: TextStyle;
-  tooltipIcon: ViewStyle;
 
-  rangeSliderContainer: ViewStyle;
-  rangeSliderStyle: ViewStyle;
-  rangeSliderLowText: TextStyle;
-  rangeSliderThumb: ViewStyle;
-  rangeSliderThumbDisabled: ViewStyle;
-  rangeSliderRailSelected: ViewStyle;
-  rangeSliderRailSelectedDisabled: ViewStyle;
-  rangeSliderRail: ViewStyle;
-  rangeSliderSubtextView: ViewStyle;
-  rangeSliderSubtext: TextStyle;
   rangeSliderButtonsView: ViewStyle;
-  rangeSliderButtons: ViewStyle;
-  rangeSliderButtonsPressed: ViewStyle;
-  rangeSliderButtonsDisabled: ViewStyle;
-  rangeSliderButtonsText: TextStyle;
 
   waveTextEntry: ViewStyle | TextStyle;
   text: TextStyle;
@@ -203,19 +182,6 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
 function createThemeStyles(themeColors: ThemeColors, insets: EdgeInsets) {
   return StyleSheet.create<StyleSheetInterface>({
-    tabContainer: {
-      backgroundColor: themeColors.backgroundPrimaryColor,
-      height: "100%",
-      padding: 15,
-      paddingBottom: 15,
-      paddingLeft: 15 + insets.left,
-      paddingRight: 15 + insets.right,
-      display: "flex",
-      flexDirection: "column",
-      alignItems: "center",
-      rowGap: 18,
-      // margin: 10,
-    },
     container: {
       backgroundColor: themeColors.backgroundPrimaryColor,
       height: "100%",
@@ -311,18 +277,6 @@ function createThemeStyles(themeColors: ThemeColors, insets: EdgeInsets) {
       fontSize: 16,
       textAlign: "center",
     },
-    moduleSettingsContainer: {
-      backgroundColor: themeColors.backgroundPrimaryColor,
-      height: "100%",
-      padding: 15,
-      paddingBottom: 15 + insets.bottom,
-      paddingLeft: 15 + insets.left,
-      paddingRight: 15 + insets.right,
-      display: "flex",
-      flexDirection: "column",
-      alignItems: "center",
-      rowGap: 40,
-    },
     contentContainer: {
       display: "flex",
       flexDirection: "column",
@@ -333,17 +287,6 @@ function createThemeStyles(themeColors: ThemeColors, insets: EdgeInsets) {
     },
     homeScreenConnectionButton: {
       backgroundColor: themeColors.backgroundSecondaryColor,
-      display: "flex",
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      padding: 15,
-      paddingVertical: 12,
-      borderRadius: 7,
-      width: "67.5%"
-    },
-    homeScreenConnectionButtonPressed: {
-      backgroundColor: themeColors.buttonColor,
       display: "flex",
       flexDirection: "row",
       alignItems: "center",
@@ -409,16 +352,6 @@ function createThemeStyles(themeColors: ThemeColors, insets: EdgeInsets) {
       fontFamily: "IBMPlexSans_500Medium",
     },
     mainLongButtonPressableIcon: { marginRight: 10 },
-    settingsDropdownContainer: {
-      width: "100%",
-      display: "flex",
-      flexDirection: "column",
-      alignItems: "center",
-      justifyContent: "center",
-      rowGap: 10,
-      backgroundColor: themeColors.dropdownColor,
-      borderRadius: 8,
-    },
 
 
     modalBackground: {
@@ -515,25 +448,14 @@ function createThemeStyles(themeColors: ThemeColors, insets: EdgeInsets) {
       // width: "50%",
       marginRight: 4,
     },
-    intervalInfoContainer: {
-      backgroundColor: themeColors.backgroundPrimaryColor,
-      width: "100%",
-      padding: 10,
-      display: "flex",
-      flexDirection: "column",
-      alignItems: "center",
-      justifyContent: "flex-start",
-      rowGap: 20,
-    },
     tooltipContainer: {
       backgroundColor: themeColors.backgroundSecondaryColor,
       borderRadius: 7
     },
     tooltipContainerText: {
       color: themeColors.textColor,
-      textAlign: "center",
-      fontFamily: "IBMPlexSans_500Medium",
-      padding: 5,
+      textAlign: "left",
+      fontFamily: "IBMPlexSans_400Regular",
     },
     tooltipContainerView: {
       display: "flex",
@@ -547,122 +469,12 @@ function createThemeStyles(themeColors: ThemeColors, insets: EdgeInsets) {
       fontFamily: "IBMPlexSans_700Bold",
       fontSize: 22,
     },
-    tooltipIcon: { marginTop: 6 },
-    rangeSliderContainer: {
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "flex-start",
-      width: "100%",
-      rowGap: 10,
-    },
-    rangeSliderStyle: {
-      width: "80%",
-      height: 10,
-      marginTop: 10
-    },
-    rangeSliderLowText: {
-      color: themeColors.headerTextColor,
-      fontFamily: "IBMPlexSans_700Bold",
-      fontSize: 15,
-      textAlign: "center",
-      marginLeft: -15,
-      width: "auto",
-    },
-    rangeSliderThumb: {
-      width: 25,
-      height: 25,
-      borderRadius: 15,
-      borderWidth: 3.5,
-      borderColor: themeColors.backgroundPrimaryColor,
-      backgroundColor: themeColors.buttonColor
-    },
-    rangeSliderThumbDisabled: {
-      width: 25,
-      height: 25,
-      borderRadius: 15,
-      borderWidth: 0,
-      borderColor: themeColors.backgroundPrimaryColor,
-      backgroundColor: themeColors.disabledButtonColor,
-    },
-    rangeSliderRailSelected: {
-      height: 5,
-      borderRadius: 3,
-      backgroundColor: themeColors.buttonColor,
-    },
-    rangeSliderRailSelectedDisabled: {
-      height: 5,
-      borderRadius: 3,
-      backgroundColor: themeColors.disabledButtonColor,
-    },
-    rangeSliderRail: {
-      flex: 1,
-      height: 5,
-      borderRadius: 3,
-      backgroundColor: themeColors.disabledButtonColor
-    },
-    rangeSliderSubtextView: {
-      width: "85%",
-      marginTop: -5,
-      display: "flex",
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-    },
-    rangeSliderSubtext: {
-      fontSize: 15,
-      fontFamily: "IBMPlexSans_500Medium",
-      color: themeColors.headerTextColor
-    },
     rangeSliderButtonsView: {
       display: "flex",
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-evenly",
       width: "100%"
-    },
-    rangeSliderButtons: {
-      backgroundColor: themeColors.backgroundSecondaryColor,
-      width: "auto",
-      paddingVertical: 10,
-      display: "flex",
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      borderRadius: 8,
-      paddingHorizontal: 15,
-      paddingRight: 10,
-      columnGap: 10,
-    },
-    rangeSliderButtonsPressed: {
-      backgroundColor: themeColors.buttonColor,
-      width: "auto",
-      paddingVertical: 10,
-      display: "flex",
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      borderRadius: 8,
-      paddingHorizontal: 15,
-      paddingRight: 10,
-      columnGap: 10,
-    },
-    rangeSliderButtonsDisabled: {
-      backgroundColor: themeColors.disabledButtonColor,
-      width: "auto",
-      paddingVertical: 10,
-      display: "flex",
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      borderRadius: 8,
-      paddingHorizontal: 15,
-      paddingRight: 10,
-      columnGap: 10,
-    },
-    rangeSliderButtonsText: {
-      color: themeColors.textColor,
-      fontSize: 17,
-      fontFamily: "IBMPlexSans_500Medium"
     },
     waveTextEntry: {
       backgroundColor: themeColors.backgroundPrimaryColor,
