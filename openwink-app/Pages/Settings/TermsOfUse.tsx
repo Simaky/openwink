@@ -1,4 +1,6 @@
-import { Linking, ScrollView, Text, View } from "react-native";
+import { Linking, Platform, Text } from "react-native";
+import { Column, FieldGroup, Host, ListItem, RNHostView } from "@expo/ui";
+import { listRowBackground, scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
 
 import { useColorTheme } from "../../hooks/useColorTheme";
 import { PRIVACY_POLICY_URL } from "../../helper/Constants";
@@ -34,60 +36,61 @@ const TERMS_SECTIONS: { title: string; body: string; showPrivacyLink?: boolean }
 
 export function TermsOfUse() {
 
-  const { theme, colorTheme, themeName } = useColorTheme();
+  const { colorTheme, themeName } = useColorTheme();
   const linkColor = themeName === "crystalWhite" ? "#1d4ed8" : "#99c3ff";
 
+  const rowBackground = Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor)] : undefined;
+  // compose rows take the theme colour from a list item, swiftui rows from the modifier
+  const controlRow = (control: React.ReactElement) => Platform.OS === "android" ? <ListItem colors={{ containerColor: colorTheme.backgroundSecondaryColor }}>{control}</ListItem> : control;
+
   return (
-    <View style={theme.container}>
-      <View style={{
-        width: "100%",
-        flex: 1,
-      }}>
-        <ScrollView
-          style={{ width: "100%" }}
-          contentContainerStyle={[
-            theme.infoContainer,
-          ]}
-          showsVerticalScrollIndicator={false}
-        >
-          {TERMS_SECTIONS.map((section) => (
-            <View key={section.title} style={[theme.infoBoxOuter, { width: "100%" }]}>
-              <Text style={[theme.infoBoxOuterText, { fontSize: 17 }]}>
-                {section.title}
-              </Text>
-              <View style={[theme.infoBoxInner, { paddingVertical: 12 }]}>
-                <Text
-                  style={{
-                    color: `${colorTheme.headerTextColor}CC`,
-                    fontFamily: "IBMPlexSans_400Regular",
-                    fontSize: 14,
-                    lineHeight: 20,
-                    textAlign: "left",
-                    width: "100%",
-                  }}
-                >
-                  {section.body}
-                  {section.showPrivacyLink ? (
-                    <>
-                      {" See the "}
-                      <Text
-                        onPress={() => Linking.openURL(PRIVACY_POLICY_URL)}
-                        style={{
-                          color: linkColor,
-                          textDecorationLine: "underline",
-                        }}
-                      >
-                        Privacy Policy
-                      </Text>
-                      {" for more info."}
-                    </>
-                  ) : null}
-                </Text>
-              </View>
-            </View>
-          ))}
-        </ScrollView>
-      </View>
-    </View>
+    <Host
+      style={{ flex: 1 }}
+      colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
+      seedColor={colorTheme.buttonColor}
+    >
+      <FieldGroup
+        style={{ backgroundColor: colorTheme.backgroundPrimaryColor }}
+        modifiers={Platform.OS === "ios" ? [scrollContentBackground("hidden")] : undefined}
+      >
+        {TERMS_SECTIONS.map((section) => (
+          <FieldGroup.Section key={section.title} title={section.title}>
+            {controlRow(
+              <Column modifiers={rowBackground}>
+                <RNHostView matchContents={{ vertical: true }}>
+                  <Text
+                    style={{
+                      color: `${colorTheme.headerTextColor}CC`,
+                      fontSize: 15,
+                      lineHeight: 22,
+                      textAlign: "left",
+                      width: "100%",
+                      paddingVertical: 4,
+                    }}
+                  >
+                    {section.body}
+                    {section.showPrivacyLink ? (
+                      <>
+                        {" See the "}
+                        <Text
+                          onPress={() => Linking.openURL(PRIVACY_POLICY_URL)}
+                          style={{
+                            color: linkColor,
+                            textDecorationLine: "underline",
+                          }}
+                        >
+                          Privacy Policy
+                        </Text>
+                        {" for more info."}
+                      </>
+                    ) : null}
+                  </Text>
+                </RNHostView>
+              </Column>
+            )}
+          </FieldGroup.Section>
+        ))}
+      </FieldGroup>
+    </Host>
   );
 }

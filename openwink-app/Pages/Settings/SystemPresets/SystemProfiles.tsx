@@ -1,8 +1,8 @@
 import { ConfirmationModal, ExportModal, SearchBarFilter, TooltipHeader, ExportSettingOptions } from "../../../Components";
 import { useColorTheme } from "../../../hooks/useColorTheme";
 import { useNavigation } from "@react-navigation/native";
-import { Pressable, ScrollView, Text, View } from "react-native";
-import { Fragment, useCallback, useEffect, useState } from "react";
+import { Platform, Pressable, Text, View } from "react-native";
+import { useCallback, useEffect, useState } from "react";
 import { SettingsPreset, SettingsPresetsStore } from "../../../Storage/SettingsPresetsStore";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import AntDesign from "@expo/vector-icons/AntDesign";
@@ -12,9 +12,12 @@ import * as DocumentPicker from "expo-document-picker";
 import { File } from "expo-file-system";
 import RNHapticFeedback from "react-native-haptic-feedback";
 import Toast from "react-native-toast-message";
+import { FieldGroup, Host, ListItem, RNHostView } from "@expo/ui";
+import { listRowBackground, onLongPressGesture, scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
+import { combinedClickable } from "@expo/ui/jetpack-compose/modifiers";
 
 export function SystemProfiles() {
-  const { theme, colorTheme } = useColorTheme();
+  const { theme, colorTheme, themeName } = useColorTheme();
   const [presets, setAllPresets] = useState([] as SettingsPreset[]);
   const [filteredPresets, setFilteredPresets] = useState([] as SettingsPreset[]);
   const [profileNameForEdit, setProfileNameForEdit] = useState<string | undefined>(undefined);
@@ -171,6 +174,11 @@ export function SystemProfiles() {
     fetchProfiles();
   }, []);
 
+  const rowBackground = Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor)] : undefined;
+  const rowColors = { containerColor: colorTheme.backgroundSecondaryColor };
+  // ios wraps row icons itself, compose stretches them unless hosted
+  const hostIcon = (icon: React.ReactElement) => Platform.OS === "android" ? <RNHostView matchContents>{icon}</RNHostView> : icon;
+
 
   return (
     <>
@@ -242,112 +250,64 @@ export function SystemProfiles() {
         </View>
 
 
-        <ScrollView
-          style={{ width: "100%", flex: 1 }}
-          contentContainerStyle={{
-            width: "100%",
-            alignItems: "center",
-            rowGap: 15,
-            paddingTop: 10,
-            paddingBottom: 25,
-          }}
-          showsVerticalScrollIndicator={false}
+        <Host
+          style={{ flex: 1, width: "100%" }}
+          colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
+          seedColor={colorTheme.buttonColor}
         >
-          <View style={{
-            width: "90%",
-            alignItems: "center",
-            rowGap: 15,
-          }}>
-            {
-              (presets.length > 0) ?
-                filteredPresets.map((preset) => (
-                  <Fragment
-                    key={`${preset.name}-${preset.createdAt}`}
+          <FieldGroup
+            style={{ backgroundColor: colorTheme.backgroundPrimaryColor }}
+            modifiers={Platform.OS === "ios" ? [scrollContentBackground("hidden")] : undefined}
+          >
+            <FieldGroup.Section>
+              {
+                (presets.length > 0) ?
+                  filteredPresets.map((preset) => {
+                    const editPreset = () => { setProfileNameForEdit(preset.name); setConfirmationModalOpen(true); RNHapticFeedback.trigger("longPress", { ignoreAndroidSystemSettings: false }); };
+                    return (
+                      <ListItem
+                        key={`${preset.name}-${preset.createdAt}`}
+                        // compose needs one modifier for both presses, swiftui adds the long press to the row button
+                        onPress={Platform.OS === "ios" ? () => setPresetToApply(preset.name) : undefined}
+                        supportingText={`Modified ${new Date(preset.updatedAt).toLocaleDateString()}`}
+                        trailing={hostIcon(
+                          <View style={{ flexDirection: "row", alignItems: "center", columnGap: 25 }}>
+                            <Pressable hitSlop={15} onPress={() => { setProfileNameForExport(preset.name); setExportOptionsOpen(true); }}>
+                              {({ pressed }) => (
+                                <IonIcons name="share-social-outline" color={pressed ? colorTheme.buttonColor : colorTheme.headerTextColor} size={20} />
+                              )}
+                            </Pressable>
+
+                            <Pressable hitSlop={10} onPress={() => { setProfileNameForEdit(preset.name); setDeleteConfirmationOpen(true) }}>
+                              {({ pressed }) => (
+                                <IonIcons name="close" color={pressed ? colorTheme.buttonColor : colorTheme.headerTextColor} size={20} />
+                              )}
+                            </Pressable>
+                          </View>
+                        )}
+                        modifiers={
+                          Platform.OS === "ios"
+                            ? [listRowBackground(colorTheme.backgroundSecondaryColor), onLongPressGesture(editPreset)]
+                            : [combinedClickable({ onClick: () => setPresetToApply(preset.name), onLongClick: editPreset })]
+                        }
+                        colors={rowColors}
+                      >
+                        {preset.name}
+                      </ListItem>
+                    )
+                  })
+                  : <ListItem
+                    supportingText="Create one above!"
+                    modifiers={rowBackground}
+                    colors={rowColors}
                   >
-                    <Pressable
-                      style={({ pressed }) => ({
-                        backgroundColor: pressed ? colorTheme.buttonColor : colorTheme.backgroundSecondaryColor,
-                        width: "100%",
-                        flexDirection: "row",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        paddingLeft: 15,
-                        paddingRight: 10,
-                        height: 45,
-                        borderRadius: 7,
-                      })}
-                      onPress={() => setPresetToApply(preset.name)}
-                      onLongPress={() => { setProfileNameForEdit(preset.name); setConfirmationModalOpen(true); RNHapticFeedback.trigger("longPress", { ignoreAndroidSystemSettings: false }); }}
-                    >
+                    No Profiles Created
+                  </ListItem>
+              }
+            </FieldGroup.Section>
+          </FieldGroup>
+        </Host>
 
-                      <View style={{
-                        flex: 1,
-                        marginRight: 8,
-                        flexDirection: "row",
-                        alignItems: "center",
-                        justifyContent: "flex-start",
-                        columnGap: 8
-                      }}>
-                        <Text
-                          numberOfLines={1}
-                          ellipsizeMode="tail"
-                          style={{
-                            flexShrink: 1,
-                            color: colorTheme.textColor,
-                            fontFamily: "IBMPlexSans_500Medium",
-                            fontSize: 16,
-                          }}
-                        >
-                          {preset.name}
-                        </Text>
-                      </View>
-
-                      <View style={{ flexShrink: 0, flexDirection: "row", alignItems: "center", justifyContent: "center", columnGap: 12 }}>
-
-                        <Text
-                          style={{
-                            color: `${colorTheme.disabledButtonColor}70`,
-                            fontSize: 12,
-                            fontFamily: "IBMPlexSans_500Medium"
-                          }}
-                        >
-                          Modified {new Date(preset.updatedAt).toLocaleDateString()}
-                        </Text>
-
-                        <Pressable hitSlop={15} onPress={() => { setProfileNameForExport(preset.name); setExportOptionsOpen(true); }}>
-                          {({ pressed }) => (
-                            <IonIcons name="share-social-outline" color={pressed ? colorTheme.buttonColor : colorTheme.textColor} size={19} />
-                          )}
-                        </Pressable>
-
-                        <Pressable hitSlop={10} onPress={() => { setProfileNameForEdit(preset.name); setDeleteConfirmationOpen(true) }}>
-                          {({ pressed }) => (
-                            <IonIcons name="close" color={pressed ? colorTheme.buttonColor : colorTheme.textColor} size={22} />
-                          )}
-                        </Pressable>
-                      </View>
-
-                    </Pressable>
-
-                  </Fragment>
-                ))
-                : <Text style={{
-                  color: colorTheme.headerTextColor,
-                  fontFamily: "IBMPlexSans_500Medium",
-                  fontSize: 18,
-                  textAlign: "center",
-                }}>
-                  No Profiles Created{"\n"}
-                  <Text style={{
-                    fontSize: 15,
-                    fontFamily: "IBMPlexSans_400Regular"
-                  }}>
-                    Create one above!
-                  </Text>
-                </Text>
-            }
-          </View>
-        </ScrollView>
 
       </View>
 
