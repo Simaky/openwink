@@ -3,11 +3,10 @@ import { Pressable, Text, View } from "react-native";
 import { ScrollView } from "react-native-gesture-handler";
 import BottomSheet from "@gorhom/bottom-sheet";
 import IonIcons from "@expo/vector-icons/Ionicons";
-import { RouteProp, useFocusEffect, useRoute } from "@react-navigation/native";
+import { useFocusEffect } from "@react-navigation/native";
 
 import {
   CommandSequenceBottomSheet,
-  HeaderWithBackButton,
   SearchBarFilter,
 } from "../../Components";
 import { CustomCommandStore } from "../../Storage";
@@ -22,12 +21,6 @@ import ToggleSwitch from "toggle-switch-react-native";
 
 
 const FILTERS = ["Delay", ...DefaultCommandValueEnglish] as const;
-
-type ParamList = {
-  CustomCommands: {
-    back: string;
-  };
-};
 
 export function CustomCommands() {
   const { theme, colorTheme } = useColorTheme();
@@ -51,9 +44,6 @@ export function CustomCommands() {
   const bottomSheetRef = useRef<BottomSheet>(null);
   const [displayedCommand, setDisplayedCommand] =
     useState<CommandOutput | null>(null);
-
-  const route = useRoute<RouteProp<ParamList, "CustomCommands">>();
-  const { back } = route.params;
 
 
   const [commandLoop, setCommandLoop] = useState(false);
@@ -112,13 +102,6 @@ export function CustomCommands() {
 
   return (
     <View style={theme.container}>
-      <HeaderWithBackButton
-        backText={back}
-        headerText="Run Custom"
-        headerTextStyle={theme.settingsHeaderText}
-        deviceStatus
-      />
-
       <View style={[theme.contentContainer, { flex: 1 }]}>
         <MiataHeadlights
           leftStatus={leftStatus}

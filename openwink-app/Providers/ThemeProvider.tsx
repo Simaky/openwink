@@ -33,9 +33,6 @@ type StyleSheetInterface = {
   headlightStatusBarOverlay: ViewStyle;
 
   moduleSettingsContainer: ViewStyle;
-  headerContainer: ViewStyle;
-  settingsHeaderText: TextStyle;
-  headerText: TextStyle;
   contentContainer: ViewStyle;
   homeScreenConnectionButton: ViewStyle;
   homeScreenConnectionButtonPressed: ViewStyle;
@@ -47,11 +44,6 @@ type StyleSheetInterface = {
   mainLongButtonPressableView: ViewStyle;
   mainLongButtonPressableText: TextStyle;
   mainLongButtonPressableIcon: ViewStyle;
-
-  backButtonContainer: ViewStyle;
-  backButtonContainerText: TextStyle;
-  backButtonContainerTextPressed: TextStyle;
-  backButtonContainerIcon: ViewStyle;
 
   settingsDropdownContainer: ViewStyle;
 
@@ -90,12 +82,6 @@ type StyleSheetInterface = {
   rangeSliderButtonsPressed: ViewStyle;
   rangeSliderButtonsDisabled: ViewStyle;
   rangeSliderButtonsText: TextStyle;
-
-  platformPressableView: ViewStyle;
-  bottomTabsBackground: ViewStyle;
-  bottomTabsPill: ViewStyle;
-  bottomTabsPillActive: ViewStyle;
-  bottomTabsPillFocusedText: TextStyle;
 
   waveTextEntry: ViewStyle | TextStyle;
   text: TextStyle;
@@ -221,7 +207,6 @@ function createThemeStyles(themeColors: ThemeColors, insets: EdgeInsets) {
       backgroundColor: themeColors.backgroundPrimaryColor,
       height: "100%",
       padding: 15,
-      paddingTop: 15 + insets.top,
       paddingBottom: 15,
       paddingLeft: 15 + insets.left,
       paddingRight: 15 + insets.right,
@@ -235,7 +220,6 @@ function createThemeStyles(themeColors: ThemeColors, insets: EdgeInsets) {
       backgroundColor: themeColors.backgroundPrimaryColor,
       height: "100%",
       padding: 15,
-      paddingTop: 15 + insets.top,
       paddingBottom: 15 + insets.bottom,
       paddingLeft: 15 + insets.left,
       paddingRight: 15 + insets.right,
@@ -331,7 +315,6 @@ function createThemeStyles(themeColors: ThemeColors, insets: EdgeInsets) {
       backgroundColor: themeColors.backgroundPrimaryColor,
       height: "100%",
       padding: 15,
-      paddingTop: 15 + insets.top,
       paddingBottom: 15 + insets.bottom,
       paddingLeft: 15 + insets.left,
       paddingRight: 15 + insets.right,
@@ -339,25 +322,6 @@ function createThemeStyles(themeColors: ThemeColors, insets: EdgeInsets) {
       flexDirection: "column",
       alignItems: "center",
       rowGap: 40,
-    },
-    headerContainer: {
-      display: "flex",
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      width: "100%",
-    },
-    settingsHeaderText: {
-      fontSize: 30,
-      color: themeColors.headerTextColor,
-      marginRight: 4,
-      fontFamily: "IBMPlexSans_700Bold"
-    },
-    headerText: {
-      fontSize: 40,
-      color: themeColors.headerTextColor,
-      // width: "100%",
-      fontFamily: "IBMPlexSans_700Bold"
     },
     contentContainer: {
       display: "flex",
@@ -445,26 +409,6 @@ function createThemeStyles(themeColors: ThemeColors, insets: EdgeInsets) {
       fontFamily: "IBMPlexSans_500Medium",
     },
     mainLongButtonPressableIcon: { marginRight: 10 },
-    backButtonContainer: {
-      display: "flex",
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "flex-start",
-      columnGap: 6,
-      // height: "100%"
-    },
-    backButtonContainerText: {
-      color: themeColors.headerTextColor,
-      fontWeight: "500",
-      fontSize: 20,
-      fontFamily: "IBMPlexSans_500Medium",
-    },
-    backButtonContainerTextPressed: {
-      color: themeColors.buttonColor,
-      fontSize: 20,
-      fontFamily: "IBMPlexSans_500Medium",
-    },
-    backButtonContainerIcon: { marginTop: 4 },
     settingsDropdownContainer: {
       width: "100%",
       display: "flex",
@@ -719,47 +663,6 @@ function createThemeStyles(themeColors: ThemeColors, insets: EdgeInsets) {
       color: themeColors.textColor,
       fontSize: 17,
       fontFamily: "IBMPlexSans_500Medium"
-    },
-    platformPressableView: {
-      flex: 1,
-      display: "flex",
-      justifyContent: "center",
-      alignItems: "center",
-      height: "100%",
-    },
-    bottomTabsBackground: {
-      flexDirection: "row",
-      backgroundColor: themeColors.bottomTabsBackground,
-      height: 55 + insets.bottom,
-      paddingBottom: insets.bottom,
-      alignItems: "center",
-      justifyContent: "space-around",
-    },
-    bottomTabsPill: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      columnGap: 6,
-      paddingHorizontal: 14,
-      height: 40,
-      borderRadius: 20,
-      backgroundColor: themeColors.bottomTabsBackground,
-    },
-    bottomTabsPillActive: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      columnGap: 6,
-      paddingHorizontal: 16,
-      height: 40,
-      borderRadius: 20,
-      backgroundColor: themeColors.bottomTabsPill,
-    },
-    bottomTabsPillFocusedText: {
-      color: themeColors.buttonColor,
-      fontFamily: "IBMPlexSans_700Bold",
-      fontSize: 15,
-      includeFontPadding: false,
     },
     waveTextEntry: {
       backgroundColor: themeColors.backgroundPrimaryColor,

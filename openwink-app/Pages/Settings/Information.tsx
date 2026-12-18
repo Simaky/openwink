@@ -2,13 +2,13 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { Pressable as Press } from "react-native";
 import { Pressable } from "react-native-gesture-handler";
-import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import * as Application from "expo-application";
 import BottomSheet from "@gorhom/bottom-sheet";
 
 import { getDevicePasskey, getRunningAppVersion } from "../../helper/Functions";
-import { CommandSequenceBottomSheet, ConfirmationModal, HeaderWithBackButton, InfoBox } from "../../Components";
+import { CommandSequenceBottomSheet, ConfirmationModal, InfoBox } from "../../Components";
 import {
   ColorTheme,
   countToEnglish,
@@ -128,20 +128,11 @@ export function Information() {
   }, []));
 
   const navigation = useNavigation();
-  const route = useRoute();
-  //@ts-ignore
-  const { back } = route.params;
 
   return (
     <>
 
       <View style={theme.container}>
-        <HeaderWithBackButton
-          backText={back}
-          headerText="System Info"
-          headerTextStyle={theme.settingsHeaderText}
-        />
-
         <ScrollView contentContainerStyle={theme.infoContainer}>
 
 

@@ -1,6 +1,6 @@
 import { useColorTheme } from "../../../hooks/useColorTheme";
-import { AuxSettingsModal, HeaderWithBackButton, SettingsToolbar, UnsavedChangesModal } from "../../../Components";
-import { useNavigation, useRoute } from "@react-navigation/native";
+import { AuxSettingsModal, SettingsToolbar, UnsavedChangesModal } from "../../../Components";
+import { useNavigation, usePreventRemove } from "@react-navigation/native";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useCallback, useEffect, useState } from "react";
 import { useBleMonitor } from "../../../Providers/BleMonitorProvider";
@@ -15,16 +15,11 @@ import { AUX_ID, AUX_SWITCH_TYPE, CustomCommandStore } from "../../../Storage";
 
 export function AuxButtons() {
   const { theme, colorTheme } = useColorTheme();
-  const route = useRoute();
-
   const { isConnected } = useBleConnection();
   // const isConnected = true;
   // const auxiliaryButtonsEnabled = true;
   const { auxiliaryButtonsEnabled, aux1Action, aux2Action, aux1Loop, aux2Loop, aux1Type, aux2Type } = useBleMonitor();
   const { setAuxButton, setAuxiliaryButtonStatus } = useBleCommand();
-
-  //@ts-ignore
-  const { back, backHumanReadable } = route.params;
 
   const [auxTooltipOpen, setAuxTooltipOpen] = useState(false);
   const [aux1, setAux1] = useState(aux1Action);
@@ -112,23 +107,11 @@ export function AuxButtons() {
   })();
 
   const navigation = useNavigation();
-  const backWithSaveChanges = () => {
-    if (unsavedAux1 || unsavedAux2) {
-      setUnsavedChangesModalOpen(true);
-      return;
-    } else
-      navigation.goBack();
-  }
+  usePreventRemove((unsavedAux1 || unsavedAux2) && !unsavedChangesModalOpen, () => setUnsavedChangesModalOpen(true));
 
   return (
     <>
       <View style={[theme.container, { rowGap: 15 }]}>
-        <HeaderWithBackButton
-          backText={backHumanReadable}
-          headerText="Auxiliary Buttons"
-          deviceStatus
-          pressAction={backWithSaveChanges}
-        />
         <ScrollView
           style={{ width: "100%", flex: 1 }}
           contentContainerStyle={{

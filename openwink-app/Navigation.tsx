@@ -1,9 +1,8 @@
-import { useEffect } from "react";
-import { Pressable, StatusBar, View } from 'react-native';
+import { useEffect, useState } from "react";
+import { ActivityIndicator, ImageSourcePropType, Platform, Pressable, StatusBar, View } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { BottomTabBarProps, createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { PlatformPressable, Text } from "@react-navigation/elements";
-import { useLinkBuilder } from "@react-navigation/native";
+import { createNativeBottomTabNavigator } from '@react-navigation/bottom-tabs/unstable';
+import { Text } from "@react-navigation/elements";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useColorTheme } from "./hooks/useColorTheme";
 
@@ -27,8 +26,9 @@ import {
 } from "./Pages";
 import Toast, { BaseToast, ToastConfig, ToastConfigParams } from "react-native-toast-message";
 import { useBleConnection } from "./Providers/BleConnectionProvider";
+import { FlyinMiataLogoLongSVG } from "./Components/SVG";
 
-const Tab = createBottomTabNavigator();
+const Tab = createNativeBottomTabNavigator();
 
 const withStatusBar = (Component: React.FC, backgroundColor: string) => {
   const { themeName } = useColorTheme();
@@ -40,91 +40,85 @@ const withStatusBar = (Component: React.FC, backgroundColor: string) => {
   );
 };
 
-const CustomBottomTabs = ({ descriptors, insets, navigation, state }: BottomTabBarProps) => {
-  const { colorTheme, theme } = useColorTheme();
-  const { buildHref } = useLinkBuilder();
+function DeviceStatus() {
+  const { colorTheme } = useColorTheme();
+  const { isConnecting, isScanning, isConnected } = useBleConnection();
 
-  return <View style={theme.bottomTabsBackground}>
-
-    {
-      state.routes.map((route, index) => {
-        const { options } = descriptors[route.key];
-        const isFocused = state.index === index;
-
-        const onPress = () => {
-          const event = navigation.emit({
-            type: "tabPress",
-            target: route.key,
-            canPreventDefault: true,
-          });
-
-          if (!isFocused && !event.defaultPrevented)
-            navigation.navigate(route.name, route.params);
-        };
-
-        const onLongPress = () => {
-          navigation.emit({
-            type: "tabLongPress",
-            target: route.key,
-          });
-
-        };
-
-
-        let iconName: 'home' | 'home-outline' | 'help-circle' | 'help-circle-outline' | 'settings' | 'settings-outline' = 'home';
-
-        if (route.name === "Home") iconName = isFocused ? 'home' : 'home-outline';
-        else if (route.name === "Help") iconName = isFocused ? "help-circle" : "help-circle-outline" as const;
-        else iconName = isFocused ? "settings" : "settings-outline" as const;
-
-        return (
-          <PlatformPressable
-            style={theme.platformPressableView}
-            key={index}
-            href={buildHref(route.name, route.params)}
-            accessibilityState={isFocused ? { selected: true } : {}}
-            accessibilityLabel={options.tabBarAccessibilityLabel}
-            testID={options.tabBarButtonTestID}
-            onPress={onPress}
-            onLongPress={onLongPress}
-          >
-            <View style={isFocused ? theme.bottomTabsPillActive : theme.bottomTabsPill}>
-              <Ionicons
-                name={iconName}
-                size={22}
-                color={isFocused ? colorTheme.buttonColor : colorTheme.bottomTabsTextColor}
-              />
-              {isFocused && (
-                <Text style={theme.bottomTabsPillFocusedText}>
-                  {route.name}
-                </Text>
-              )}
-            </View>
-          </PlatformPressable>
-        )
-      })
-    }
-
-  </View >
-
-
+  return isConnected ? (
+    <Ionicons name="wifi-outline" color="#367024" size={20} />
+  ) : (isConnecting || isScanning) ? (
+    <ActivityIndicator color={colorTheme.buttonColor} />
+  ) : (
+    <Ionicons name="cloud-offline-outline" color="#b3b3b3" size={21} />
+  );
 }
 
 
 function BottomTabs() {
   const { colorTheme } = useColorTheme();
+  const [androidIcons, setAndroidIcons] = useState([] as ImageSourcePropType[]);
+
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    Promise.all([
+      Ionicons.getImageSource("home-outline", 24, colorTheme.headerTextColor),
+      Ionicons.getImageSource("help-circle-outline", 24, colorTheme.headerTextColor),
+      Ionicons.getImageSource("settings-outline", 24, colorTheme.headerTextColor),
+    ]).then((icons) => setAndroidIcons(icons as ImageSourcePropType[]));
+  }, []);
+
+  // wait for android icons so the tabs dont mount twice
+  if (Platform.OS === "android" && androidIcons.length < 1) return null;
+
   return (
 
     <Tab.Navigator
       initialRouteName="Home"
-      tabBar={(props) => <CustomBottomTabs {...props} />}
       screenOptions={{
-        headerShown: false,
+        headerShown: true,
+        headerLargeTitleEnabled: true,
+        headerStyle: { backgroundColor: colorTheme.backgroundPrimaryColor },
+        headerLargeStyle: { backgroundColor: colorTheme.backgroundPrimaryColor },
+        headerTitleStyle: { color: colorTheme.headerTextColor },
+        headerLargeTitleStyle: { color: colorTheme.headerTextColor },
+        headerShadowVisible: false,
+        headerLargeTitleShadowVisible: false,
+        tabBarActiveTintColor: colorTheme.buttonColor,
+        tabBarInactiveTintColor: colorTheme.bottomTabsTextColor,
+        tabBarActiveIndicatorColor: colorTheme.bottomTabsPill,
+        tabBarStyle: { backgroundColor: colorTheme.bottomTabsBackground },
+        tabBarLabelVisibilityMode: "selected",
       }}
     >
-      <Tab.Screen name='Home' component={withStatusBar(Home, colorTheme.backgroundPrimaryColor)} />
-      <Tab.Screen name='Help' component={withStatusBar(HowToUse, colorTheme.backgroundPrimaryColor)} />
-      <Tab.Screen name='Settings' component={withStatusBar(Settings, colorTheme.backgroundPrimaryColor)} />
+      <Tab.Screen
+        name='Home'
+        component={withStatusBar(Home, colorTheme.backgroundPrimaryColor)}
+        options={{
+          tabBarIcon: Platform.OS === "ios"
+            ? ({ focused }) => ({ type: "sfSymbol", name: focused ? "house.fill" : "house" })
+            : { type: "image", source: androidIcons[0] },
+          headerRight: () => <FlyinMiataLogoLongSVG />,
+          unstable_headerRightItems: () => [{ type: "custom", element: <FlyinMiataLogoLongSVG />, hidesSharedBackground: true }],
+        }}
+      />
+      <Tab.Screen
+        name='Help'
+        component={withStatusBar(HowToUse, colorTheme.backgroundPrimaryColor)}
+        options={{
+          tabBarIcon: Platform.OS === "ios"
+            ? ({ focused }) => ({ type: "sfSymbol", name: focused ? "questionmark.circle.fill" : "questionmark.circle" })
+            : { type: "image", source: androidIcons[1] },
+        }}
+      />
+      <Tab.Screen
+        name='Settings'
+        component={withStatusBar(Settings, colorTheme.backgroundPrimaryColor)}
+        options={{
+          tabBarIcon: Platform.OS === "ios"
+            ? ({ focused }) => ({ type: "sfSymbol", name: focused ? "gearshape.fill" : "gearshape" })
+            : { type: "image", source: androidIcons[2] },
+        }}
+      />
     </Tab.Navigator>
   )
 }
@@ -273,28 +267,33 @@ export function AppNavigator() {
 
   return (
     <>
-      <Stack.Navigator screenOptions={{
-        headerShown: false,
+      <Stack.Navigator screenOptions={({ route }) => ({
         animation: "slide_from_right",
-        animationDuration: 100
-      }}>
+        animationDuration: 100,
+        headerStyle: { backgroundColor: colorTheme.backgroundPrimaryColor },
+        headerTitleStyle: { color: colorTheme.headerTextColor },
+        headerTintColor: colorTheme.headerTextColor,
+        headerShadowVisible: false,
+        //@ts-ignore
+        headerBackTitle: route.params?.backHumanReadable || route.params?.back,
+      })}>
 
-        <Stack.Screen name="MainTabs" component={BottomTabs} />
-        <Stack.Screen name="Theme" component={AppTheme} />
-        <Stack.Screen name="Info" component={Information} />
-        <Stack.Screen name="TermsOfUse" component={TermsOfUse} />
+        <Stack.Screen name="MainTabs" component={BottomTabs} options={{ headerShown: false }} />
+        <Stack.Screen name="Theme" component={AppTheme} options={{ title: "App Theme" }} />
+        <Stack.Screen name="Info" component={Information} options={{ title: "System Info" }} />
+        <Stack.Screen name="TermsOfUse" component={TermsOfUse} options={{ title: "Terms of Use" }} />
 
-        <Stack.Screen name="CreateCustomCommands" component={CreateCustomCommand} />
-        <Stack.Screen name="CustomCommands" component={CustomCommands} />
-        <Stack.Screen name="StandardCommands" component={StandardCommands} />
+        <Stack.Screen name="CreateCustomCommands" component={CreateCustomCommand} options={{ title: "View Commands" }} />
+        <Stack.Screen name="CustomCommands" component={CustomCommands} options={{ title: "Run Custom", headerRight: () => <DeviceStatus />, headerRightBackgroundVisible: false }} />
+        <Stack.Screen name="StandardCommands" component={StandardCommands} options={{ title: "Commands", headerRight: () => <DeviceStatus />, headerRightBackgroundVisible: false }} />
 
-        <Stack.Screen name="ModuleSettings" component={ModuleSettings} />
-        <Stack.Screen name="WaveDelaySettings" component={WaveDelaySettings} />
-        <Stack.Screen name="SleepyEyeSettings" component={SleepyEyeSettings} />
-        <Stack.Screen name="CustomWinkButton" component={CustomWinkButton} />
-        <Stack.Screen name="SettingsProfiles" component={SystemProfiles} />
-        <Stack.Screen name="AuxButtons" component={AuxButtons} />
-        <Stack.Screen name="Debugger" component={Debugger} />
+        <Stack.Screen name="ModuleSettings" component={ModuleSettings} options={{ title: "Module Settings", headerRight: () => <DeviceStatus />, headerRightBackgroundVisible: false }} />
+        <Stack.Screen name="WaveDelaySettings" component={WaveDelaySettings} options={{ title: "Wave Settings", headerRight: () => <DeviceStatus />, headerRightBackgroundVisible: false }} />
+        <Stack.Screen name="SleepyEyeSettings" component={SleepyEyeSettings} options={{ title: "Sleepy Settings", headerRight: () => <DeviceStatus />, headerRightBackgroundVisible: false }} />
+        <Stack.Screen name="CustomWinkButton" component={CustomWinkButton} options={{ title: "Customize Retractor", headerRight: () => <DeviceStatus />, headerRightBackgroundVisible: false }} />
+        <Stack.Screen name="SettingsProfiles" component={SystemProfiles} options={{ title: "Profiles" }} />
+        <Stack.Screen name="AuxButtons" component={AuxButtons} options={{ title: "Auxiliary Buttons", headerRight: () => <DeviceStatus />, headerRightBackgroundVisible: false }} />
+        <Stack.Screen name="Debugger" component={Debugger} options={{ title: "Debugger", headerRight: () => <DeviceStatus />, headerRightBackgroundVisible: false }} />
 
       </Stack.Navigator>
 

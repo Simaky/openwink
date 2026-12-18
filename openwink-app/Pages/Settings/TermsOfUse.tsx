@@ -1,8 +1,6 @@
 import { Linking, ScrollView, Text, View } from "react-native";
-import { useRoute } from "@react-navigation/native";
 
 import { useColorTheme } from "../../hooks/useColorTheme";
-import { HeaderWithBackButton } from "../../Components";
 import { PRIVACY_POLICY_URL } from "../../helper/Constants";
 
 const TERMS_SECTIONS: { title: string; body: string; showPrivacyLink?: boolean }[] = [
@@ -39,16 +37,8 @@ export function TermsOfUse() {
   const { theme, colorTheme, themeName } = useColorTheme();
   const linkColor = themeName === "crystalWhite" ? "#1d4ed8" : "#99c3ff";
 
-  const route = useRoute();
-  //@ts-ignore
-  const { back } = route.params;
-
   return (
     <View style={theme.container}>
-      <HeaderWithBackButton
-        backText={back}
-        headerText="Terms of Use"
-      />
       <View style={{
         width: "100%",
         flex: 1,

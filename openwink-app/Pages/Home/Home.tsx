@@ -13,7 +13,6 @@ import {
   QuickLink,
   ModuleUpdateModal,
   AppUpdateModal,
-  MainHeader
 } from "../../Components";
 import { useColorTheme } from "../../hooks/useColorTheme";
 import { useBleConnection } from "../../Providers/BleConnectionProvider";
@@ -193,11 +192,9 @@ export function Home() {
     <>
       <View style={theme.tabContainer}>
 
-        <MainHeader text="Home" logo />
-
-
         <ScrollView
           style={{ width: "100%", flex: 1 }}
+          contentInsetAdjustmentBehavior="automatic"
           contentContainerStyle={[theme.contentContainer, { paddingBottom: 20 }]}
           showsVerticalScrollIndicator={false}
         >

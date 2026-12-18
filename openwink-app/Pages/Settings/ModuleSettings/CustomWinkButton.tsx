@@ -2,14 +2,14 @@ import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import RangeSlider from "react-native-sticky-range-slider";
 import IonIcons from "@expo/vector-icons/Ionicons";
-import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
+import { useFocusEffect, useNavigation, usePreventRemove } from "@react-navigation/native";
 import ToggleSwitch from "toggle-switch-react-native";
 
 import { CustomOEMButtonStore } from "../../../Storage";
 import { CustomButtonAction, Presses } from "../../../helper/Types";
 import { countToEnglish, buttonBehaviorMap, BehaviorEnum } from "../../../helper/Constants";
 import { sleep } from "../../../helper/Functions";
-import { TooltipHeader, HeaderWithBackButton, CustomButtonActionModal, SettingsToolbar, UnsavedChangesModal } from "../../../Components";
+import { TooltipHeader, CustomButtonActionModal, SettingsToolbar, UnsavedChangesModal } from "../../../Components";
 import { useColorTheme } from "../../../hooks/useColorTheme";
 import { useBleCommand } from "../../../Providers/BleCommandProvider";
 import { useBleConnection } from "../../../Providers/BleConnectionProvider";
@@ -39,9 +39,6 @@ export function CustomWinkButton() {
   } = useBleMonitor();
 
   const navigation = useNavigation();
-  const route = useRoute();
-  //@ts-ignore
-  const { back, backHumanReadable } = route.params;
 
   const [bypassToolTipOpen, setBypassToolTipOpen] = useState(false);
 
@@ -83,6 +80,8 @@ export function CustomWinkButton() {
   const hasUnsavedChanges = (
     buttonDelay !== min || checkActionsDiffer()
   );
+
+  usePreventRemove(hasUnsavedChanges && !confirmationVisible, () => setConfirmationVisible(true));
 
   const fetchActionsFromStorage = () => {
     const storedActions = CustomOEMButtonStore.getAll();
@@ -141,18 +140,6 @@ export function CustomWinkButton() {
   return (
     <>
       <View style={[theme.container, { rowGap: 10 }]}>
-        <HeaderWithBackButton
-          backText={backHumanReadable}
-          pressAction={() => {
-            if (hasUnsavedChanges) {
-              setConfirmationVisible(true);
-            } else
-              navigation.goBack();
-          }}
-          headerText="Customize Retractor"
-          deviceStatus
-        />
-
         <ScrollView
           style={{ width: "100%", flex: 1 }}
           contentContainerStyle={{

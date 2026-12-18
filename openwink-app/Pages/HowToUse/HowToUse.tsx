@@ -1,7 +1,6 @@
 import { View } from "react-native"
 
 import { useColorTheme } from "../../hooks/useColorTheme";
-import { MainHeader } from "../../Components";
 import { InfoPageHeader } from "../../Components/InfoPageHeader";
 import { ScrollView } from "react-native-gesture-handler";
 import { AppUsageGuide } from "./AppUsageGuide/AppUsageGuide";
@@ -22,8 +21,6 @@ export function HowToUse() {
 
   return (
     <View style={theme.tabContainer}>
-      <MainHeader text="Help" />
-
       <InfoPageHeader
         onSelect={(cat) => setSelectedPage(cat)}
         categories={pages}
@@ -38,6 +35,7 @@ export function HowToUse() {
         }}
       >
         <ScrollView
+          contentInsetAdjustmentBehavior="automatic"
           contentContainerStyle={{
             width: "100%",
           }}

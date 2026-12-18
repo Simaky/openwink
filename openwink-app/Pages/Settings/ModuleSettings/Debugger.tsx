@@ -1,6 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, ScrollViewInstance, Text, View } from "react-native";
-import { useRoute } from "@react-navigation/native";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import ToggleSwitch from "toggle-switch-react-native";
 import Tooltip from "react-native-walkthrough-tooltip";
@@ -8,7 +7,7 @@ import Toast from "react-native-toast-message";
 import { File, Paths } from "expo-file-system";
 import * as FileSharing from "expo-sharing";
 
-import { HeaderWithBackButton, SearchBarFilter, SettingsToolbar, TooltipHeader } from "../../../Components";
+import { SearchBarFilter, SettingsToolbar, TooltipHeader } from "../../../Components";
 import { DebugLevel, DebugLevelLabels } from "../../../helper/Constants";
 import { DebugLogEntry } from "../../../helper/Types";
 import { useColorTheme } from "../../../hooks/useColorTheme";
@@ -91,10 +90,6 @@ export function Debugger() {
   const { isConnected } = useBleConnection();
   const { debugLevel, debugLogs, clearDebugLogs } = useBleMonitor();
   const { setModuleDebugLevel } = useBleCommand();
-
-  const route = useRoute();
-  //@ts-ignore
-  const { back, backHumanReadable } = route.params;
 
   const [sessionTooltipOpen, setSessionTooltipOpen] = useState(false);
   const [selectedLevel, setSelectedLevel] = useState<DebugLevel>(
@@ -201,12 +196,6 @@ export function Debugger() {
     <View style={[theme.container, {
       rowGap: 15
     }]}>
-      <HeaderWithBackButton
-        backText={backHumanReadable || back}
-        headerText="Debugger"
-        deviceStatus
-      />
-
       {/* Debug Session Toggle */}
       <View style={{
         flexDirection: "column",

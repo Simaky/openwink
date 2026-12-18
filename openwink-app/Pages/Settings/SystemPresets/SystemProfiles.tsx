@@ -1,6 +1,6 @@
-import { ConfirmationModal, HeaderWithBackButton, ExportModal, SearchBarFilter, TooltipHeader, ExportSettingOptions } from "../../../Components";
+import { ConfirmationModal, ExportModal, SearchBarFilter, TooltipHeader, ExportSettingOptions } from "../../../Components";
 import { useColorTheme } from "../../../hooks/useColorTheme";
-import { useNavigation, useRoute } from "@react-navigation/native";
+import { useNavigation } from "@react-navigation/native";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { SettingsPreset, SettingsPresetsStore } from "../../../Storage/SettingsPresetsStore";
@@ -31,9 +31,6 @@ export function SystemProfiles() {
   const applyModalOpen = presetToApply !== null;
 
   const navigation = useNavigation();
-  const route = useRoute();
-  //@ts-ignore
-  const { back } = route.params;
 
   const fetchProfiles = () => {
     const allPresets = SettingsPresetsStore.getAll();
@@ -178,12 +175,6 @@ export function SystemProfiles() {
   return (
     <>
       <View style={theme.container}>
-        <HeaderWithBackButton
-          backText={back}
-          headerText="Profiles"
-          headerTextStyle={theme.settingsHeaderText}
-        />
-
         <TooltipHeader
           tooltipTitle="System Profiles"
           tooltipContent={

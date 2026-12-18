@@ -1,5 +1,4 @@
 import { Pressable, Text, View } from "react-native";
-import { RouteProp, useRoute } from "@react-navigation/native";
 
 import { useColorTheme } from "../../hooks/useColorTheme";
 import {
@@ -7,25 +6,16 @@ import {
   DEFAULT_WINK_DATA,
   MACRO_DATA,
 } from "../../helper/Constants";
-import { HeaderWithBackButton, MiataHeadlights } from "../../Components";
+import { MiataHeadlights } from "../../Components";
 import { useBleMonitor } from "../../Providers/BleMonitorProvider";
 import { useBleCommand } from "../../Providers/BleCommandProvider";
 import { useBleConnection } from "../../Providers/BleConnectionProvider";
 import { ScrollView } from "react-native-gesture-handler";
 
-type ParamList = {
-  StandardCommands: {
-    back: string;
-  };
-};
-
 
 
 export function StandardCommands() {
   const { colorTheme, theme } = useColorTheme();
-  const route = useRoute<RouteProp<ParamList, "StandardCommands">>();
-
-  const { back } = route.params;
 
   const {
     isConnected: deviceConnected
@@ -59,13 +49,6 @@ export function StandardCommands() {
 
   return (
     <View style={theme.container}>
-      <HeaderWithBackButton
-        backText={back}
-        headerText="Commands"
-        headerTextStyle={theme.settingsHeaderText}
-        deviceStatus
-      />
-
       <MiataHeadlights
         leftStatus={leftStatus}
         rightStatus={rightStatus}

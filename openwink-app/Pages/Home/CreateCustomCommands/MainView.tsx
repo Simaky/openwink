@@ -1,12 +1,12 @@
 import { useCallback, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import IonIcons from "@expo/vector-icons/Ionicons";
-import { useFocusEffect, useRoute } from "@react-navigation/native";
+import { useFocusEffect } from "@react-navigation/native";
 
 import { DefaultCommandValueEnglish } from "../../../helper/Constants";
 import { AUX_ID, AuxButtonStore, CustomCommandStore, CustomOEMButtonStore } from "../../../Storage";
 import { useColorTheme } from "../../../hooks/useColorTheme";
-import { HeaderWithBackButton, SearchBarFilter, CustomCommand } from "../../../Components";
+import { SearchBarFilter, CustomCommand } from "../../../Components";
 import { ModifyType } from "./ModifyView";
 import { CommandOutput } from "../../../helper/Types";
 import { useBleMonitor } from "../../../Providers/BleMonitorProvider";
@@ -21,9 +21,6 @@ const FILTERS = ["Delay", ...DefaultCommandValueEnglish] as const;
 export function MainView({ setModifyType, setEditCommandName }: IMainViewProps) {
   const { theme, colorTheme } = useColorTheme();
   const { setAux1Action, setAux2Action } = useBleMonitor();
-  const route = useRoute();
-  //@ts-ignore
-  const { back } = route.params;
   const [customCommands, setCustomCommands] = useState([] as CommandOutput[]);
   const [filteredCommands, setFilteredCommands] = useState([] as CommandOutput[]);
 
@@ -73,12 +70,6 @@ export function MainView({ setModifyType, setEditCommandName }: IMainViewProps) 
 
   return (
     <View style={theme.container}>
-
-      <HeaderWithBackButton
-        backText={back}
-        headerText="View Commands"
-        headerTextStyle={{ ...theme.settingsHeaderText, fontSize: 28 }}
-      />
 
       <View style={{
         width: "100%",

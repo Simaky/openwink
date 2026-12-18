@@ -1,11 +1,9 @@
 import { Pressable, ScrollView, Text, View } from "react-native";
 import IonIcons from "@expo/vector-icons/Ionicons";
-import { useRoute } from "@react-navigation/native";
 
 import { useColorTheme } from "../../hooks/useColorTheme";
 import { ColorTheme } from "../../helper/Constants";
 import { LongButton } from "../../Components/LongButton";
-import { HeaderWithBackButton } from "../../Components";
 
 export function AppTheme() {
   const {
@@ -16,18 +14,8 @@ export function AppTheme() {
     reset,
   } = useColorTheme();
 
-  const route = useRoute();
-  //@ts-ignore
-  const { back } = route.params;
-
   return (
     <View style={theme.container}>
-      <HeaderWithBackButton
-        backText={back}
-        headerText="App Theme"
-        headerTextStyle={theme.settingsHeaderText}
-      />
-
       <ScrollView
         style={{ width: "100%", flex: 1 }}
         contentContainerStyle={{

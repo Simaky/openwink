@@ -5,14 +5,13 @@ import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import IonIcons from "@expo/vector-icons/Ionicons";
-import { useFocusEffect, useRoute } from "@react-navigation/native";
+import { useFocusEffect, usePreventRemove } from "@react-navigation/native";
 import DragList, { DragListRenderItemInfo } from 'react-native-draglist';
 import Toast from "react-native-toast-message";
 
 
 import { useColorTheme } from "../../../hooks/useColorTheme";
 import {
-  HeaderWithBackButton,
   TooltipHeader,
   ConfirmationModal,
   ComponentModal,
@@ -52,9 +51,6 @@ export function ModifyView({ type, commandName, onDiscard, onSave }: IModifyView
   const { updateOEMButtonPresets, setAuxButton } = useBleCommand();
   const { setAux1Action, setAux2Action } = useBleMonitor();
   const { isConnected } = useBleConnection();
-  const route = useRoute();
-  //@ts-ignore
-  const { back } = route.params;
   const [cmdName, setCommandName] = useState("");
   const [command, setCommand] = useState({ name: "", command: [] } as CommandOutput);
   const [undoLog, setUndoLog] = useState([] as Array<CommandOutput>)
@@ -305,18 +301,12 @@ export function ModifyView({ type, commandName, onDiscard, onSave }: IModifyView
       discardChanges();
   }
 
+  usePreventRemove(true, backWithSaveChanges);
+
 
   return (
     <View style={theme.container}>
       {/* MAIN Modify VIEW */}
-
-      <HeaderWithBackButton
-        backText={back}
-        headerText={type === ModifyType.CREATE ? "Create Command" : "Edit Command"}
-        headerTextStyle={{ ...theme.settingsHeaderText, fontSize: 28 }}
-        pressAction={backWithSaveChanges}
-      />
-
 
       <View style={{
         width: "60%",

@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useReducer, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import IonIcons from "@expo/vector-icons/Ionicons";
-import { useNavigation, useRoute } from "@react-navigation/native";
+import { useNavigation } from "@react-navigation/native";
 import RangeSlider from "react-native-sticky-range-slider";
 
-import { TooltipHeader, HeaderWithBackButton, MiataHeadlights, SettingsToolbar } from "../../../Components";
+import { TooltipHeader, MiataHeadlights, SettingsToolbar } from "../../../Components";
 import { useColorTheme } from "../../../hooks/useColorTheme";
 import { useBleCommand } from "../../../Providers/BleCommandProvider";
 import { useBleMonitor } from "../../../Providers/BleMonitorProvider";
@@ -33,9 +33,6 @@ export function WaveDelaySettings() {
   } = useBleConnection();
 
   const navigation = useNavigation();
-  const route = useRoute();
-  //@ts-ignore
-  const { back, backHumanReadable } = route.params;
 
   const [min, setMin] = useState(MIN);
   const [max, setMax] = useState(MAX);
@@ -107,12 +104,6 @@ export function WaveDelaySettings() {
 
   return (
     <View style={theme.container}>
-      <HeaderWithBackButton
-        backText={backHumanReadable}
-        headerText="Wave Settings"
-        deviceStatus
-      />
-
       <ScrollView
         style={{ width: "100%", flex: 1 }}
         contentContainerStyle={{

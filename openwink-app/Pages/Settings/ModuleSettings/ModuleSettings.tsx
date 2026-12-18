@@ -20,7 +20,7 @@ import {
   QuickLinksStore,
   SleepyEyeStore
 } from "../../../Storage";
-import { ConfirmationModal, LongButton, HeaderWithBackButton } from "../../../Components";
+import { ConfirmationModal, LongButton } from "../../../Components";
 import { useColorTheme } from "../../../hooks/useColorTheme";
 import { useBleConnection } from "../../../Providers/BleConnectionProvider";
 import { useBleCommand } from "../../../Providers/BleCommandProvider";
@@ -89,8 +89,6 @@ export function ModuleSettings() {
   } = useBleCommand();
 
   const route = useRoute();
-  //@ts-ignore
-  const { back } = route.params;
 
   const [accordionOpen, setAccordionOpen] = useState(false);
 
@@ -212,12 +210,6 @@ export function ModuleSettings() {
   return (
     <>
       <View style={[theme.moduleSettingsContainer, { rowGap: 20 }]}>
-        <HeaderWithBackButton
-          backText={back}
-          headerText="Module Settings"
-          deviceStatus
-        />
-
         <ScrollView
           style={{ width: "100%", flex: 1 }}
           contentContainerStyle={{

@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useReducer, useState } from "react";
 import { Text, View, Pressable, ScrollView } from "react-native";
 import IonIcons from "@expo/vector-icons/Ionicons";
-import { useFocusEffect, useRoute } from "@react-navigation/native";
+import { useFocusEffect } from "@react-navigation/native";
 import VerticalSlider from "rn-vertical-slider-matyno";
 
-import { TooltipHeader, HeaderWithBackButton, MiataHeadlights, SettingsToolbar } from "../../../Components";
+import { TooltipHeader, MiataHeadlights, SettingsToolbar } from "../../../Components";
 import { useColorTheme } from "../../../hooks/useColorTheme";
 import { useBleMonitor } from "../../../Providers/BleMonitorProvider";
 import { useBleCommand } from "../../../Providers/BleCommandProvider";
@@ -35,10 +35,6 @@ export function SleepyEyeSettings() {
   const {
     setSleepyEyeValues,
   } = useBleCommand();
-
-  const route = useRoute();
-  //@ts-ignore
-  const { backHumanReadable } = route.params;
 
   const disabledStatus =
     (!isConnected || ((leftStatus !== 1 && leftStatus !== 0) || (rightStatus !== 1 && rightStatus !== 0)));
@@ -96,12 +92,6 @@ export function SleepyEyeSettings() {
   }));
   return (
     <View style={theme.container}>
-
-      <HeaderWithBackButton
-        backText={backHumanReadable}
-        headerText="Sleepy Settings"
-        deviceStatus
-      />
 
       <ScrollView
         style={{ width: "100%", flex: 1 }}
