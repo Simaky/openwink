@@ -47,6 +47,7 @@ import {
 import { useBleMonitor } from "./BleMonitorProvider";
 import { DeviceUUIDStore } from "../Storage/DeviceUUIDStore";
 import { OTA } from "../helper/Handlers/OTA";
+import { MockBleManager } from "../Mock/MockBleManager";
 
 type AuthFailureReason =
   | "MODULE_ALREADY_PAIRED"
@@ -164,6 +165,8 @@ export const useBleConnection = () => {
 };
 
 const createBleManager = (): BleManager => {
+  if (process.env.EXPO_PUBLIC_MOCK_BLE === "true")
+    return new MockBleManager() as unknown as BleManager;
   return new BleManager();
 };
 
