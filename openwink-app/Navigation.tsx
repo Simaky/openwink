@@ -34,7 +34,7 @@ const withStatusBar = (Component: React.FC, backgroundColor: string) => {
   const { themeName } = useColorTheme();
   return (props: any) => (
     <View style={{ flex: 1, backgroundColor }}>
-      <StatusBar backgroundColor={backgroundColor} barStyle={themeName === "crystalWhite" ? 'dark-content' : 'light-content'} />
+      <StatusBar barStyle={themeName === "crystalWhite" ? 'dark-content' : 'light-content'} />
       <Component {...props} />
     </View>
   );

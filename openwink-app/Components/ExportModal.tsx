@@ -234,7 +234,7 @@ export function ExportModal({
       try {
         const fileName = `${settingsData.profileName.trim().replace(/[?%*|:"<>\\/]/g, '').replace(/\s+/g, '_')}.json`;
         const file = new File(Paths.cache, fileName);
-        file.write(stringified);
+        file.writeSync(stringified);
 
         await FileSharing.shareAsync(file.uri, {
           mimeType: "application/json",

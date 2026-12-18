@@ -15,7 +15,7 @@ const ICON_NAME_BY_THEME: Record<ColorTheme.ThemeKey, string> = {
   britishRacingGreen: "green",
 };
 
-interface StyleSheetInterface {
+type StyleSheetInterface = {
   tabContainer: ViewStyle;
   container: ViewStyle;
   infoContainer: ViewStyle;
@@ -142,7 +142,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const colorTheme = useMemo<ThemeColors>(() => ColorTheme[themeName], [themeName]);
 
-  const theme = useMemo<StyleSheet.NamedStyles<StyleSheetInterface>>(
+  const theme = useMemo<StyleSheetInterface>(
     () => createThemeStyles(colorTheme, insets),
     [colorTheme, insets.top, insets.bottom, insets.left, insets.right],
   );
