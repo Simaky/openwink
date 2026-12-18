@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, ImageSourcePropType, Platform, Pressable, StatusBar, View } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createNativeBottomTabNavigator } from '@react-navigation/bottom-tabs/unstable';
+import { SafeAreaView } from 'react-native-screens/experimental';
 import { Text } from "@react-navigation/elements";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useColorTheme } from "./hooks/useColorTheme";
@@ -31,13 +32,15 @@ import { FlyinMiataLogoLongSVG } from "./Components/SVG";
 const Tab = createNativeBottomTabNavigator();
 
 const withStatusBar = (Component: React.FC, backgroundColor: string) => {
-  const { themeName } = useColorTheme();
-  return (props: any) => (
-    <View style={{ flex: 1, backgroundColor }}>
-      <StatusBar barStyle={themeName === "crystalWhite" ? 'dark-content' : 'light-content'} />
-      <Component {...props} />
-    </View>
-  );
+  return (props: any) => {
+    const { themeName } = useColorTheme();
+    return (
+      <SafeAreaView edges={{ bottom: Platform.OS === "android" }} style={{ flex: 1, backgroundColor }}>
+        <StatusBar barStyle={themeName === "crystalWhite" ? 'dark-content' : 'light-content'} />
+        <Component {...props} />
+      </SafeAreaView>
+    );
+  };
 };
 
 function DeviceStatus() {
@@ -83,9 +86,9 @@ function BottomTabs() {
         headerLargeTitleStyle: { color: colorTheme.headerTextColor },
         headerShadowVisible: false,
         headerLargeTitleShadowVisible: false,
-        tabBarActiveTintColor: colorTheme.buttonColor,
+        tabBarActiveTintColor: Platform.OS === "ios" ? colorTheme.buttonColor : colorTheme.headerTextColor,
         tabBarInactiveTintColor: colorTheme.bottomTabsTextColor,
-        tabBarActiveIndicatorColor: colorTheme.bottomTabsPill,
+        tabBarActiveIndicatorColor: `${colorTheme.buttonColor}80`,
         tabBarStyle: { backgroundColor: colorTheme.bottomTabsBackground },
         tabBarLabelVisibilityMode: "selected",
       }}
@@ -108,6 +111,7 @@ function BottomTabs() {
           tabBarIcon: Platform.OS === "ios"
             ? ({ focused }) => ({ type: "sfSymbol", name: focused ? "questionmark.circle.fill" : "questionmark.circle" })
             : { type: "image", source: androidIcons[1] },
+          headerTransparent: false,
         }}
       />
       <Tab.Screen

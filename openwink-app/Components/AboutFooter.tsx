@@ -40,8 +40,7 @@ export function AboutFooter({ }) {
             flexDirection: "column",
             rowGap: 5,
             overflow: "hidden",
-            position: "absolute",
-            bottom: 15,
+            position: "relative",
             height: "auto",
           },
         ]}>
