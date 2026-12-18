@@ -1,58 +1,40 @@
-import { View } from "react-native"
+import { Platform } from "react-native"
+import { FieldGroup, Host, ListItem } from "@expo/ui";
+import { scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
 
 import { useColorTheme } from "../../hooks/useColorTheme";
-import { InfoPageHeader } from "../../Components/InfoPageHeader";
-import { ScrollView } from "react-native-gesture-handler";
-import { AppUsageGuide } from "./AppUsageGuide/AppUsageGuide";
-import { Troubleshooting } from "./Troubleshooting/Troubleshooting";
-import { useState } from "react";
-import { AboutTheMod } from "./AboutTheMod/AboutTheMod";
-
-const pages = [
-  "App Usage",
-  // "About the Mod",
-  "Troubleshooting",
-] as const;
+import { AppUsageModules } from "./AppUsageGuide/Modules";
+import { TroubleshootingModules } from "./Troubleshooting/Modules";
 
 export function HowToUse() {
 
-  const { theme, colorTheme } = useColorTheme();
-  const [selectedPage, setSelectedPage] = useState<typeof pages[number]>("App Usage");
+  const { colorTheme, themeName } = useColorTheme();
+
+  // compose rows take the theme colour from a list item, swiftui rows from the modifier
+  const controlRow = (control: React.ReactElement, key: string) => Platform.OS === "android" ? <ListItem colors={{ containerColor: colorTheme.backgroundSecondaryColor }} key={key}>{control}</ListItem> : control;
 
   return (
-    <View style={theme.tabContainer}>
-      <InfoPageHeader
-        onSelect={(cat) => setSelectedPage(cat)}
-        categories={pages}
-        hiddenBorderColor={colorTheme.backgroundPrimaryColor}
-      />
-
-      <View
-        style={{
-          width: "100%",
-          flex: 1,
-          marginBottom: 8,
-        }}
+    <Host
+      style={{ flex: 1 }}
+      colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
+      seedColor={colorTheme.buttonColor}
+    >
+      <FieldGroup
+        style={{ backgroundColor: colorTheme.backgroundPrimaryColor }}
+        modifiers={Platform.OS === "ios" ? [scrollContentBackground("hidden")] : undefined}
       >
-        <ScrollView
-          contentInsetAdjustmentBehavior="automatic"
-          contentContainerStyle={{
-            width: "100%",
-          }}
-        >
+        <FieldGroup.Section title="App Usage">
           {
-            selectedPage === "App Usage" ? (
-              <AppUsageGuide />
-              // ) : selectedPage === "About the Mod" ? (
-              //   <AboutTheMod />
-            ) : selectedPage === "Troubleshooting" ? (
-              <Troubleshooting />
-            ) : <></>
+            AppUsageModules.map(({ Component, name }) => controlRow(<Component key={name} />, name))
           }
-        </ScrollView>
-      </View>
+        </FieldGroup.Section>
 
-
-    </View>
+        <FieldGroup.Section title="Troubleshooting">
+          {
+            TroubleshootingModules.map(({ Component, name }) => controlRow(<Component key={name} />, name))
+          }
+        </FieldGroup.Section>
+      </FieldGroup>
+    </Host>
   );
 }

@@ -12,7 +12,6 @@ export function Connection() {
           <Text
             style={{
               color: `${colorTheme.headerTextColor}99`,
-              fontFamily: "IBMPlexSans_400Regular",
               width: "100%",
               textAlign: "left",
               fontSize: 15,
@@ -25,7 +24,6 @@ export function Connection() {
           <Text
             style={{
               color: `${colorTheme.headerTextColor}99`,
-              fontFamily: "IBMPlexSans_400Regular",
               width: "90%",
               textAlign: "left",
               fontSize: 14,
@@ -37,7 +35,6 @@ export function Connection() {
           <Text
             style={{
               color: `${colorTheme.headerTextColor}99`,
-              fontFamily: "IBMPlexSans_400Regular",
               width: "90%",
               textAlign: "left",
               fontSize: 14,
@@ -50,7 +47,6 @@ export function Connection() {
           <Text
             style={{
               color: `${colorTheme.headerTextColor}99`,
-              fontFamily: "IBMPlexSans_400Regular",
               width: "90%",
               textAlign: "left",
               fontSize: 14,
@@ -62,7 +58,6 @@ export function Connection() {
           <Text
             style={{
               color: `${colorTheme.headerTextColor}99`,
-              fontFamily: "IBMPlexSans_400Regular",
               width: "90%",
               textAlign: "left",
               fontSize: 14,
@@ -75,7 +70,6 @@ export function Connection() {
           <Text
             style={{
               color: `${colorTheme.headerTextColor}99`,
-              fontFamily: "IBMPlexSans_400Regular",
               width: "90%",
               textAlign: "left",
               fontSize: 14,
@@ -87,7 +81,6 @@ export function Connection() {
           <Text
             style={{
               color: `${colorTheme.headerTextColor}99`,
-              fontFamily: "IBMPlexSans_400Regular",
               width: "90%",
               textAlign: "left",
               fontSize: 14,
@@ -100,7 +93,6 @@ export function Connection() {
           <Text
             style={{
               color: `${colorTheme.headerTextColor}99`,
-              fontFamily: "IBMPlexSans_400Regular",
               width: "100%",
               textAlign: "left",
               fontSize: 15,
@@ -110,7 +102,7 @@ export function Connection() {
             <Text
               style={{
                 color: "#99c3ff",
-                fontFamily: "IBMPlexSans_500Medium",
+                fontWeight: "500",
                 textAlign: "right",
                 textDecorationLine: "underline",
                 textDecorationColor: "#99c3ff",
@@ -123,7 +115,7 @@ export function Connection() {
             <Text
               style={{
                 color: "#99c3ff",
-                fontFamily: "IBMPlexSans_500Medium",
+                fontWeight: "500",
                 textAlign: "right",
                 textDecorationLine: "underline",
                 textDecorationColor: "#99c3ff",

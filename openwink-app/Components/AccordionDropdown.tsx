@@ -1,6 +1,10 @@
 import React, { useState } from "react";
-import { View, Text, Pressable } from "react-native";
+import { Platform, View } from "react-native";
 import IonIcons from "@expo/vector-icons/Ionicons";
+import { Column, RNHostView, Row, Text } from "@expo/ui";
+import { DisclosureGroup } from "@expo/ui/swift-ui";
+import { listRowBackground } from "@expo/ui/swift-ui/modifiers";
+import { clickable, defaultMinSize, fillMaxWidth, weight } from "@expo/ui/jetpack-compose/modifiers";
 
 import { useColorTheme } from "../hooks/useColorTheme";
 
@@ -17,70 +21,43 @@ export function AccordionDropdown({
   const [open, setOpen] = useState(false);
   const { colorTheme } = useColorTheme();
 
-  return (
-    <View
-      style={{
-        width: "100%",
-        padding: 10,
-        paddingHorizontal: 16,
-        paddingBottom: open ? 20 : 10,
-        borderRadius: 7,
-        backgroundColor: colorTheme.backgroundSecondaryColor,
-        rowGap: 15,
-        alignItems: "center",
-      }}
-    >
-      <Pressable
-        onPress={() => setOpen((open) => !open)}
-        hitSlop={5}
+  const content = (
+    <RNHostView matchContents={{ vertical: true }}>
+      <View
         style={{
-          flexDirection: "row",
+          width: "100%",
+          paddingVertical: 8,
+          rowGap: 15,
           alignItems: "center",
-          justifyContent: "space-between",
-          width: "100%"
-        }}>
+        }}
+      >
+        {dropdown}
+      </View>
+    </RNHostView>
+  );
 
-        {
-          ({ pressed }) => (
-            <>
-              <Text
-                style={{
-                  fontFamily: "IBMPlexSans_500Medium",
-                  fontSize: 18,
-                  color: pressed ? colorTheme.buttonColor : colorTheme.headerTextColor,
-                  width: "90%",
-                }}
-              >
-                {headerText}
-              </Text>
-
-
-              <IonIcons style={{ marginTop: 2, }} name={open ? "chevron-collapse-outline" : "chevron-expand-outline"} color={pressed ? colorTheme.buttonColor : colorTheme.textColor} size={25} />
-            </>
-          )
-
-        }
-      </Pressable>
-      {/* </View> */}
-
-      {
-        open ? (
-          <>
-            <View style={{
-              width: "100%",
-              height: 1.75,
-              borderRadius: 10,
-              backgroundColor: `${colorTheme.backgroundPrimaryColor}80`,
-            }}>
-            </View>
-            {dropdown}
-          </>
-        ) :
-          <></>
-      }
-      {/* } */}
-
-    </View >
+  // swiftui has a native disclosure row, compose gets a header row inside the list item
+  return Platform.OS === "ios" ? (
+    <DisclosureGroup
+      isExpanded={open}
+      onIsExpandedChange={setOpen}
+      modifiers={[listRowBackground(colorTheme.backgroundSecondaryColor)]}
+    >
+      <DisclosureGroup.Label>
+        <Text>{headerText}</Text>
+      </DisclosureGroup.Label>
+      {open ? content : <></>}
+    </DisclosureGroup>
+  ) : (
+    <Column>
+      <Row alignment="center" modifiers={[fillMaxWidth(), defaultMinSize({ minHeight: 40 }), clickable(() => setOpen((open) => !open))]}>
+        <Text modifiers={[weight(1)]}>{headerText}</Text>
+        <RNHostView matchContents>
+          <IonIcons name={open ? "chevron-up-outline" : "chevron-down-outline"} size={20} color={colorTheme.headerTextColor} />
+        </RNHostView>
+      </Row>
+      {open ? content : <></>}
+    </Column>
   )
 
 }

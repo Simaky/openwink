@@ -12,7 +12,6 @@ export function MoreTrouble() {
           <Text
             style={{
               color: `${colorTheme.headerTextColor}99`,
-              fontFamily: "IBMPlexSans_400Regular",
               width: "100%",
               textAlign: "left",
               fontSize: 15,
@@ -49,7 +48,7 @@ export function MoreTrouble() {
                   <Text
                     style={{
                       color: pressed ? colorTheme.buttonColor : colorTheme.headerTextColor,
-                      fontFamily: "IBMPlexSans_500Medium",
+                      fontWeight: "500",
                       fontSize: 17,
                     }}
                   >
@@ -80,7 +79,7 @@ export function MoreTrouble() {
                   <Text
                     style={{
                       color: pressed ? colorTheme.buttonColor : colorTheme.headerTextColor,
-                      fontFamily: "IBMPlexSans_500Medium",
+                      fontWeight: "500",
                       fontSize: 17,
                     }}
                   >

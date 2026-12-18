@@ -14,7 +14,6 @@ export function ModuleManagement() {
           <Text
             style={{
               color: `${colorTheme.headerTextColor}99`,
-              fontFamily: "IBMPlexSans_400Regular",
               width: "100%",
               textAlign: "left",
               fontSize: 15,
@@ -28,7 +27,6 @@ export function ModuleManagement() {
           <Text
             style={{
               color: `${colorTheme.headerTextColor}99`,
-              fontFamily: "IBMPlexSans_400Regular",
               width: "90%",
               textAlign: "left",
               fontSize: 13,
@@ -40,7 +38,6 @@ export function ModuleManagement() {
           <Text
             style={{
               color: `${colorTheme.headerTextColor}99`,
-              fontFamily: "IBMPlexSans_400Regular",
               width: "90%",
               textAlign: "left",
               fontSize: 13,
@@ -52,7 +49,6 @@ export function ModuleManagement() {
           <Text
             style={{
               color: `${colorTheme.headerTextColor}99`,
-              fontFamily: "IBMPlexSans_400Regular",
               width: "90%",
               textAlign: "left",
               fontSize: 13,
@@ -67,7 +63,6 @@ export function ModuleManagement() {
           <Text
             style={{
               color: `${colorTheme.headerTextColor}99`,
-              fontFamily: "IBMPlexSans_400Regular",
               width: "100%",
               textAlign: "left",
               fontSize: 15,
