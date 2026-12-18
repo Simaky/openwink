@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
-import RangeSlider from "react-native-sticky-range-slider";
+import { Platform, Pressable, Text, View } from "react-native";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect, useNavigation, usePreventRemove } from "@react-navigation/native";
-import ToggleSwitch from "toggle-switch-react-native";
+import { FieldGroup, Host, ListItem, RNHostView, Row, Slider, Spacer, Switch, Text as NativeText } from "@expo/ui";
+import { listRowBackground, scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
+import { fillMaxWidth } from "@expo/ui/jetpack-compose/modifiers";
 
 import { CustomOEMButtonStore } from "../../../Storage";
 import { CustomButtonAction, Presses } from "../../../helper/Types";
@@ -13,7 +14,6 @@ import { TooltipHeader, CustomButtonActionModal, SettingsToolbar, UnsavedChanges
 import { useColorTheme } from "../../../hooks/useColorTheme";
 import { useBleCommand } from "../../../Providers/BleCommandProvider";
 import { useBleConnection } from "../../../Providers/BleConnectionProvider";
-import Tooltip from "react-native-walkthrough-tooltip";
 import { useBleMonitor } from "../../../Providers/BleMonitorProvider";
 
 const MIN = 100;
@@ -23,7 +23,7 @@ const MAX = 750;
 
 export function CustomWinkButton() {
 
-  const { colorTheme, theme } = useColorTheme();
+  const { colorTheme, theme, themeName } = useColorTheme();
 
   const {
     setOEMButtonStatus,
@@ -40,7 +40,6 @@ export function CustomWinkButton() {
 
   const navigation = useNavigation();
 
-  const [bypassToolTipOpen, setBypassToolTipOpen] = useState(false);
 
   const [modalType, setModalType] = useState("" as "edit" | "create");
   const [modalVisible, setModalVisible] = useState(false);
@@ -54,7 +53,6 @@ export function CustomWinkButton() {
   const [action, setAction] = useState({} as CustomButtonAction);
 
   const [min, setMin] = useState(Math.min(MAX, buttonDelay));
-  const [max, setMax] = useState(MAX);
 
   useEffect(() => {
     setMin(Math.min(MAX, buttonDelay));
@@ -95,11 +93,6 @@ export function CustomWinkButton() {
     }
   }
 
-  const handleValueChange = useCallback((newLow: number, newHigh: number) => {
-    setMin(newLow);
-    setMax(newHigh);
-  }, []);
-
   useFocusEffect(useCallback(() => {
     fetchActionsFromStorage();
   }, []));
@@ -137,325 +130,206 @@ export function CustomWinkButton() {
     });
   }
 
+  const rowBackground = Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor)] : undefined;
+  const rowColors = { containerColor: colorTheme.backgroundSecondaryColor, supportingContentColor: `${colorTheme.textColor}99` };
+  // ios wraps row icons itself, compose stretches them unless hosted
+  const hostIcon = (icon: React.ReactElement) => Platform.OS === "android" ? <RNHostView matchContents>{icon}</RNHostView> : icon;
+  // compose rows take the theme colour from a list item, swiftui rows from the modifier
+  const controlRow = (control: React.ReactElement) => Platform.OS === "android" ? <ListItem colors={rowColors}>{control}</ListItem> : control;
+  const sectionTitle = { fontSize: 16, fontFamily: "IBMPlexSans_500Medium" };
+
   return (
     <>
-      <View style={[theme.container, { rowGap: 10 }]}>
-        <ScrollView
-          style={{ width: "100%", flex: 1 }}
-          contentContainerStyle={{
-            alignItems: "center",
-            rowGap: 12,
-            paddingBottom: 80,
-          }}
-          showsVerticalScrollIndicator={false}
+      <View style={{ flex: 1, backgroundColor: colorTheme.backgroundPrimaryColor }}>
+        <Host
+          style={{ flex: 1 }}
+          colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
+          seedColor={colorTheme.buttonColor}
         >
-        <View style={{
-          width: "100%",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "space-evenly",
-          rowGap: 15,
-          marginTop: 10,
-        }}>
-          {/* MAIN Custom Retractor Button Toggle */}
-          <View style={[theme.mainLongButtonPressableContainer, { backgroundColor: undefined, padding: 0, paddingVertical: 0, }]}>
-
-            <View style={theme.mainLongButtonPressableView}>
-              <Text style={theme.mainLongButtonPressableText}>
-                Custom Button {oemCustomButtonEnabled ? "Enabled" : "Disabled"}
-              </Text>
-            </View>
-
-            <View style={theme.mainLongButtonPressableIcon}>
-              <ToggleSwitch
-                onColor={!isConnected ? colorTheme.disabledButtonColor : colorTheme.buttonColor}
-                offColor={colorTheme.disabledButtonColor}
-                isOn={oemCustomButtonEnabled}
-                size="medium"
-                hitSlop={10}
-                disabled={!isConnected}
-                circleColor={colorTheme.buttonTextColor}
-                onToggle={async (isOn) => await setOEMButtonStatus(isOn ? "enable" : "disable")}
-                labelStyle={theme.mainLongButtonPressableIcon}
-              />
-            </View>
-          </View>
-
-          {/* Bypass enable switch */}
-          <View style={[theme.mainLongButtonPressableContainer, { backgroundColor: undefined, padding: 0, paddingVertical: 0, }]}>
-
-            <View style={theme.mainLongButtonPressableView}>
-              <Text style={theme.mainLongButtonPressableText}>
-                Headlights Bypass {headlightBypass ? "Enabled" : "Disabled"}
-              </Text>
-
-              <Tooltip
-                isVisible={bypassToolTipOpen}
-                onClose={() => setBypassToolTipOpen(false)}
-                content={
-                  <Text style={theme.tooltipContainerText}>
-                    Bypass mode allows Custom Button Actions to be used while headlights are switched on.{"\n"}
-                    Note: A single press while lights are switched on will raise the headlights.
-                  </Text>
-                }
-                closeOnBackgroundInteraction
-                closeOnContentInteraction
-                placement="bottom"
-                contentStyle={theme.tooltipContainer}
+          <FieldGroup
+            style={{ backgroundColor: colorTheme.backgroundPrimaryColor }}
+            modifiers={Platform.OS === "ios" ? [scrollContentBackground("hidden")] : undefined}
+          >
+            {/* MAIN Custom Retractor Button Toggle */}
+            <FieldGroup.Section>
+              <ListItem
+                trailing={<Switch value={oemCustomButtonEnabled} disabled={!isConnected} onValueChange={async (isOn) => await setOEMButtonStatus(isOn ? "enable" : "disable")} />}
+                modifiers={rowBackground}
+                colors={rowColors}
               >
-                <Pressable
-                  hitSlop={20}
-                  onPress={() => setBypassToolTipOpen(true)}
-                >
-                  {
-                    ({ pressed }) => (
-                      <IonIcons style={theme.tooltipIcon} color={pressed ? colorTheme.buttonColor : colorTheme.headerTextColor} size={22} name="help-circle-outline" />
-                    )
-                  }
-                </Pressable>
-              </Tooltip>
-            </View>
+                {`Custom Button ${oemCustomButtonEnabled ? "Enabled" : "Disabled"}`}
+              </ListItem>
+            </FieldGroup.Section>
 
+            {/* Bypass enable switch */}
+            <FieldGroup.Section>
+              <FieldGroup.SectionHeader>
+                <RNHostView matchContents>
+                  <TooltipHeader
+                    tooltipContent={
+                      <Text style={theme.tooltipContainerText}>
+                        Bypass mode allows Custom Button Actions to be used while headlights are switched on.{"\n"}
+                        Note: A single press while lights are switched on will raise the headlights.
+                      </Text>
+                    }
+                    tooltipTitle="Headlights Bypass"
+                    titleStyle={sectionTitle}
+                    iconStyle={{ marginTop: 0 }}
+                  />
+                </RNHostView>
+              </FieldGroup.SectionHeader>
 
-
-            <View style={theme.mainLongButtonPressableIcon}>
-              <ToggleSwitch
-                onColor={(!isConnected || !oemCustomButtonEnabled) ? colorTheme.disabledButtonColor : colorTheme.buttonColor}
-                offColor={colorTheme.disabledButtonColor}
-                isOn={headlightBypass}
-                size="medium"
-                hitSlop={10}
-                disabled={!isConnected || !oemCustomButtonEnabled}
-                circleColor={colorTheme.buttonTextColor}
-                onToggle={async (isOn) => await setOEMButtonHeadlightBypass(isOn)}
-                labelStyle={theme.mainLongButtonPressableIcon}
-              />
-            </View>
-
-
-          </View>
-
-        </View>
-
-        <View style={[theme.intervalInfoContainer, { rowGap: 18 }]}>
-          {/* Press Interval */}
-          <View style={[theme.rangeSliderContainer, { rowGap: 15, }]}>
+              <ListItem
+                trailing={<Switch value={headlightBypass} disabled={!isConnected || !oemCustomButtonEnabled} onValueChange={async (isOn) => await setOEMButtonHeadlightBypass(isOn)} />}
+                modifiers={rowBackground}
+                colors={rowColors}
+              >
+                {`Headlights Bypass ${headlightBypass ? "Enabled" : "Disabled"}`}
+              </ListItem>
+            </FieldGroup.Section>
 
             {/* Press Interval */}
-            <TooltipHeader
-              tooltipContent={
-                <Text style={theme.tooltipContainerText}>
-                  Maximum time allowed between retractor button presses
-                  before a sequence takes effect. Between 250ms and 500ms
-                  is recommended.
-                </Text>
-              }
-              tooltipTitle="Press Interval"
-            />
+            <FieldGroup.Section>
+              <FieldGroup.SectionHeader>
+                <RNHostView matchContents>
+                  <TooltipHeader
+                    tooltipContent={
+                      <Text style={theme.tooltipContainerText}>
+                        Maximum time allowed between retractor button presses
+                        before a sequence takes effect. Between 250ms and 500ms
+                        is recommended.
+                      </Text>
+                    }
+                    tooltipTitle="Press Interval"
+                    titleStyle={sectionTitle}
+                    iconStyle={{ marginTop: 0 }}
+                  />
+                </RNHostView>
+              </FieldGroup.SectionHeader>
 
-            <RangeSlider
-              style={theme.rangeSliderStyle}
-              min={MIN}
-              max={MAX}
-              step={1}
-              low={min}
-              high={max}
-              onValueChanged={handleValueChange}
-              renderLowValue={(value) => (
-                <Text style={theme.rangeSliderLowText}>
-                  {value} ms
-                </Text>
+              {controlRow(
+                <Slider
+                  value={min}
+                  min={MIN}
+                  max={MAX}
+                  onValueChange={(value) => setMin(Math.round(value))}
+                  disabled={!isConnected || !oemCustomButtonEnabled}
+                  modifiers={rowBackground}
+                />
               )}
-              renderThumb={() => <View style={(!isConnected || !oemCustomButtonEnabled) ? theme.rangeSliderThumbDisabled : theme.rangeSliderThumb} />}
-              renderRailSelected={() => <View style={(!isConnected || !oemCustomButtonEnabled) ? theme.rangeSliderRailSelectedDisabled : theme.rangeSliderRailSelected} />}
-              renderRail={() => <View style={theme.rangeSliderRail} />}
-              disableRange
-              disabled={(!isConnected || !oemCustomButtonEnabled)}
-            />
-          </View>
 
-          <View style={theme.rangeSliderSubtextView}>
-            <Text style={theme.rangeSliderSubtext}>Shorter</Text>
-            <Text style={theme.rangeSliderSubtext}>Longer</Text>
-          </View>
+              <FieldGroup.SectionFooter>
+                <Row modifiers={Platform.OS === "android" ? [fillMaxWidth()] : undefined}>
+                  <NativeText textStyle={{ color: `${colorTheme.textColor}99` }}>Shorter</NativeText>
+                  <Spacer flexible />
+                  <NativeText textStyle={{ color: `${colorTheme.textColor}99` }}>{`${min} ms`}</NativeText>
+                  <Spacer flexible />
+                  <NativeText textStyle={{ color: `${colorTheme.textColor}99` }}>Longer</NativeText>
+                </Row>
+              </FieldGroup.SectionFooter>
+            </FieldGroup.Section>
 
-        </View>
+            {/* Button Actions */}
+            <FieldGroup.Section>
+              <FieldGroup.SectionHeader>
+                <RNHostView matchContents>
+                  <TooltipHeader
+                    tooltipContent={
+                      <Text style={theme.tooltipContainerText}>
+                        List of actions certain sequences of button presses will activate.
+                        The default single button press cannot be adjusted for safety reasons.
+                      </Text>
+                    }
+                    tooltipTitle="Button Actions"
+                    titleStyle={sectionTitle}
+                    iconStyle={{ marginTop: 0 }}
+                  />
+                </RNHostView>
+              </FieldGroup.SectionHeader>
 
-        <View style={{
-          width: "100%",
-          alignItems: "center",
-          rowGap: 10,
-        }}>
-          {/* Button Actions Tooltip */}
-          <View style={theme.intervalInfoContainer}>
-            <TooltipHeader
-              tooltipContent={
-                <Text style={theme.tooltipContainerText}>
-                  List of actions certain sequences of button presses will activate.
-                  The default single button press cannot be adjusted for safety reasons.
-                </Text>
-              }
-              tooltipTitle="Button Actions"
-            />
-          </View>
-
-          <View style={{
-            width: "100%",
-            alignItems: "center",
-            rowGap: 10,
-          }}>
-            <View
-              style={{
-                width: "100%",
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "flex-start",
-                rowGap: 12,
-              }}
-            >
               {
                 actions.length > 0 ?
                   actions.map((action) => (
-                    <Pressable
-                      style={({ pressed }) => [
-                        theme.mainLongButtonPressableContainer, {
-                          backgroundColor: pressed ? colorTheme.buttonColor : colorTheme.backgroundSecondaryColor
-                        }
-                      ]}
+                    <ListItem
                       key={`${action.presses}-${action.customCommand ? action.customCommand.name : action.behaviorHumanReadable}`}
-                      disabled={(!isConnected || !oemCustomButtonEnabled)}
-                      onPress={() => {
+                      onPress={(!isConnected || !oemCustomButtonEnabled) ? undefined : () => {
                         setModalType("edit");
                         setAction(action);
                         setModalVisible(true);
                       }}
-
+                      supportingText={action.customCommand ? (action.customCommand.name || "Deleted Command") : action.behaviorHumanReadable}
+                      trailing={hostIcon(
+                        <Pressable
+                          disabled={(!isConnected || !oemCustomButtonEnabled)}
+                          onPress={() => deleteButtonActionLocal(action)}
+                          hitSlop={10}
+                        >
+                          {
+                            ({ pressed }) => (
+                              <IonIcons
+                                color={(!isConnected || !oemCustomButtonEnabled) ?
+                                  colorTheme.disabledButtonColor :
+                                  pressed ?
+                                    colorTheme.buttonColor :
+                                    colorTheme.textColor}
+                                name="close" size={21}
+                              />
+                            )
+                          }
+                        </Pressable>
+                      )}
+                      modifiers={rowBackground}
+                      colors={rowColors}
                     >
-                      <View style={[theme.mainLongButtonPressableView, { flex: 1, justifyContent: "space-between" }]}>
-                        <Text style={[theme.mainLongButtonPressableText, { fontSize: 16, flex: 1 }]}>
-                          {
-                            countToEnglish[action.presses]
-                          }
-                        </Text>
-
-                        <Text style={[theme.mainLongButtonPressableText, {
-                          fontSize: 16,
-                          flex: 1,
-                          color: `${colorTheme.disabledButtonColor}`,
-                          marginRight: 15,
-                          textAlign: "right",
-                        }]}
-                          numberOfLines={1}>
-                          {
-                            action.customCommand ? (action.customCommand.name || "Deleted Command") : action.behaviorHumanReadable
-                          }
-                        </Text>
-                      </View>
-
-                      <Pressable
-                        disabled={(!isConnected || !oemCustomButtonEnabled)}
-                        onPress={() => deleteButtonActionLocal(action)}
-                        hitSlop={10}
-                      >
-                        {
-                          ({ pressed }) => (
-
-                            <IonIcons
-                              color={(!isConnected || !oemCustomButtonEnabled) ?
-                                colorTheme.disabledButtonColor :
-                                pressed ?
-                                  colorTheme.buttonColor :
-                                  colorTheme.textColor}
-                              name="close" size={21}
-                              style={{
-                                marginRight: 10,
-                              }}
-                            />
-                          )
-                        }
-                      </Pressable>
-                    </Pressable>
-                    // </View>
+                      {countToEnglish[action.presses]}
+                    </ListItem>
                   ))
                   : (
-                    <Text
-                      style={{
-                        fontSize: 19,
-                        fontFamily: "IBMPlexSans_500Medium",
-                        color: colorTheme.headerTextColor,
-                        textAlign: "center"
-                      }}
+                    <ListItem
+                      supportingText="Create one now!"
+                      modifiers={rowBackground}
+                      colors={rowColors}
                     >
-                      No Actions Created{"\n"}
-                      <Text style={{ fontSize: 16 }}>
-                        Create one now!
-                      </Text>
-                    </Text>
+                      No Actions Created
+                    </ListItem>
                   )
               }
-            </View>
 
-            <View style={{
-              flexDirection: "row",
-              alignItems: "center",
-              columnGap: 10,
-            }}>
-
-              <IonIcons name="warning-outline" color={hasUnsavedChanges ? "#FFBF00E0" : colorTheme.backgroundPrimaryColor} size={16} style={{ marginTop: 2 }} />
-
-              <Text style={{
-                color: "#FFBF00E0",
-                fontFamily: "IBMPlexSans_300Light",
-                fontSize: 15
-              }}>
-                {
-                  hasUnsavedChanges ? "Warning: Unsaved Changes" : ""
-                }
-              </Text>
-
-            </View>
+              {
+                hasUnsavedChanges ?
+                  <FieldGroup.SectionFooter>
+                    <NativeText textStyle={{ color: "#FFBF00E0" }}>Warning: Unsaved Changes</NativeText>
+                  </FieldGroup.SectionFooter>
+                  : null
+              }
+            </FieldGroup.Section>
 
             {/* Create New */}
-            <Pressable
-              style={({ pressed }) => [
-                {
-                  backgroundColor: (!isConnected || !oemCustomButtonEnabled || actions.length >= 8) ?
-                    colorTheme.disabledButtonColor :
-                    pressed ?
-                      colorTheme.buttonColor :
-                      colorTheme.backgroundSecondaryColor,
-                  paddingVertical: 10,
-                  flexDirection: "row",
-                  borderRadius: 8,
-                  paddingHorizontal: 15,
-                  columnGap: 10,
-                }
-              ]}
-              disabled={(!isConnected || !oemCustomButtonEnabled || actions.length >= 8)}
-              onPress={() => {
-                setAction(
-                  {
-                    looping: false,
-                    presses: (actions.length > 0 ? actions[actions.length - 1].presses + 1 : 1) as Presses,
-                    behavior: null,
-                    behaviorHumanReadable: null,
-                    customCommand: undefined,
-                  });
-                setModalType("create");
-                setModalVisible(true);
-              }}
-            >
-              <Text style={theme.rangeSliderButtonsText}>
-                Create New Action
-              </Text>
-
-              <IonIcons style={{ marginTop: 2, }} size={22} name="add" color={colorTheme.textColor} />
-            </Pressable>
-
-          </View>
-        </View>
-        </ScrollView>
+            <FieldGroup.Section>
+              <ListItem
+                onPress={(!isConnected || !oemCustomButtonEnabled || actions.length >= 8) ? undefined : () => {
+                  setAction(
+                    {
+                      looping: false,
+                      presses: (actions.length > 0 ? actions[actions.length - 1].presses + 1 : 1) as Presses,
+                      behavior: null,
+                      behaviorHumanReadable: null,
+                      customCommand: undefined,
+                    });
+                  setModalType("create");
+                  setModalVisible(true);
+                }}
+                leading={hostIcon(<IonIcons size={22} name="add" color={(!isConnected || !oemCustomButtonEnabled || actions.length >= 8) ? colorTheme.disabledButtonColor : colorTheme.headerTextColor} />)}
+                modifiers={rowBackground}
+                colors={rowColors}
+              >
+                <NativeText textStyle={(!isConnected || !oemCustomButtonEnabled || actions.length >= 8) ? { color: colorTheme.disabledButtonColor } : undefined}>
+                  Create New Action
+                </NativeText>
+              </ListItem>
+            </FieldGroup.Section>
+          </FieldGroup>
+        </Host>
 
 
         <SettingsToolbar

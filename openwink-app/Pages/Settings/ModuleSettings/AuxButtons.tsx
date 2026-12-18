@@ -1,27 +1,26 @@
 import { useColorTheme } from "../../../hooks/useColorTheme";
-import { AuxSettingsModal, SettingsToolbar, UnsavedChangesModal } from "../../../Components";
+import { AuxSettingsModal, SettingsToolbar, TooltipHeader, UnsavedChangesModal } from "../../../Components";
 import { useNavigation, usePreventRemove } from "@react-navigation/native";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Platform, Text, View } from "react-native";
 import { useCallback, useEffect, useState } from "react";
 import { useBleMonitor } from "../../../Providers/BleMonitorProvider";
 import { useBleCommand } from "../../../Providers/BleCommandProvider";
-import ToggleSwitch from "toggle-switch-react-native";
 import { useBleConnection } from "../../../Providers/BleConnectionProvider";
-import Tooltip from "react-native-walkthrough-tooltip";
 import IonIcons from "@expo/vector-icons/Ionicons";
+import { FieldGroup, Host, ListItem, RNHostView, Switch, Text as NativeText } from "@expo/ui";
+import { listRowBackground, scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
 import { AUX_ID, AUX_SWITCH_TYPE, CustomCommandStore } from "../../../Storage";
 
 
 
 export function AuxButtons() {
-  const { theme, colorTheme } = useColorTheme();
+  const { theme, colorTheme, themeName } = useColorTheme();
   const { isConnected } = useBleConnection();
   // const isConnected = true;
   // const auxiliaryButtonsEnabled = true;
   const { auxiliaryButtonsEnabled, aux1Action, aux2Action, aux1Loop, aux2Loop, aux1Type, aux2Type } = useBleMonitor();
   const { setAuxButton, setAuxiliaryButtonStatus } = useBleCommand();
 
-  const [auxTooltipOpen, setAuxTooltipOpen] = useState(false);
   const [aux1, setAux1] = useState(aux1Action);
   const [aux2, setAux2] = useState(aux2Action);
 
@@ -109,282 +108,108 @@ export function AuxButtons() {
   const navigation = useNavigation();
   usePreventRemove((unsavedAux1 || unsavedAux2) && !unsavedChangesModalOpen, () => setUnsavedChangesModalOpen(true));
 
+  const rowBackground = Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor)] : undefined;
+  const rowColors = { containerColor: colorTheme.backgroundSecondaryColor, supportingContentColor: `${colorTheme.textColor}99` };
+  // ios wraps row icons itself, compose stretches them unless hosted
+  const hostIcon = (icon: React.ReactElement) => Platform.OS === "android" ? <RNHostView matchContents>{icon}</RNHostView> : icon;
+
   return (
     <>
-      <View style={[theme.container, { rowGap: 15 }]}>
-        <ScrollView
-          style={{ width: "100%", flex: 1 }}
-          contentContainerStyle={{
-            alignItems: "center",
-            rowGap: 16,
-            paddingBottom: 80,
-          }}
-          showsVerticalScrollIndicator={false}
+      <View style={{ flex: 1, backgroundColor: colorTheme.backgroundPrimaryColor }}>
+        <Host
+          style={{ flex: 1 }}
+          colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
+          seedColor={colorTheme.buttonColor}
         >
-        <View style={{ width: "100%", flexDirection: "column", alignItems: "center", justifyContent: "space-evenly" }}>
+          <FieldGroup
+            style={{ backgroundColor: colorTheme.backgroundPrimaryColor }}
+            modifiers={Platform.OS === "ios" ? [scrollContentBackground("hidden")] : undefined}
+          >
+            <FieldGroup.Section>
+              <FieldGroup.SectionHeader>
+                <RNHostView matchContents>
+                  <TooltipHeader
+                    tooltipContent={
+                      <Text style={theme.tooltipContainerText}>
+                        Auxiliary Buttons are additional buttons that can be routed anywhere in the car, allowing quick access to commonly used actions. When enabled, the actions and behaviors programmed below will take effect. While disabled, auxiliary button actions will not function.
+                      </Text>
+                    }
+                    tooltipTitle="Auxiliary Buttons"
+                    titleStyle={{ fontSize: 16, fontFamily: "IBMPlexSans_500Medium" }}
+                    iconStyle={{ marginTop: 0 }}
+                  />
+                </RNHostView>
+              </FieldGroup.SectionHeader>
 
-          <View style={[theme.mainLongButtonPressableContainer, { backgroundColor: undefined, padding: 0 }]}>
-
-            <View style={theme.mainLongButtonPressableView}>
-              <Text style={theme.mainLongButtonPressableText}>
-                Auxiliary Buttons {auxiliaryButtonsEnabled ? "Enabled" : "Disabled"}
-              </Text>
-
-              <Tooltip
-                isVisible={auxTooltipOpen}
-                onClose={() => setAuxTooltipOpen(false)}
-                content={
-                  <Text style={theme.tooltipContainerText}>
-                    Auxiliary Buttons are additional buttons that can be routed anywhere in the car, allowing quick access to commonly used actions. When enabled, the actions and behaviors programmed below will take effect. While disabled, auxiliary button actions will not function.
-                  </Text>
-                }
-                closeOnBackgroundInteraction
-                closeOnContentInteraction
-                placement="bottom"
-                contentStyle={theme.tooltipContainer}
+              <ListItem
+                trailing={<Switch value={auxiliaryButtonsEnabled} disabled={!isConnected} onValueChange={async (isOn) => await setAuxiliaryButtonStatus(isOn)} />}
+                modifiers={rowBackground}
+                colors={rowColors}
               >
-                <Pressable
-                  hitSlop={20}
-                  onPress={() => setAuxTooltipOpen(true)}
-                >
+                {`Auxiliary Buttons ${auxiliaryButtonsEnabled ? "Enabled" : "Disabled"}`}
+              </ListItem>
+            </FieldGroup.Section>
+
+            {
+              auxData.map((aux) => (
+                <FieldGroup.Section key={`${aux.id}-${aux.name}`} title={aux.name}>
+                  <ListItem
+                    onPress={(!isConnected || !auxiliaryButtonsEnabled) ? undefined : () => { setAuxToDisplay(aux.id); setAuxModalOpen(true); }}
+                    trailing={hostIcon(<IonIcons name="chevron-forward" size={20} color={(!isConnected || !auxiliaryButtonsEnabled) ? colorTheme.disabledButtonColor : colorTheme.headerTextColor} />)}
+                    modifiers={rowBackground}
+                    colors={rowColors}
+                  >
+                    <NativeText textStyle={(!isConnected || !auxiliaryButtonsEnabled) ? { color: colorTheme.disabledButtonColor } : undefined}>
+                      Edit
+                    </NativeText>
+                  </ListItem>
+
+                  <ListItem
+                    supportingText={typeof aux.action === "string" ? aux.action : (aux.action.name || "Deleted Command")}
+                    trailing={typeof aux.action === "object" ? hostIcon(<IonIcons name="sparkles-outline" size={16} color={colorTheme.textColor} />) : undefined}
+                    modifiers={rowBackground}
+                    colors={rowColors}
+                  >
+                    Selected Action
+                  </ListItem>
+
+                  <ListItem
+                    supportingText={typeof aux.action === "string" ? "Built-in" : "Custom Macro"}
+                    modifiers={rowBackground}
+                    colors={rowColors}
+                  >
+                    Action Type
+                  </ListItem>
+
+                  <ListItem
+                    supportingText={aux.type === AUX_SWITCH_TYPE.LATCHING ? "Latching" : "Momentary"}
+                    modifiers={rowBackground}
+                    colors={rowColors}
+                  >
+                    Button Type
+                  </ListItem>
+
+                  <ListItem
+                    supportingText={aux.looping ? "Enabled" : "Disabled"}
+                    modifiers={rowBackground}
+                    colors={rowColors}
+                  >
+                    Macro Loop
+                  </ListItem>
+
                   {
-                    ({ pressed }) => (
-                      <IonIcons style={{ marginTop: 2 }} color={pressed ? colorTheme.buttonColor : colorTheme.headerTextColor} size={22} name="help-circle-outline" />
-                    )
+                    ((aux.id === AUX_ID.AUX1 && unsavedAux1) ||
+                      (aux.id === AUX_ID.AUX2 && unsavedAux2)) ?
+                      <FieldGroup.SectionFooter>
+                        <NativeText textStyle={{ color: "#FFBF00E0" }}>Warning: Unsaved Changes</NativeText>
+                      </FieldGroup.SectionFooter>
+                      : null
                   }
-                </Pressable>
-              </Tooltip>
-            </View>
-
-            <View style={theme.mainLongButtonPressableIcon}>
-              <ToggleSwitch
-                onColor={(!isConnected) ? colorTheme.disabledButtonColor : colorTheme.buttonColor}
-                offColor={colorTheme.disabledButtonColor}
-                isOn={auxiliaryButtonsEnabled}
-                size="medium"
-                hitSlop={10}
-                disabled={!isConnected}
-                circleColor={colorTheme.buttonTextColor}
-                onToggle={async (isOn) => await setAuxiliaryButtonStatus(isOn)}
-                labelStyle={theme.mainLongButtonPressableIcon}
-              />
-            </View>
-          </View>
-
-
-        </View>
-
-
-        {
-          auxData.map((aux) => (
-            <View
-              key={`${aux.id}-${aux.name}`}
-              style={{
-                backgroundColor: colorTheme.backgroundSecondaryColor,
-                width: "95%",
-                borderRadius: 10,
-                flexDirection: "column",
-                alignItems: "center",
-                padding: 5,
-                paddingTop: 10,
-                paddingBottom: 15,
-                rowGap: 17,
-                marginBottom: 10,
-              }}>
-
-              <View style={{
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-                width: "95%",
-                paddingLeft: 5
-              }}>
-                <Text style={{
-                  color: colorTheme.headerTextColor,
-                  fontSize: 18,
-                  fontFamily: "IBMPlexSans_700Bold",
-                  textAlign: "center",
-                }}>
-                  {aux.name}
-                </Text>
-
-                <Pressable
-                  disabled={!isConnected || !auxiliaryButtonsEnabled}
-                  style={{
-                    marginTop: 2
-                  }}
-                  onPress={() => { setAuxToDisplay(aux.id); setAuxModalOpen(true); }}
-                >
-                  {
-                    ({ pressed }) => (
-                      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "flex-start", columnGap: 5 }}>
-                        <Text style={{
-                          color: (!isConnected || !auxiliaryButtonsEnabled) ? colorTheme.disabledButtonColor : pressed ? colorTheme.buttonColor : colorTheme.textColor,
-                          fontSize: 16,
-                          fontFamily: "IBMPlexSans_500Medium",
-                          textAlign: "center",
-                        }}>
-                          Edit
-                        </Text>
-                        <IonIcons style={{ marginTop: 2 }} name="chevron-forward" size={20} color={(!isConnected || !auxiliaryButtonsEnabled) ? colorTheme.disabledButtonColor : pressed ? colorTheme.buttonColor : colorTheme.textColor} />
-                      </View>
-                    )
-                  }
-                </Pressable>
-              </View>
-
-              <View style={{ width: "90%", backgroundColor: `${colorTheme.disabledButtonColor}80`, height: 1.6, borderRadius: 5, }} />
-
-
-              <View style={{
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-                width: "90%",
-              }}>
-                <View style={{
-                  rowGap: 10,
-                }}>
-
-                  <View style={{
-                    rowGap: 7,
-                  }}>
-
-                    <Text style={{
-                      fontFamily: "IBMPlexSans_700Bold",
-                      color: colorTheme.textColor,
-                      fontSize: 17,
-                    }}>
-                      Selected Action:
-                    </Text>
-                    <View style={{ flexDirection: "row", alignItems: "center", columnGap: 7 }}>
-                      <Text style={{
-                        fontFamily: "IBMPlexSans_500Medium",
-                        color: colorTheme.textColor,
-                        fontSize: 16,
-                      }}
-                        numberOfLines={1}
-                        ellipsizeMode="tail"
-                      >
-                        {typeof aux.action === "string" ? aux.action : (aux.action.name || "Deleted Command")}
-                      </Text>
-                      {
-                        typeof aux.action === "object" ? (
-                          <IonIcons name="sparkles-outline" size={16} color={colorTheme.textColor} style={{ marginTop: 2 }} />
-                        ) : <></>
-                      }
-                    </View>
-                  </View>
-
-                  <View style={{
-                    rowGap: 7,
-                  }}>
-
-                    <Text style={{
-                      fontFamily: "IBMPlexSans_700Bold",
-                      color: colorTheme.textColor,
-                      fontSize: 17,
-                    }}>
-                      Action Type:
-                    </Text>
-                    <View style={{ flexDirection: "row" }}>
-                      <Text style={{
-                        fontFamily: "IBMPlexSans_500Medium",
-                        color: colorTheme.textColor,
-                        fontSize: 16,
-                      }}>
-                        {typeof aux.action === "string" ? "Built-in" : "Custom Macro"}
-                      </Text>
-                    </View>
-                  </View>
-                </View>
-
-                <View style={{
-                  rowGap: 10,
-                }}>
-
-                  <View style={{
-                    rowGap: 7,
-                  }}>
-
-                    <Text style={{
-                      fontFamily: "IBMPlexSans_700Bold",
-                      color: colorTheme.textColor,
-                      fontSize: 17,
-                    }}>
-                      Button Type:
-                    </Text>
-                    <View style={{ flexDirection: "row", alignItems: "center", columnGap: 7 }}>
-                      <Text style={{
-                        fontFamily: "IBMPlexSans_500Medium",
-                        color: colorTheme.textColor,
-                        fontSize: 16,
-                      }}
-                        numberOfLines={1}
-                        ellipsizeMode="tail"
-                      >
-                        {
-                          aux.type === AUX_SWITCH_TYPE.LATCHING ? "Latching" : "Momentary"
-                        }
-                      </Text>
-                    </View>
-                  </View>
-
-                  <View style={{
-                    rowGap: 7,
-                  }}>
-
-                    <Text style={{
-                      fontFamily: "IBMPlexSans_700Bold",
-                      color: colorTheme.textColor,
-                      fontSize: 17,
-                    }}>
-                      Macro Loop:
-                    </Text>
-                    <View style={{ flexDirection: "row" }}>
-                      <Text style={{
-                        fontFamily: "IBMPlexSans_500Medium",
-                        color: colorTheme.textColor,
-                        fontSize: 16,
-                      }}>
-                        {
-                          aux.looping ? "Enabled" : "Disabled"
-                        }
-                      </Text>
-                    </View>
-                  </View>
-                </View>
-              </View>
-
-
-
-
-              {
-                ((aux.id === AUX_ID.AUX1 && unsavedAux1) ||
-                  (aux.id === AUX_ID.AUX2 && unsavedAux2)) ?
-                  <View style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    justifyContent: "flex-start",
-                    columnGap: 7,
-                    marginTop: -10,
-                    width: "90%",
-                  }}>
-                    <IonIcons style={{ marginTop: 2 }} name="warning-outline" color={"#FFBF00E0"} size={14} />
-                    <Text style={{
-                      color: "#FFBF00E0",
-                      fontFamily: "IBMPlexSans_300Light",
-                      fontSize: 13
-                    }}>
-                      Warning: Unsaved Changes
-                    </Text>
-                  </View>
-                  : <></>
-              }
-            </View>
-          ))
-        }
-        </ScrollView>
+                </FieldGroup.Section>
+              ))
+            }
+          </FieldGroup>
+        </Host>
 
 
         <SettingsToolbar

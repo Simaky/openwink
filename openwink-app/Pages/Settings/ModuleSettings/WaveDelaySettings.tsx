@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useReducer, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Platform, Text, View } from "react-native";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import { useNavigation } from "@react-navigation/native";
-import RangeSlider from "react-native-sticky-range-slider";
+import { FieldGroup, Host, ListItem, RNHostView, Row, Slider, Spacer, Text as NativeText } from "@expo/ui";
+import { disabled, listRowBackground, pickerStyle, scrollContentBackground, tag } from "@expo/ui/swift-ui/modifiers";
+import { fillMaxWidth } from "@expo/ui/jetpack-compose/modifiers";
+import { SegmentedButton, SingleChoiceSegmentedButtonRow } from "@expo/ui/jetpack-compose";
+import { Picker } from "@expo/ui/swift-ui";
 
 import { TooltipHeader, MiataHeadlights, SettingsToolbar } from "../../../Components";
 import { useColorTheme } from "../../../hooks/useColorTheme";
@@ -19,7 +23,7 @@ const MAX = 100;
 
 export function WaveDelaySettings() {
 
-  const { colorTheme, theme } = useColorTheme();
+  const { colorTheme, theme, themeName } = useColorTheme();
 
   const { updateWaveDelayMulti } = useBleCommand();
   const {
@@ -35,12 +39,6 @@ export function WaveDelaySettings() {
   const navigation = useNavigation();
 
   const [min, setMin] = useState(MIN);
-  const [max, setMax] = useState(MAX);
-
-  const handleValueChange = useCallback((newLow: number, newHigh: number) => {
-    setMin(newLow);
-    setMax(newHigh);
-  }, []);
 
   useEffect(() => {
     setMin(Math.round(waveDelayMulti * 100));
@@ -102,131 +100,137 @@ export function WaveDelaySettings() {
   }, [rightWave]);
 
 
+  const presets = [
+    { value: 0.25, name: "Fast" },
+    { value: 0.5, name: "Medium" },
+    { value: 0.75, name: "Slow" },
+    { value: 1.0, name: "Slowest" },
+  ];
+
+  const rowBackground = Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor)] : undefined;
+  const rowColors = { containerColor: colorTheme.backgroundSecondaryColor };
+  // ios wraps row icons itself, compose stretches them unless hosted
+  const hostIcon = (icon: React.ReactElement) => Platform.OS === "android" ? <RNHostView matchContents>{icon}</RNHostView> : icon;
+  // compose rows take the theme colour from a list item, swiftui rows from the modifier
+  const controlRow = (control: React.ReactElement) => Platform.OS === "android" ? <ListItem colors={rowColors}>{control}</ListItem> : control;
+  const sectionTitle = { fontSize: 16, fontFamily: "IBMPlexSans_500Medium" };
+
   return (
-    <View style={theme.container}>
-      <ScrollView
-        style={{ width: "100%", flex: 1 }}
-        contentContainerStyle={{
-          alignItems: "center",
-          rowGap: 18,
-          paddingBottom: 80,
-        }}
-        showsVerticalScrollIndicator={false}
+    <View style={{ flex: 1, backgroundColor: colorTheme.backgroundPrimaryColor }}>
+      <View style={{ alignItems: "center", paddingTop: 15 }}>
+        <MiataHeadlights
+          leftStatus={leftWave / 100}
+          rightStatus={rightWave / 100}
+        />
+      </View>
+
+      <Host
+        style={{ flex: 1 }}
+        colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
+        seedColor={colorTheme.buttonColor}
       >
-        <TooltipHeader
-          tooltipContent={
-            <Text style={theme.tooltipContainerText}>
-              Delay between when each headlight actuates in a wave animation. At 100%, the animation waits for the first headlight to move completely before activating the second one. At 0%, it does not wait (acting similar to a “blink”).
-            </Text>
-          }
-          tooltipTitle="Delay Percentage"
-        />
-
-        <View
-          style={{
-            rowGap: 3,
-            marginBottom: 8,
-          }}
+        <FieldGroup
+          style={{ backgroundColor: colorTheme.backgroundPrimaryColor }}
+          modifiers={Platform.OS === "ios" ? [scrollContentBackground("hidden")] : undefined}
         >
-          <MiataHeadlights
-            leftStatus={leftWave / 100}
-            rightStatus={rightWave / 100}
-          />
+          <FieldGroup.Section>
+            <FieldGroup.SectionHeader>
+              <RNHostView matchContents>
+                <TooltipHeader
+                  tooltipContent={
+                    <Text style={theme.tooltipContainerText}>
+                      Delay between when each headlight actuates in a wave animation. At 100%, the animation waits for the first headlight to move completely before activating the second one. At 0%, it does not wait (acting similar to a “blink”).
+                    </Text>
+                  }
+                  tooltipTitle="Delay Percentage"
+                  titleStyle={sectionTitle}
+                  iconStyle={{ marginTop: 0 }}
+                />
+              </RNHostView>
+            </FieldGroup.SectionHeader>
 
-          <Pressable
-            hitSlop={10}
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "center",
-              columnGap: 8
-            }}
-            disabled={(!isConnected || animationRunning)}
-            onPress={() => animateWave()}
-          >
-            {({ pressed }) => (
-              <>
-                <Text
-                  style={{
-                    color: (!isConnected || animationRunning) ? colorTheme.disabledButtonColor : pressed ? colorTheme.buttonColor : colorTheme.headerTextColor,
-                    fontFamily: "IBMPlexSans_500Medium",
-                    textDecorationColor: !isConnected ? colorTheme.disabledButtonColor : pressed ? colorTheme.buttonColor : colorTheme.headerTextColor,
-                    fontSize: 18,
-                  }}>
-                  Test Delay
-                </Text>
-
-                <IonIcons style={{ marginTop: 5 }} size={20} name="play" color={(!isConnected || animationRunning) ? colorTheme.disabledButtonColor : pressed ? colorTheme.buttonColor : colorTheme.headerTextColor} />
-              </>
+            {controlRow(
+              <Slider
+                value={min}
+                min={MIN}
+                max={MAX}
+                onValueChange={(value) => setMin(Math.round(value))}
+                disabled={!isConnected || animationRunning}
+                modifiers={rowBackground}
+              />
             )}
-          </Pressable>
 
-        </View>
+            <ListItem
+              onPress={(!isConnected || animationRunning) ? undefined : () => animateWave()}
+              trailing={hostIcon(<IonIcons size={20} name="play" color={(!isConnected || animationRunning) ? colorTheme.disabledButtonColor : colorTheme.headerTextColor} />)}
+              modifiers={rowBackground}
+              colors={rowColors}
+            >
+              <NativeText textStyle={(!isConnected || animationRunning) ? { color: colorTheme.disabledButtonColor } : undefined}>
+                Test Delay
+              </NativeText>
+            </ListItem>
 
-        <RangeSlider
-          style={theme.rangeSliderStyle}
-          min={MIN}
-          max={MAX}
-          step={1}
-          low={min}
-          high={max}
-          onValueChanged={handleValueChange}
-          renderLowValue={(value) => (
-            <Text style={theme.rangeSliderLowText}>
-              {value}%
-            </Text>
-          )}
-          renderThumb={() => <View style={(!isConnected || animationRunning) ? theme.rangeSliderThumbDisabled : theme.rangeSliderThumb} />}
-          renderRailSelected={() => <View style={(!isConnected || animationRunning) ? theme.rangeSliderRailSelectedDisabled : theme.rangeSliderRailSelected} />}
-          renderRail={() => <View style={theme.rangeSliderRail} />}
-          disableRange
-          disabled={!isConnected || animationRunning}
-        />
+            <FieldGroup.SectionFooter>
+              <Row modifiers={Platform.OS === "android" ? [fillMaxWidth()] : undefined}>
+                <NativeText textStyle={{ color: `${colorTheme.textColor}99` }}>Faster</NativeText>
+                <Spacer flexible />
+                <NativeText textStyle={{ color: `${colorTheme.textColor}99` }}>{`${min}%`}</NativeText>
+                <Spacer flexible />
+                <NativeText textStyle={{ color: `${colorTheme.textColor}99` }}>Slower</NativeText>
+              </Row>
+            </FieldGroup.SectionFooter>
+          </FieldGroup.Section>
 
+          <FieldGroup.Section>
+            <FieldGroup.SectionHeader>
+              <RNHostView matchContents>
+                <TooltipHeader
+                  tooltipContent={
+                    <Text style={theme.tooltipContainerText}>
+                      Choose from pre-defined quick presets.{"\n"}Fast = 25%{"\n"}Medium = 50%{"\n"}Slow = 75%{"\n"}Slowest = 100%
+                    </Text>
+                  }
+                  tooltipTitle="Delay Presets"
+                  titleStyle={sectionTitle}
+                  iconStyle={{ marginTop: 0 }}
+                />
+              </RNHostView>
+            </FieldGroup.SectionHeader>
 
-        <View style={theme.rangeSliderSubtextView}>
-          <Text style={theme.rangeSliderSubtext}>Faster</Text>
-          <Text style={theme.rangeSliderSubtext}>Slower</Text>
-        </View>
-
-
-        <TooltipHeader
-          tooltipContent={
-            <Text style={theme.tooltipContainerText}>
-              Choose from pre-defined quick presets.{"\n"}Fast = 25%{"\n"}Medium = 50%{"\n"}Slow = 75%{"\n"}Slowest = 100%
-            </Text>
-          }
-          tooltipTitle="Delay Presets"
-        />
-
-        <View style={{ display: "flex", flexDirection: "row", columnGap: 20, flexWrap: "wrap", alignItems: "center", justifyContent: "center", rowGap: 10, }}>
-          {
-            [
-              { value: 0.25, name: "Fast", icon: "flash-outline" },
-              { value: 0.5, name: "Medium", icon: "speedometer-outline" },
-              { value: 0.75, name: "Slow", icon: "hourglass-outline" },
-              { value: 1.0, name: "Slowest", icon: "time-outline" },
-            ].map((obj, key) => (
-              <Pressable
-                style={({ pressed }) => !isConnected ? theme.rangeSliderButtonsDisabled : (
-                  obj.value === min / 100 ?
-                    theme.rangeSliderButtonsPressed
-                    :
-                    pressed ? theme.rangeSliderButtonsPressed : theme.rangeSliderButtons
-                )}
-                key={key}
-                disabled={!isConnected}
-                onPress={() => setMin(obj.value * 100)}
-              >
-                <Text style={theme.rangeSliderButtonsText}>
-                  {obj.name}
-                </Text>
-                <IonIcons size={20} name={obj.icon as any} color={colorTheme.textColor} />
-              </Pressable>
-            ))
-          }
-        </View>
-      </ScrollView>
+            {controlRow(
+              Platform.OS === "android" ?
+                <SingleChoiceSegmentedButtonRow>
+                  {
+                    presets.map((obj) => (
+                      <SegmentedButton
+                        key={obj.name}
+                        selected={obj.value === min / 100}
+                        enabled={isConnected}
+                        onClick={() => setMin(obj.value * 100)}
+                      >
+                        <SegmentedButton.Label>
+                          <NativeText>{obj.name}</NativeText>
+                        </SegmentedButton.Label>
+                      </SegmentedButton>
+                    ))
+                  }
+                </SingleChoiceSegmentedButtonRow>
+                : <Picker
+                  selection={min}
+                  onSelectionChange={(value: number) => setMin(value)}
+                  modifiers={[pickerStyle("segmented"), disabled(!isConnected), ...(rowBackground ?? [])]}
+                >
+                  {
+                    presets.map((obj) => (
+                      <NativeText key={obj.name} modifiers={[tag(obj.value * 100)]}>{obj.name}</NativeText>
+                    ))
+                  }
+                </Picker>
+            )}
+          </FieldGroup.Section>
+        </FieldGroup>
+      </Host>
 
 
       <SettingsToolbar

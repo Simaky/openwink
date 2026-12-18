@@ -1,8 +1,12 @@
-import { useCallback, useEffect, useReducer, useState } from "react";
-import { Text, View, Pressable, ScrollView } from "react-native";
-import IonIcons from "@expo/vector-icons/Ionicons";
+import { Fragment, useCallback, useEffect, useReducer, useState } from "react";
+import { Text, View, Pressable, Platform } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import VerticalSlider from "rn-vertical-slider-matyno";
+import { Checkbox, Column, FieldGroup, Host, ListItem, RNHostView, Text as NativeText } from "@expo/ui";
+import { disabled, listRowBackground, pickerStyle, scrollContentBackground, tag } from "@expo/ui/swift-ui/modifiers";
+import { fillMaxWidth, weight } from "@expo/ui/jetpack-compose/modifiers";
+import { SegmentedButton, SingleChoiceSegmentedButtonRow } from "@expo/ui/jetpack-compose";
+import { Picker } from "@expo/ui/swift-ui";
 
 import { TooltipHeader, MiataHeadlights, SettingsToolbar } from "../../../Components";
 import { useColorTheme } from "../../../hooks/useColorTheme";
@@ -16,7 +20,7 @@ import Toast from "react-native-toast-message";
 
 export function SleepyEyeSettings() {
 
-  const { colorTheme, theme } = useColorTheme();
+  const { colorTheme, theme, themeName } = useColorTheme();
 
   const [coarseAdjust, setCoarseAdjust] = useState(false);
 
@@ -90,18 +94,23 @@ export function SleepyEyeSettings() {
   const down = useAnimatedStyle(() => ({
     transform: [{ translateY: -offset.value }],
   }));
-  return (
-    <View style={theme.container}>
 
-      <ScrollView
-        style={{ width: "100%", flex: 1 }}
-        contentContainerStyle={{
+  const rowBackground = Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor)] : undefined;
+  const rowColors = { containerColor: colorTheme.backgroundSecondaryColor };
+  // compose rows take the theme colour from a list item, swiftui rows from the modifier
+  const controlRow = (control: React.ReactElement) => Platform.OS === "android" ? <ListItem colors={rowColors}>{control}</ListItem> : control;
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colorTheme.backgroundPrimaryColor }}>
+
+      <View
+        style={{
           alignItems: "center",
           rowGap: 18,
-          paddingBottom: 80,
+          paddingTop: 15,
+          paddingHorizontal: 15,
+          zIndex: 1,
         }}
-        scrollEnabled={!leftActive && !rightActive && tutorialWalkthroughIndex === -1}
-        showsVerticalScrollIndicator={false}
       >
         <TooltipHeader
           parentControl={{
@@ -331,13 +340,11 @@ export function SleepyEyeSettings() {
                 closeOnBackgroundInteraction={false}
                 closeOnContentInteraction={false}
                 closeOnChildInteraction={false}
+                onClose={() => setTutorialWalkthroughIndex(-1)}
                 placement="right"
-                useReactNativeModal={false}
                 backgroundColor="transparent"
-                horizontalAdjustment={-35}
-                topAdjustment={-119}
                 showChildInTooltip
-                childContentSpacing={-25}
+                childContentSpacing={10}
               >
                 <Animated.View
                   style={up}
@@ -503,11 +510,9 @@ export function SleepyEyeSettings() {
               closeOnBackgroundInteraction={false}
               closeOnContentInteraction={false}
               closeOnChildInteraction={false}
+              onClose={() => setTutorialWalkthroughIndex(-1)}
               placement="bottom"
-              useReactNativeModal={false}
               backgroundColor="transparent"
-              horizontalAdjustment={-15}
-              topAdjustment={-119}
               childContentSpacing={159}
             >
               <View
@@ -739,121 +744,118 @@ export function SleepyEyeSettings() {
               </>
             }
             placement="bottom"
-            useReactNativeModal={false}
             closeOnBackgroundInteraction={false}
             closeOnContentInteraction={false}
             closeOnChildInteraction={false}
+            onClose={() => setTutorialWalkthroughIndex(-1)}
             backgroundColor="transparent"
-            horizontalAdjustment={-15}
-            topAdjustment={-119}
             parentWrapperStyle={{ width: "100%", alignItems: "center", justifyContent: "center" }}
           >
-            <Pressable
+            <View
               style={{
-                flexDirection: "row",
                 width: "50%",
-                justifyContent: "center",
                 alignItems: "center",
-                columnGap: 10,
                 marginBottom: 10,
               }}
-              hitSlop={10}
-              onPress={() => setCoarseAdjust((old) => !old)}
-              disabled={disabledStatus || tutorialWalkthroughIndex !== -1}
             >
-              {
-                ({ pressed }) => (
-                  <>
-                    <Text
-                      style={{
-                        color: disabledStatus ? colorTheme.disabledButtonColor : pressed ? colorTheme.buttonColor : colorTheme.headerTextColor,
-                        fontFamily: "IBMPlexSans_500Medium",
-                        fontSize: 16,
-                      }}
-                    >
-                      Coarse Adjust
-                    </Text>
-                    <IonIcons
-                      color={disabledStatus ? colorTheme.disabledButtonColor : (pressed) ? colorTheme.buttonColor : colorTheme.headerTextColor}
-                      name={coarseAdjust ? "checkbox-outline" : "square-outline"}
-                      size={18}
-                      style={{
-                        marginTop: 2,
-                      }}
-                    />
-                  </>
-                )
-              }
-            </Pressable>
+              <Host
+                matchContents
+                colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
+                seedColor={colorTheme.buttonColor}
+              >
+                <Checkbox
+                  label="Coarse Adjust"
+                  value={coarseAdjust}
+                  onValueChange={setCoarseAdjust}
+                  disabled={disabledStatus || tutorialWalkthroughIndex !== -1}
+                />
+              </Host>
+            </View>
           </Tooltip>
         </View>
+      </View>
 
-        <TooltipHeader
-          useModal={false}
-          tooltipContent={
-            <>
-              <Text style={theme.tooltipContainerText}>
-                Quick presets for each headlight side when{"\n"}Sleepy Eye Mode is active.{"\n"}
-                High = 75%{"\n"}
-                Middle = 50%{"\n"}
-                Low = 25%
-              </Text>
-            </>
-          }
-          tooltipTitle="Quick Presets"
-        />
-
-
-        <View style={{
-          display: "flex",
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-evenly",
-          width: "100%",
-        }}>
-
-          {
-            (["left_preset", "right_preset"] as const).map((preset) => {
-              const targetSide = preset === "left_preset" ? (leftRightSwapped ? "left" : "right") : (leftRightSwapped ? "right" : "left");
-              return (
-                <View key={preset} style={{ display: "flex", flexDirection: "column", alignContent: "center", justifyContent: "flex-start", rowGap: 10, width: "43%" }}>
-                  <Text style={{
-                    fontFamily: "IBMPlexSans_500Medium",
-                    fontSize: 18,
-                    color: colorTheme.headerTextColor,
-                    textAlign: "center",
-                  }}>
-                    {preset === "left_preset" ? "Left Headlight" : "Right Headlight"}
-                  </Text>
-
-                  {
-                    [{ type: "High", value: 75 }, { type: "Middle", value: 50 }, { type: "Low", value: 25 }].map(quickButton => (
-                      <Pressable
-                        style={({ pressed }) => [
-                          disabledStatus ?
-                            theme.rangeSliderButtonsDisabled :
-                            (pressed || (headlightPosition[targetSide] === quickButton.value)) ?
-                              theme.rangeSliderButtonsPressed :
-                              theme.rangeSliderButtons,
-                          { alignContent: "center", justifyContent: "center" }
-                        ]}
-                        disabled={disabledStatus || tutorialWalkthroughIndex !== -1}
-                        key={quickButton.type}
-                        onPress={() => { dispatchHeadlightPosition({ side: targetSide, percentage: quickButton.value }); }}
-                      >
-                        <Text style={theme.rangeSliderButtonsText}>
-                          {quickButton.type}
+      <View style={{ flex: 1, pointerEvents: tutorialWalkthroughIndex !== -1 ? "none" : "auto" }}>
+        <Host
+          style={{ flex: 1 }}
+          colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
+          seedColor={colorTheme.buttonColor}
+        >
+          <FieldGroup
+            style={{ backgroundColor: colorTheme.backgroundPrimaryColor }}
+            modifiers={Platform.OS === "ios" ? [scrollContentBackground("hidden")] : undefined}
+          >
+            <FieldGroup.Section>
+              <FieldGroup.SectionHeader>
+                <RNHostView matchContents>
+                  <TooltipHeader
+                    useModal={false}
+                    tooltipContent={
+                      <>
+                        <Text style={theme.tooltipContainerText}>
+                          Quick presets for each headlight side when{"\n"}Sleepy Eye Mode is active.{"\n"}
+                          High = 75%{"\n"}
+                          Middle = 50%{"\n"}
+                          Low = 25%
                         </Text>
-                      </Pressable>
-                    ))
-                  }
-                </View>
-              );
-            })
-          }
+                      </>
+                    }
+                    tooltipTitle="Quick Presets"
+                    titleStyle={{ fontSize: 16, fontFamily: "IBMPlexSans_500Medium" }}
+                    iconStyle={{ marginTop: 0 }}
+                  />
+                </RNHostView>
+              </FieldGroup.SectionHeader>
 
-        </View>
-      </ScrollView>
+              {
+                (["left_preset", "right_preset"] as const).map((preset) => {
+                  const targetSide = preset === "left_preset" ? (leftRightSwapped ? "left" : "right") : (leftRightSwapped ? "right" : "left");
+                  return (
+                    <Fragment key={preset}>
+                      {controlRow(
+                        <Column spacing={8} modifiers={rowBackground}>
+                          <NativeText>{preset === "left_preset" ? "Left Headlight" : "Right Headlight"}</NativeText>
+                          {
+                            Platform.OS === "android" ?
+                              <SingleChoiceSegmentedButtonRow modifiers={[fillMaxWidth()]}>
+                                {
+                                  [{ type: "High", value: 75 }, { type: "Middle", value: 50 }, { type: "Low", value: 25 }].map(quickButton => (
+                                    <SegmentedButton
+                                      key={quickButton.type}
+                                      selected={headlightPosition[targetSide] === quickButton.value}
+                                      enabled={!disabledStatus && tutorialWalkthroughIndex === -1}
+                                      onClick={() => { dispatchHeadlightPosition({ side: targetSide, percentage: quickButton.value }); }}
+                                      modifiers={[weight(1)]}
+                                    >
+                                      <SegmentedButton.Label>
+                                        <NativeText>{quickButton.type}</NativeText>
+                                      </SegmentedButton.Label>
+                                    </SegmentedButton>
+                                  ))
+                                }
+                              </SingleChoiceSegmentedButtonRow>
+                              : <Picker
+                                selection={headlightPosition[targetSide]}
+                                onSelectionChange={(value: number) => { dispatchHeadlightPosition({ side: targetSide, percentage: value }); }}
+                                modifiers={[pickerStyle("segmented"), disabled(disabledStatus || tutorialWalkthroughIndex !== -1)]}
+                              >
+                                {
+                                  [{ type: "High", value: 75 }, { type: "Middle", value: 50 }, { type: "Low", value: 25 }].map(quickButton => (
+                                    <NativeText key={quickButton.type} modifiers={[tag(quickButton.value)]}>{quickButton.type}</NativeText>
+                                  ))
+                                }
+                              </Picker>
+                          }
+                        </Column>
+                      )}
+                    </Fragment>
+                  );
+                })
+              }
+            </FieldGroup.Section>
+          </FieldGroup>
+        </Host>
+      </View>
 
 
       <SettingsToolbar
