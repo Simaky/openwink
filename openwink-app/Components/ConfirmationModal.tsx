@@ -1,7 +1,9 @@
-import { View, Modal, Pressable, Text } from "react-native";
+import { useEffect } from "react";
+import { Alert, Platform } from "react-native";
+import { Host, Text } from "@expo/ui";
+import { AlertDialog, TextButton } from "@expo/ui/jetpack-compose";
 
 import { useColorTheme } from "../hooks/useColorTheme";
-import { ModalBlurBackground } from "./ModalBlurBackground";
 
 interface IConfirmationModalProps {
   animationType?: "slide" | "none" | "fade" | undefined;
@@ -17,7 +19,6 @@ interface IConfirmationModalProps {
 
 export function ConfirmationModal({
   visible,
-  animationType,
   onRequestClose,
   onConfirm,
   header,
@@ -27,111 +28,55 @@ export function ConfirmationModal({
   disableConfirmation,
 }: IConfirmationModalProps) {
 
-  const { theme, colorTheme } = useColorTheme();
+  const { colorTheme, themeName } = useColorTheme();
+
+  // ios uses the system alert
+  useEffect(() => {
+    if (Platform.OS !== "ios" || !visible) return;
+
+    Alert.alert(header, body, [
+      { text: cancelButton, style: "cancel", onPress: onRequestClose },
+      ...(disableConfirmation ? [] : [{ text: confirmButton, style: "destructive" as const, onPress: onConfirm }]),
+    ]);
+  }, [visible]);
+
+  if (Platform.OS === "ios" || !visible) return null;
 
   return (
-    <Modal
-      onRequestClose={onRequestClose}
-      transparent
-      animationType={animationType}
-      visible={visible}
+    <Host
+      style={{ position: "absolute" }}
+      colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
+      seedColor={colorTheme.buttonColor}
     >
-      <ModalBlurBackground>
-        <View
-          style={{
-            width: "70%",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "flex-start",
-            backgroundColor: colorTheme.backgroundSecondaryColor,
-            borderRadius: 10,
-            paddingVertical: 10,
-            paddingHorizontal: 20,
-            rowGap: 10
-          }}
-        >
-          {/* HEADER TEXT */}
-          <Text
-            style={{
-              color: colorTheme.headerTextColor,
-              fontSize: 24,
-              fontFamily: "IBMPlexSans_700Bold",
-              textAlign: "center"
-            }}
+      <AlertDialog
+        onDismissRequest={onRequestClose}
+        colors={{
+          containerColor: colorTheme.backgroundSecondaryColor,
+          titleContentColor: colorTheme.headerTextColor,
+          textContentColor: colorTheme.textColor,
+        }}
+      >
+        <AlertDialog.Title>
+          <Text textStyle={{ fontSize: 24 }}>{header}</Text>
+        </AlertDialog.Title>
+        <AlertDialog.Text>
+          <Text>{body}</Text>
+        </AlertDialog.Text>
+        <AlertDialog.ConfirmButton>
+          <TextButton
+            onClick={onConfirm}
+            enabled={!disableConfirmation}
+            colors={{ contentColor: colorTheme.warning, disabledContentColor: `${colorTheme.textColor}61` }}
           >
-            {header}
-          </Text>
-
-
-          <Text
-            style={{
-
-              color: colorTheme.headerTextColor,
-              fontSize: 16,
-              fontFamily: "IBMPlexSans_400Regular",
-              textAlign: "center"
-            }}
-          >
-            {body}
-          </Text>
-
-          <View style={{
-            width: "100%",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "flex-start",
-            rowGap: 8,
-            marginVertical: 15,
-            marginBottom: 10,
-          }}>
-            <Pressable
-              style={({ pressed }) => ({
-                backgroundColor: pressed ? colorTheme.backgroundPrimaryColor : colorTheme.buttonColor,
-                width: "60%",
-                paddingHorizontal: 18,
-                paddingVertical: 6,
-                borderRadius: 20,
-                boxShadow: "0 2px 4px rgba(0, 0, 0, 0.2)"
-              })}
-              onPress={() => onRequestClose()}
-            >
-              {({ pressed }) =>
-                <Text
-                  style={{
-                    textAlign: "center",
-                    fontSize: 18,
-                    fontFamily: "IBMPlexSans_500Medium",
-                    color: colorTheme.headerTextColor,
-                  }}
-                >
-                  {cancelButton}
-                </Text>
-              }
-            </Pressable>
-            <Pressable
-              onPress={onConfirm}
-              disabled={disableConfirmation}
-            >
-              {({ pressed }) =>
-                <Text
-                  style={{
-                    textAlign: "center",
-                    fontSize: 18,
-                    fontFamily: "IBMPlexSans_500Medium",
-                    color: disableConfirmation ? colorTheme.disabledButtonColor : pressed ? colorTheme.buttonColor : colorTheme.headerTextColor,
-                    textDecorationLine: "underline"
-                  }}
-                >
-                  {confirmButton}
-                </Text>
-              }
-            </Pressable>
-          </View>
-
-        </View>
-      </ModalBlurBackground>
-    </Modal>
+            <Text>{confirmButton}</Text>
+          </TextButton>
+        </AlertDialog.ConfirmButton>
+        <AlertDialog.DismissButton>
+          <TextButton onClick={onRequestClose} colors={{ contentColor: colorTheme.headerTextColor }}>
+            <Text>{cancelButton}</Text>
+          </TextButton>
+        </AlertDialog.DismissButton>
+      </AlertDialog>
+    </Host>
   )
 }

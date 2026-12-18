@@ -1,18 +1,17 @@
-import { Modal, Pressable, Text, View } from "react-native";
-import { ModalBlurBackground } from "./ModalBlurBackground";
+import { Platform, View } from "react-native";
 import { useColorTheme } from "../hooks/useColorTheme";
 import { ButtonBehaviors, CommandOutput } from "../helper/Types";
 import { AUX_ID, AUX_SWITCH_TYPE, AuxButtonStore, CustomCommandStore } from "../Storage";
 import { SearchBarFilter } from "./SearchBarFilter";
 import { useFocusEffect } from "@react-navigation/native";
-import { Fragment, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { buttonBehaviorMap, DefaultCommandValueEnglish } from "../helper/Constants";
 import IonIcons from "@expo/vector-icons/Ionicons";
-import { ScrollView } from "react-native-gesture-handler";
-import LinearGradient from "react-native-linear-gradient";
-import { InfoPageHeader } from "./InfoPageHeader";
-import { TooltipHeader } from "./TooltipHeader";
-import ToggleSwitch from "toggle-switch-react-native";
+import { BottomSheet, Button, Column, FieldGroup, Host, ListItem, RNHostView, Switch, Text } from "@expo/ui";
+import { Button as ComposeButton, FilledTonalButton, SegmentedButton, SingleChoiceSegmentedButtonRow } from "@expo/ui/jetpack-compose";
+import { fillMaxWidth, weight } from "@expo/ui/jetpack-compose/modifiers";
+import { Picker, Text as SwiftText } from "@expo/ui/swift-ui";
+import { buttonStyle, controlSize, frame, pickerStyle, scrollContentBackground, tag } from "@expo/ui/swift-ui/modifiers";
 
 const auxCategories = ["Actions", "Config"] as const;
 
@@ -41,7 +40,7 @@ export function AuxSettingsModal({
   initialValues,
 }: IAuxSettingsModalProps) {
 
-  const { colorTheme, theme } = useColorTheme();
+  const { colorTheme, themeName } = useColorTheme();
 
   const [commands, setCommands] = useState<CommandOutput[]>([]);
   const [filteredCommands, setFilteredCommands] = useState<CommandOutput[]>([]);
@@ -81,54 +80,77 @@ export function AuxSettingsModal({
   }, [visible, initialValues.action, initialValues.buttonType, initialValues.looping]);
 
 
-  return (
-    <Modal
-      transparent
-      animationType="fade"
-      visible={visible}
-      onRequestClose={close}
-    >
-      <ModalBlurBackground>
-        <View
-          style={{
-            width: "88%",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "flex-start",
-            backgroundColor: colorTheme.backgroundSecondaryColor,
-            borderRadius: 10,
-            paddingVertical: 10,
-            paddingHorizontal: 20,
-            rowGap: 19,
-            height: "55%",
-            minHeight: 400
-          }}
-        >
+  // ios wraps row icons itself, compose stretches them unless hosted
+  const hostIcon = (icon: React.ReactElement) => Platform.OS === "android" ? <RNHostView matchContents>{icon}</RNHostView> : icon;
+  const radio = (on: boolean) => hostIcon(
+    <IonIcons name={on ? "radio-button-on-outline" : "radio-button-off-outline"} size={22} color={on ? colorTheme.headerTextColor : colorTheme.disabledButtonColor} />
+  );
 
+  return (
+    <Host
+      style={{ position: "absolute" }}
+      colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
+      seedColor={colorTheme.buttonColor}
+    >
+      <BottomSheet
+        isPresented={visible}
+        onDismiss={close}
+        snapPoints={Platform.OS === "android" ? ["full"] : ["half", "full"]}
+        containerColor={Platform.OS === "android" ? colorTheme.backgroundPrimaryColor : undefined}
+        contentPadding={0}
+      >
+        <Column spacing={12} style={{ paddingTop: Platform.OS === "ios" ? 24 : 0, paddingBottom: 24 }}>
           <Text
-            style={{
-              color: colorTheme.headerTextColor,
-              fontSize: 24,
-              fontFamily: "IBMPlexSans_700Bold",
-              textAlign: "center",
-              // marginBottom: 15,
-            }}
+            style={{ paddingHorizontal: 16 }}
+            textStyle={{ fontSize: 22, fontWeight: "700", color: colorTheme.headerTextColor }}
           >
-            Editing Aux Button {auxToDisplay === AUX_ID.AUX1 ? "One" : "Two"}
+            {`Editing Aux Button ${auxToDisplay === AUX_ID.AUX1 ? "One" : "Two"}`}
           </Text>
 
-
-          <InfoPageHeader
-            categories={auxCategories}
-            initialValue="Actions"
-            hiddenBorderColor={colorTheme.backgroundSecondaryColor}
-            onSelect={(category) => setSelectedCategory(category)}
-          />
+          {
+            Platform.OS === "android" ?
+              <Column style={{ paddingHorizontal: 16 }}>
+                <SingleChoiceSegmentedButtonRow modifiers={[fillMaxWidth()]}>
+                  {
+                    auxCategories.map((category) => (
+                      <SegmentedButton
+                        key={category}
+                        selected={category === selectedCategory}
+                        onClick={() => setSelectedCategory(category)}
+                        colors={{
+                          activeContainerColor: colorTheme.buttonColor,
+                          activeContentColor: colorTheme.buttonTextColor,
+                          activeBorderColor: colorTheme.buttonColor,
+                          inactiveContainerColor: colorTheme.backgroundPrimaryColor,
+                          inactiveContentColor: colorTheme.headerTextColor,
+                          inactiveBorderColor: colorTheme.disabledButtonColor,
+                        }}
+                      >
+                        <SegmentedButton.Label>
+                          <Text>{category}</Text>
+                        </SegmentedButton.Label>
+                      </SegmentedButton>
+                    ))
+                  }
+                </SingleChoiceSegmentedButtonRow>
+              </Column>
+              : <Picker
+                selection={selectedCategory}
+                onSelectionChange={(category) => setSelectedCategory(category)}
+                modifiers={[pickerStyle("segmented"), frame({ maxWidth: Infinity })]}
+              >
+                {
+                  auxCategories.map((category) => (
+                    <SwiftText key={category} modifiers={[tag(category)]}>{category}</SwiftText>
+                  ))
+                }
+              </Picker>
+          }
 
           {
-            selectedCategory === "Actions" ?
-              <>
+            selectedCategory === "Actions" &&
+            <RNHostView matchContents={{ vertical: true }}>
+              <View style={{ width: "100%", paddingHorizontal: 16 }}>
                 <SearchBarFilter
                   useFilters={false}
                   filterables={commands}
@@ -137,268 +159,120 @@ export function AuxSettingsModal({
                   onFilteredItemsUpdate={(filteredItems) =>
                     setFilteredCommands(filteredItems)
                   }
-                  backgroundColor={colorTheme.backgroundPrimaryColor}
+                  backgroundColor={colorTheme.backgroundSecondaryColor}
                   placeholderText="Find action by name..."
                 />
-
-                <View style={{
-                  flex: 1,
-                  width: "95%",
-                  paddingHorizontal: 10,
-                  paddingVertical: 10,
-                }}>
-
-                  <ScrollView
-                    contentContainerStyle={{
-                      rowGap: 12,
-                      alignItems: "center",
-                      justifyContent: "flex-start",
-                      width: "100%",
-                      paddingHorizontal: 18,
-                    }}
-                  >
-                    {
-                      filteredCommands.map((cmd, i) => (
-                        <Fragment
-                          key={`${cmd.name}-${i}-cmd`}
-                        >
-                          <Pressable
-                            style={{
-                              width: "100%",
-                            }}
-                            hitSlop={10}
-                            onPress={() => {
-                              setSelectedAction(cmd);
-
-                              if (!cmd.command)
-                                setLooping(false);
-                            }}
-                          >
-                            {
-                              ({ pressed }) => (
-
-                                <View
-                                  style={{
-                                    flexDirection: "row",
-                                    justifyContent: "space-between",
-                                    alignItems: "center",
-                                  }}
-                                >
-                                  <Text
-                                    style={{
-                                      fontFamily: "IBMPlexSans_500Medium",
-                                      fontSize: 18,
-                                      color: pressed ? colorTheme.buttonColor : colorTheme.textColor,
-                                    }}
-                                  >
-                                    {cmd.name}
-                                  </Text>
-
-
-                                  <IonIcons
-                                    name={cmd.name === selectedAction.name ? "radio-button-on-outline" : "radio-button-off-outline"}
-                                    size={22}
-                                    color={pressed ? colorTheme.buttonColor : colorTheme.textColor}
-                                    style={{ top: 1 }}
-                                  />
-                                </View>
-                              )
-                            }
-                          </Pressable>
-                          {
-                            i !== (filteredCommands.length - 1) ? (
-                              <View style={{ width: "100%", height: 1.5, borderRadius: 3, backgroundColor: `${colorTheme.disabledButtonColor}70` }} />
-                            ) : <></>
-                          }
-                        </Fragment>
-                      ))
-
-                    }
-
-                  </ScrollView>
-
-                </View>
-              </>
-              :
-              <>
-                <View style={{
-                  flex: 1,
-                  width: "95%",
-                  paddingHorizontal: 10,
-                }}>
-
-                  <ScrollView
-                    contentContainerStyle={{
-                      justifyContent: "flex-start",
-                      width: "100%",
-                      rowGap: 20,
-                    }}
-                  >
-                    <View style={{
-                      rowGap: 15,
-                    }}>
-                      <TooltipHeader
-                        tooltipContent={
-                          <Text style={theme.tooltipContainerText}>
-                            Latching and momentary buttons both activate the sequence when switched on. When looping is enabled with a custom macro action, latching switches repeat the action until switched off, while momentary buttons require another press to stop it.
-                          </Text>
-                        }
-                        tooltipTitle="Auxiliary Button Type"
-                        titleStyle={{
-                          fontSize: 18
-                        }}
-
-                      />
-                      <View style={{
-                        flexDirection: "row",
-                        alignItems: "center",
-                        justifyContent: "space-evenly"
-                      }}>
-                        <Text style={{
-                          fontSize: 16.5,
-                          color: colorTheme.textColor,
-                          fontFamily: "IBMPlexSans_700Bold",
-                        }}>
-                          Latching
-                        </Text>
-
-                        <ToggleSwitch
-                          isOn={switchType === AUX_SWITCH_TYPE.MOMENTARY}
-                          onToggle={(isOn) => setSwitchType(isOn ? AUX_SWITCH_TYPE.MOMENTARY : AUX_SWITCH_TYPE.LATCHING)}
-                          onColor={colorTheme.buttonColor}
-                          offColor={colorTheme.disabledButtonColor}
-                          size="medium"
-                          hitSlop={10}
-                          circleColor={colorTheme.buttonTextColor}
-                          labelStyle={theme.mainLongButtonPressableIcon}
-                        />
-                        <Text style={{
-                          fontSize: 16.5,
-                          color: colorTheme.textColor,
-                          fontFamily: "IBMPlexSans_700Bold",
-                        }}>
-                          Momentary
-                        </Text>
-                      </View>
-                    </View>
-
-                    <View style={{ width: "100%", height: 2, borderRadius: 10, backgroundColor: `${colorTheme.disabledButtonColor}80` }} />
-
-
-                    <View style={{
-                      rowGap: 15,
-                    }}>
-                      <TooltipHeader
-                        tooltipContent={
-                          <Text style={theme.tooltipContainerText}>
-                            Macro looping is only compatible with custom macros. When enabled, the custom macro will loop continuously until canceled.
-                          </Text>
-                        }
-                        tooltipTitle="Macro Looping"
-                        titleStyle={{
-                          fontSize: 18
-                        }}
-
-                      />
-                      <View style={{
-                        flexDirection: "row",
-                        alignItems: "center",
-                        justifyContent: "space-evenly"
-                      }}>
-                        <Text style={{
-                          fontSize: 16.5,
-                          color: !selectedAction.command ? `${colorTheme.disabledButtonColor}80` : colorTheme.textColor,
-                          fontFamily: "IBMPlexSans_700Bold",
-                        }}>
-                          Disabled
-                        </Text>
-
-                        <ToggleSwitch
-                          isOn={looping}
-                          onToggle={(isOn) => setLooping(isOn)}
-                          onColor={!selectedAction.command ? colorTheme.disabledButtonColor : colorTheme.buttonColor}
-                          offColor={colorTheme.disabledButtonColor}
-                          size="medium"
-                          hitSlop={10}
-                          disabled={!selectedAction.command}
-                          circleColor={colorTheme.buttonTextColor}
-                          labelStyle={theme.mainLongButtonPressableIcon}
-                        />
-                        <Text style={{
-                          fontSize: 16.5,
-                          color: !selectedAction.command ? `${colorTheme.disabledButtonColor}80` : colorTheme.textColor,
-                          fontFamily: "IBMPlexSans_700Bold",
-                        }}>
-                          Enabled
-                        </Text>
-                      </View>
-                    </View>
-                  </ScrollView>
-                </View>
-              </>
+              </View>
+            </RNHostView>
           }
 
+          <FieldGroup
+            style={{ backgroundColor: Platform.OS === "android" ? colorTheme.backgroundPrimaryColor : undefined }}
+            modifiers={Platform.OS === "android" ? [weight(1)] : [scrollContentBackground("hidden")]}
+          >
+            {
+              selectedCategory === "Actions" ?
+                <FieldGroup.Section>
+                  {
+                    filteredCommands.map((cmd, i) => (
+                      <ListItem
+                        key={`${cmd.name}-${i}-cmd`}
+                        onPress={() => {
+                          setSelectedAction(cmd);
 
-          <View style={{
-            width: "100%",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "flex-start",
-            rowGap: 8,
-            marginBottom: 10,
-          }}>
-            <Pressable
-              style={({ pressed }) => ({
-                backgroundColor: pressed ? colorTheme.backgroundPrimaryColor : colorTheme.buttonColor,
-                width: "60%",
-                paddingVertical: 6,
-                paddingHorizontal: 18,
-                borderRadius: 20,
-                boxShadow: "0 2px 4px rgba(0, 0, 0, 0.2)"
-              })}
-              onPress={() => {
-                if (!selectedAction.command)
-                  setAux(selectedAction.name as ButtonBehaviors, { looping, switchType });
-                else
-                  setAux(selectedAction, { looping, switchType });
-              }}
-            >
-              {({ pressed }) =>
-                <Text
-                  style={{
-                    textAlign: "center",
-                    fontSize: 18,
-                    fontFamily: "IBMPlexSans_500Medium",
-                    color: colorTheme.headerTextColor,
+                          if (!cmd.command)
+                            setLooping(false);
+                        }}
+                        trailing={radio(cmd.name === selectedAction.name)}
+                        colors={{ containerColor: colorTheme.backgroundSecondaryColor }}
+                      >
+                        {cmd.name}
+                      </ListItem>
+                    ))
+                  }
+                </FieldGroup.Section>
+                : <>
+                  <FieldGroup.Section title="Auxiliary Button Type">
+                    <ListItem
+                      onPress={() => setSwitchType(AUX_SWITCH_TYPE.LATCHING)}
+                      trailing={radio(switchType !== AUX_SWITCH_TYPE.MOMENTARY)}
+                      colors={{ containerColor: colorTheme.backgroundSecondaryColor }}
+                    >
+                      Latching
+                    </ListItem>
+                    <ListItem
+                      onPress={() => setSwitchType(AUX_SWITCH_TYPE.MOMENTARY)}
+                      trailing={radio(switchType === AUX_SWITCH_TYPE.MOMENTARY)}
+                      colors={{ containerColor: colorTheme.backgroundSecondaryColor }}
+                    >
+                      Momentary
+                    </ListItem>
+                    <FieldGroup.SectionFooter>
+                      <Text textStyle={{ fontSize: 14, color: colorTheme.disabledButtonColor }}>
+                        Latching and momentary buttons both activate the sequence when switched on. When looping is enabled with a custom macro action, latching switches repeat the action until switched off, while momentary buttons require another press to stop it.
+                      </Text>
+                    </FieldGroup.SectionFooter>
+                  </FieldGroup.Section>
+
+                  <FieldGroup.Section title="Macro Looping">
+                    <ListItem
+                      trailing={<Switch value={looping} onValueChange={(isOn) => setLooping(isOn)} disabled={!selectedAction.command} />}
+                      colors={{ containerColor: colorTheme.backgroundSecondaryColor }}
+                    >
+                      {looping ? "Enabled" : "Disabled"}
+                    </ListItem>
+                    <FieldGroup.SectionFooter>
+                      <Text textStyle={{ fontSize: 14, color: colorTheme.disabledButtonColor }}>
+                        Macro looping is only compatible with custom macros. When enabled, the custom macro will loop continuously until canceled.
+                      </Text>
+                    </FieldGroup.SectionFooter>
+                  </FieldGroup.Section>
+                </>
+            }
+          </FieldGroup>
+
+          {
+            Platform.OS === "android" ?
+              <Column spacing={8} style={{ paddingHorizontal: 16 }}>
+                <ComposeButton
+                  modifiers={[fillMaxWidth()]}
+                  onClick={() => {
+                    if (!selectedAction.command)
+                      setAux(selectedAction.name as ButtonBehaviors, { looping, switchType });
+                    else
+                      setAux(selectedAction, { looping, switchType });
+                  }}
+                  colors={{ containerColor: colorTheme.buttonColor, contentColor: colorTheme.buttonTextColor }}
+                >
+                  <Text>Apply Changes</Text>
+                </ComposeButton>
+                <FilledTonalButton
+                  modifiers={[fillMaxWidth()]}
+                  onClick={close}
+                  colors={{ containerColor: colorTheme.backgroundSecondaryColor, contentColor: colorTheme.headerTextColor }}
+                >
+                  <Text>Cancel</Text>
+                </FilledTonalButton>
+              </Column>
+              : <Column spacing={8} style={{ paddingHorizontal: 16 }}>
+                <Button
+                  modifiers={[buttonStyle("glassProminent"), controlSize("large")]}
+                  onPress={() => {
+                    if (!selectedAction.command)
+                      setAux(selectedAction.name as ButtonBehaviors, { looping, switchType });
+                    else
+                      setAux(selectedAction, { looping, switchType });
                   }}
                 >
-                  Apply Changes
-                </Text>
-              }
-            </Pressable>
-
-            <Pressable
-              onPress={close}
-            >
-              {({ pressed }) =>
-                <Text
-                  style={{
-                    textAlign: "center",
-                    fontSize: 18,
-                    fontFamily: "IBMPlexSans_500Medium",
-                    color: pressed ? colorTheme.buttonColor : colorTheme.headerTextColor,
-                    textDecorationLine: "underline"
-                  }}
-                >
-                  Cancel
-                </Text>
-              }
-            </Pressable>
-          </View>
-
-        </View>
-      </ModalBlurBackground>
-    </Modal>
+                  <Text modifiers={[frame({ maxWidth: Infinity })]}>Apply Changes</Text>
+                </Button>
+                <Button modifiers={[buttonStyle("glass"), controlSize("large")]} onPress={close}>
+                  <Text modifiers={[frame({ maxWidth: Infinity })]}>Cancel</Text>
+                </Button>
+              </Column>
+          }
+        </Column>
+      </BottomSheet>
+    </Host>
   )
 }

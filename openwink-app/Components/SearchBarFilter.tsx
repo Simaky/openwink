@@ -1,15 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Platform, Pressable, View } from "react-native";
 import { TextInput } from "react-native-gesture-handler";
-import { Portal } from "@gorhom/portal";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import Octicons from "@react-native-vector-icons/octicons";
-import ToggleSwitch from "toggle-switch-react-native";
-import BottomSheet, {
-  BottomSheetBackdropProps, BottomSheetView
-} from "@gorhom/bottom-sheet";
-
-import { SafeBottomSheetBackdrop } from "./SafeBottomSheetBackdrop";
+import { BottomSheet, Checkbox, Column, FieldGroup, Host, ListItem, Switch, Text } from "@expo/ui";
 
 import { useColorTheme } from "../hooks/useColorTheme";
 
@@ -81,10 +75,10 @@ export function SearchBarFilter<
   backgroundColor
 }: ISearchBarFilter<T, K, I>) {
 
-  const { colorTheme } = useColorTheme();
+  const { colorTheme, themeName } = useColorTheme();
 
 
-  const bottomSheetRef = useRef<BottomSheet>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const [__filters, __setFilters] = useState([] as (T[number])[]);
   const [__fitlerText, __setFilterText] = useState("");
@@ -138,9 +132,7 @@ export function SearchBarFilter<
   }, [filterType]);
 
 
-  const renderBackdrop = useCallback((props: BottomSheetBackdropProps) => {
-    return <SafeBottomSheetBackdrop {...props} />;
-  }, []);
+  const rowColors = { containerColor: colorTheme.backgroundSecondaryColor };
 
   return (
     <>
@@ -165,7 +157,7 @@ export function SearchBarFilter<
         useFilters ?
           <Pressable
             hitSlop={10}
-            onPress={() => bottomSheetRef.current?.snapToIndex(0)}
+            onPress={() => setFiltersOpen(true)}
           >
             {
               ({ pressed }) =>
@@ -177,133 +169,60 @@ export function SearchBarFilter<
 
       {
         useFilters ?
-          <Portal
-            name="bottomSheet"
+          <Host
+            style={{ position: "absolute" }}
+            colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
+            seedColor={colorTheme.buttonColor}
           >
             <BottomSheet
-              ref={bottomSheetRef}
-              index={-1}
-              enablePanDownToClose
-              backgroundStyle={{
-                backgroundColor: colorTheme.backgroundSecondaryColor,
-                boxShadow: "0 0 10px rgba(0, 0, 0, 0.3)"
-              }}
-              handleIndicatorStyle={{ backgroundColor: colorTheme.buttonTextColor, width: "15%", marginTop: 5 }}
-              backdropComponent={renderBackdrop}
+              isPresented={filtersOpen}
+              onDismiss={() => setFiltersOpen(false)}
+              snapPoints={["half", "full"]}
+              containerColor={Platform.OS === "android" ? colorTheme.backgroundPrimaryColor : undefined}
+              contentPadding={0}
             >
-              <BottomSheetView
-
-                style={{
-                  flex: 1,
-                  padding: 36,
-                  paddingTop: 10,
-                  alignItems: 'center',
-                  justifyContent: "flex-start",
-                  rowGap: 15,
-                  width: "100%",
-                  zIndex: 200,
-                }}
-
-
-
-              >
-
-                <Text style={{
-                  textAlign: "center",
-                  color: colorTheme.headerTextColor,
-                  fontSize: 22,
-                  fontFamily: "IBMPlexSans_700Bold"
-                }}>
+              <Column spacing={8}>
+                <Text
+                  style={{ paddingHorizontal: 16, paddingTop: Platform.OS === "ios" ? 20 : 0 }}
+                  textStyle={{ fontSize: 22, fontWeight: "700", color: colorTheme.headerTextColor }}
+                >
                   {filterTitleText}
                 </Text>
 
-                <View style={{ marginVertical: 10, display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "center", width: "100%", columnGap: 15, }}>
-                  <View style={{ display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "space-between", width: "50%" }}>
-
-                    <Text style={{ color: colorTheme.headerTextColor, fontSize: 17, fontFamily: "IBMPlexSans_500Medium" }}>
-                      Filters Narrow:
-                    </Text>
-                    <ToggleSwitch
-                      onColor={colorTheme.buttonColor}
-                      offColor={colorTheme.disabledButtonColor}
-                      isOn={filterType === "narrow"}
-                      size="medium"
-                      hitSlop={10}
-                      circleColor={colorTheme.buttonTextColor}
-                      onToggle={(isOn) => setFilterType(isOn ? "narrow" : "inclusive")}
-                    />
-                  </View>
-                  <View style={{ display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "space-between", width: "40%" }}>
-
-                    <Pressable
-                      style={{ width: "100%" }}
-                      onPress={() => __setFilters([] as T[number][])}
+                <FieldGroup style={{ backgroundColor: Platform.OS === "android" ? colorTheme.backgroundPrimaryColor : undefined }}>
+                  <FieldGroup.Section>
+                    <ListItem
+                      trailing={<Switch value={filterType === "narrow"} onValueChange={(isOn) => setFilterType(isOn ? "narrow" : "inclusive")} />}
+                      colors={rowColors}
                     >
-                      {
-                        ({ pressed }) => (
-                          <Text style={{
-                            textAlign: "right",
-                            width: "100%",
-                            color: pressed ? colorTheme.buttonColor : colorTheme.headerTextColor,
-                            textDecorationColor: pressed ? colorTheme.buttonColor : colorTheme.headerTextColor,
-                            textDecorationStyle: "solid",
-                            textDecorationLine: "underline",
-                            fontSize: 17,
-                            fontFamily: "IBMPlexSans_500Medium"
-                          }}>
-                            Clear Filters
-                          </Text>
-                        )
-                      }
-                    </Pressable>
+                      Filters Narrow
+                    </ListItem>
+                    <ListItem
+                      onPress={() => __setFilters([] as T[number][])}
+                      colors={rowColors}
+                    >
+                      Clear Filters
+                    </ListItem>
+                  </FieldGroup.Section>
 
-                  </View>
-                </View>
-
-
-                <View
-                  style={{
-                    display: "flex",
-                    flexDirection: "row",
-                    flexWrap: "wrap",
-                    rowGap: 10,
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    width: "100%",
-                  }}>
-                  {
-                    filters.map(filter => (
-                      <View
-                        key={filter}
-                        style={{
-                          display: "flex",
-                          flexDirection: "row",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                          width: "48%",
-                        }}>
-
-                        <Text style={{ color: colorTheme.textColor, fontSize: 17, fontFamily: "IBMPlexSans_500Medium" }}>
-                          {filter}
-                        </Text>
-
-                        <Pressable
-                          hitSlop={10}
+                  <FieldGroup.Section>
+                    {
+                      filters.map(filter => (
+                        <ListItem
+                          key={filter}
                           onPress={() => __onFiltersChange(filter)}
-                          style={{ width: 25, height: 25 }}
+                          trailing={<Checkbox value={__filters.includes(filter)} onValueChange={() => __onFiltersChange(filter)} />}
+                          colors={rowColors}
                         >
-                          {
-                            ({ pressed }) =>
-                              <IonIcons color={(pressed) ? colorTheme.buttonColor : colorTheme.headerTextColor} size={25} name={__filters.includes(filter) ? "checkbox-outline" : "square-outline"} />
-                          }
-                        </Pressable>
-                      </View>
-                    ))
-                  }
-                </View>
-              </BottomSheetView>
+                          {filter}
+                        </ListItem>
+                      ))
+                    }
+                  </FieldGroup.Section>
+                </FieldGroup>
+              </Column>
             </BottomSheet>
-          </Portal>
+          </Host>
           : <></>
       }
     </>

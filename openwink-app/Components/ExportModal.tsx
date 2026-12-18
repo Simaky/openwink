@@ -1,11 +1,12 @@
-import { Modal, Pressable, Text, View } from "react-native";
-import { ModalBlurBackground } from "./ModalBlurBackground";
+import { Platform } from "react-native";
 import { useColorTheme } from "../hooks/useColorTheme";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import { useCallback, useEffect, useState } from "react";
-import ToggleSwitch from "toggle-switch-react-native";
-import { TooltipHeader } from "./TooltipHeader";
 import { useFocusEffect } from "@react-navigation/native";
+import { BottomSheet, Button, Column, FieldGroup, Host, ListItem, Switch, Text } from "@expo/ui";
+import { Button as ComposeButton, FilledTonalButton } from "@expo/ui/jetpack-compose";
+import { fillMaxWidth, weight } from "@expo/ui/jetpack-compose/modifiers";
+import { buttonStyle, controlSize, frame, scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
 import { AutoConnectStore, AUX_ID, AuxButtonStore, CustomCommandStore, CustomOEMButtonStore, CustomWaveStore, DeviceMACStore, HeadlightOrientationStore, QuickLinksStore, SleepyEyeStore, ThemeStore } from "../Storage";
 import { getDevicePasskey } from "../helper/Functions";
 import { File, Paths } from "expo-file-system";
@@ -100,7 +101,7 @@ export function ExportModal({
   close
 }: IImportExportModal) {
 
-  const { colorTheme, theme } = useColorTheme();
+  const { colorTheme, themeName } = useColorTheme();
   const [selectedSettings, setSelectedSettings] = useState({} as Partial<ExportSettingOptions>);
 
   useFocusEffect(useCallback(() => {
@@ -262,189 +263,84 @@ export function ExportModal({
   const canExport = Object.keys(selectedSettings).map((key) => selectedSettings[key as keyof ExportSettingOptions]).includes(true);
 
   return (
-    <Modal
-      onRequestClose={close}
-      transparent
-      animationType="fade"
-      visible={visible}
+    <Host
+      style={{ position: "absolute" }}
+      colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
+      seedColor={colorTheme.buttonColor}
     >
-      <ModalBlurBackground>
-        <View
-          style={{
-            width: "90%",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "flex-start",
-            backgroundColor: colorTheme.backgroundSecondaryColor,
-            borderRadius: 10,
-            paddingVertical: 10,
-            paddingBottom: 15,
-            paddingHorizontal: 20,
-            rowGap: 15
-          }}
-        >
+      <BottomSheet
+        isPresented={visible}
+        onDismiss={close}
+        snapPoints={Platform.OS === "android" ? ["full"] : ["half", "full"]}
+        containerColor={Platform.OS === "android" ? colorTheme.backgroundPrimaryColor : undefined}
+        contentPadding={0}
+      >
+        <Column spacing={8} style={{ paddingTop: Platform.OS === "ios" ? 24 : 0, paddingBottom: 24 }}>
           <Text
-            style={{
-              color: colorTheme.headerTextColor,
-              fontSize: 24,
-              fontFamily: "IBMPlexSans_700Bold",
-              textAlign: "center",
-
-            }}
+            style={{ paddingHorizontal: 16 }}
+            textStyle={{ fontSize: 22, fontWeight: "700", color: colorTheme.headerTextColor }}
           >
             Export Configuration
           </Text>
-
-
-          <Text
-            style={{
-              width: "85%",
-              color: colorTheme.headerTextColor,
-              fontSize: 16,
-              fontFamily: "IBMPlexSans_500Medium",
-              textAlign: "center",
-
-            }}
-          >
-            Exporting profile information for{"\n"}'{profile}'
+          <Text style={{ paddingHorizontal: 16 }} textStyle={{ color: colorTheme.textColor }}>
+            {`Exporting profile information for\n'${profile}'`}
           </Text>
 
-
-          <View
-            style={{
-              width: "90%",
-              rowGap: 8,
-              marginBottom: 10,
-            }}
+          <FieldGroup
+            style={{ backgroundColor: Platform.OS === "android" ? colorTheme.backgroundPrimaryColor : undefined }}
+            modifiers={Platform.OS === "android" ? [weight(1)] : [scrollContentBackground("hidden")]}
           >
-            {
-              options.map((option) => (
-                <Pressable
-                  key={option.type}
-                  hitSlop={10}
-                  style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                  }}
-                >
-
-                  {
-                    option.tooltipText !== undefined ? (
-                      <TooltipHeader
-                        tooltipContent={
-                          <Text style={theme.tooltipContainerText}>
-                            {option.tooltipText}
-                          </Text>}
-                        tooltipTitle={option.name}
-                        titleStyle={{
-                          color: colorTheme.textColor,
-                          fontFamily: "IBMPlexSans_400Regular",
-                          fontSize: 16,
-                          textAlign: "left",
-                        }}
-                        iconStyle={{ marginTop: 2 }}
-                      />
-                    ) : (
-                      <View style={{
-                        flexDirection: "row",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        columnGap: 10
-                      }}>
-                        <Text style={{
-                          color: colorTheme.textColor,
-                          fontFamily: "IBMPlexSans_400Regular",
-                          fontSize: 16,
-                          textAlign: "left",
-                        }}>
-                          {option.name}
-                        </Text>
-                      </View>
-                    )
-                  }
-
-
-
-
-
-                  {/* <IonIcons name="square-outline" size={22} color={colorTheme.textColor} /> */}
-
-                  <ToggleSwitch
-                    isOn={selectedSettings[option.type] ? true : false}
-                    onToggle={(isOn) => toggleSwitch(option.type, isOn)}
-                    onColor={colorTheme.buttonColor}
-                    offColor={colorTheme.disabledButtonColor}
-                    size="medium"
-                    hitSlop={10}
-                    circleColor={colorTheme.buttonTextColor}
-                  />
-                </Pressable>
-              ))
-            }
-          </View>
-
-
-
-          <View style={{
-            width: "100%",
-            alignItems: "center",
-            justifyContent: "center",
-            rowGap: 10,
-          }}>
-
-
-            <Pressable
-              style={({ pressed }) => ({
-                backgroundColor: !canExport ? colorTheme.disabledButtonColor : pressed ? colorTheme.backgroundPrimaryColor : colorTheme.buttonColor,
-                width: "40%",
-                paddingHorizontal: 20,
-                paddingVertical: 6,
-                borderRadius: 20,
-                boxShadow: "0 2px 4px rgba(0, 0, 0, 0.2)"
-              })}
-              disabled={!canExport}
-              onPress={() => exportSettings()}
-              hitSlop={10}
-            >
-              {({ pressed }) =>
-                <Text
-                  style={{
-                    textAlign: "center",
-                    fontSize: 18,
-                    fontFamily: "IBMPlexSans_500Medium",
-                    color: pressed ? colorTheme.buttonColor : colorTheme.headerTextColor,
-                  }}
-                >
-                  Export
-                </Text>
+            <FieldGroup.Section>
+              {
+                options.map((option) => (
+                  <ListItem
+                    key={option.type}
+                    trailing={<Switch value={selectedSettings[option.type] ? true : false} onValueChange={(isOn) => toggleSwitch(option.type, isOn)} />}
+                    supportingText={option.tooltipText}
+                    colors={{ containerColor: colorTheme.backgroundSecondaryColor }}
+                  >
+                    {option.name}
+                  </ListItem>
+                ))
               }
-            </Pressable>
+            </FieldGroup.Section>
+          </FieldGroup>
 
-            <Pressable
-              onPress={close}
-              hitSlop={10}
-            >
-              {({ pressed }) =>
-                <Text
-                  style={{
-                    textAlign: "center",
-                    fontSize: 18,
-                    fontFamily: "IBMPlexSans_500Medium",
-                    color: pressed ? colorTheme.buttonColor : colorTheme.headerTextColor,
-                    textDecorationLine: "underline"
+          {
+            Platform.OS === "android" ?
+              <Column spacing={8} style={{ paddingHorizontal: 16 }}>
+                <ComposeButton
+                  modifiers={[fillMaxWidth()]}
+                  enabled={canExport}
+                  onClick={() => exportSettings()}
+                  colors={{
+                    containerColor: colorTheme.buttonColor,
+                    contentColor: colorTheme.buttonTextColor,
+                    disabledContainerColor: `${colorTheme.textColor}1F`,
+                    disabledContentColor: `${colorTheme.textColor}61`,
                   }}
                 >
-                  Cancel
-                </Text>
-              }
-            </Pressable>
-
-          </View>
-
-        </View>
-      </ModalBlurBackground>
-    </Modal>
+                  <Text>Export</Text>
+                </ComposeButton>
+                <FilledTonalButton
+                  modifiers={[fillMaxWidth()]}
+                  onClick={close}
+                  colors={{ containerColor: colorTheme.backgroundSecondaryColor, contentColor: colorTheme.headerTextColor }}
+                >
+                  <Text>Cancel</Text>
+                </FilledTonalButton>
+              </Column>
+              : <Column spacing={8} style={{ paddingHorizontal: 16 }}>
+                <Button modifiers={[buttonStyle("glassProminent"), controlSize("large")]} disabled={!canExport} onPress={() => exportSettings()}>
+                  <Text modifiers={[frame({ maxWidth: Infinity })]}>Export</Text>
+                </Button>
+                <Button modifiers={[buttonStyle("glass"), controlSize("large")]} onPress={close}>
+                  <Text modifiers={[frame({ maxWidth: Infinity })]}>Cancel</Text>
+                </Button>
+              </Column>
+          }
+        </Column>
+      </BottomSheet>
+    </Host>
   )
 }

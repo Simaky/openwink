@@ -1,13 +1,6 @@
-import { useCallback, RefObject } from "react";
-import { Text, View } from "react-native";
-import BottomSheet, {
-  BottomSheetBackdropProps,
-  BottomSheetView
-} from "@gorhom/bottom-sheet";
-import { ScrollView } from "react-native-gesture-handler";
+import { Platform } from "react-native";
 import Octicons from "@expo/vector-icons/Octicons";
-
-import { SafeBottomSheetBackdrop } from "./SafeBottomSheetBackdrop";
+import { BottomSheet, Column, Host, RNHostView, Row, ScrollView, Text } from "@expo/ui";
 
 import { useColorTheme } from "../hooks/useColorTheme";
 import { DefaultCommandValue, DefaultCommandValueEnglish } from "../helper/Constants";
@@ -39,97 +32,77 @@ const COMMAND_TYPE_COLORS: {
 }
 
 interface ICommandSequenceBottomSheet {
-  bottomSheetRef: RefObject<BottomSheet | null>;
+  visible: boolean;
   command: CommandOutput,
   close: () => void;
 }
 
 export function CommandSequenceBottomSheet({
-  bottomSheetRef,
+  visible,
   command,
   close
 }: ICommandSequenceBottomSheet) {
-  const { colorTheme } = useColorTheme();
-
-  const renderBackdrop = useCallback((props: BottomSheetBackdropProps) => {
-    return <SafeBottomSheetBackdrop {...props} />;
-  }, []);
+  const { colorTheme, themeName } = useColorTheme();
 
   return (
-
-    <BottomSheet
-      ref={bottomSheetRef}
-      index={-1}
-      onClose={close}
-      enablePanDownToClose
-      backgroundStyle={{ backgroundColor: colorTheme.backgroundSecondaryColor }}
-      handleIndicatorStyle={{ backgroundColor: colorTheme.headerTextColor, width: "15%", marginTop: 5 }}
-      backdropComponent={renderBackdrop}
+    <Host
+      style={{ position: "absolute" }}
+      colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
+      seedColor={colorTheme.buttonColor}
     >
-      <BottomSheetView
-        style={{
-          padding: 25,
-          paddingTop: 10,
-          rowGap: 25,
-        }}
+      <BottomSheet
+        isPresented={visible}
+        onDismiss={close}
+        containerColor={Platform.OS === "android" ? colorTheme.backgroundSecondaryColor : undefined}
       >
-        <Text style={{
-          width: "100%",
-          textAlign: "center",
-          color: colorTheme.headerTextColor,
-          fontSize: 20,
-          fontFamily: "IBMPlexSans_700Bold"
-        }}>
-          Command Sequence for{"\n"}{command?.name}
-        </Text>
+        <Column spacing={20} style={{ paddingTop: Platform.OS === "ios" ? 8 : 0, paddingBottom: 32 }}>
+          <Text textStyle={{ fontSize: 20, fontWeight: "700", color: colorTheme.headerTextColor }}>
+            {`Command Sequence for\n${command?.name}`}
+          </Text>
 
-        <ScrollView
-          scrollEnabled
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ columnGap: 7 }}
-        >
-          {
-            (command !== null && command.command! && command.command.length > 0)
-              ? (
-                command.command.map((cmdPart, index) => (
-                  <View
-                    key={`${cmdPart.delay}-${cmdPart.transmitValue}-${index}`}
-                    style={{ flexDirection: "row", alignItems: "center", columnGap: 7 }}
-                  >
-                    <View
-                      style={{
-                        backgroundColor: cmdPart.delay ? COMMAND_TYPE_COLORS["delay"] : COMMAND_TYPE_COLORS[cmdPart.transmitValue!],
-                        borderRadius: 100,
-                        paddingHorizontal: 18,
-                        paddingVertical: 7,
-                      }}
-                    >
-                      <Text style={{
-                        color: colorTheme.textColor,
-                        fontSize: 17,
-                        fontFamily: "IBMPlexSans_500Medium"
-                      }}>
+          <ScrollView direction="horizontal" showsIndicators={false}>
+            <Row spacing={7} alignment="center">
+              {
+                (command !== null && command.command! && command.command.length > 0)
+                  ? (
+                    command.command.map((cmdPart, index) => (
+                      <Row
+                        key={`${cmdPart.delay}-${cmdPart.transmitValue}-${index}`}
+                        spacing={7}
+                        alignment="center"
+                      >
+                        <Text
+                          style={{
+                            backgroundColor: cmdPart.delay ? COMMAND_TYPE_COLORS["delay"] : COMMAND_TYPE_COLORS[cmdPart.transmitValue!],
+                            borderRadius: 100,
+                            paddingHorizontal: 18,
+                            paddingVertical: 7,
+                          }}
+                          textStyle={{ color: colorTheme.textColor, fontSize: 17, fontWeight: "500" }}
+                        >
+                          {
+                            cmdPart.delay ? `${cmdPart.delay} ms Delay` : DefaultCommandValueEnglish[cmdPart.transmitValue! - 1]
+                          }
+                        </Text>
                         {
-                          cmdPart.delay ? `${cmdPart.delay} ms Delay` : DefaultCommandValueEnglish[cmdPart.transmitValue! - 1]
+                          index !== command.command!.length - 1 ? (
+                            <RNHostView matchContents>
+                              <Octicons
+                                name="chevron-right"
+                                size={12}
+                                color={colorTheme.disabledButtonColor} />
+                            </RNHostView>
+                          ) : <></>
                         }
-                      </Text>
-                    </View>
-                    {
-                      index !== command.command!.length - 1 ? (
-                        <Octicons
-                          name="chevron-right"
-                          size={12}
-                          color={colorTheme.disabledButtonColor} />
-                      ) : <></>
-                    }
-                  </View>
-                ))
-              ) :
-              <Text>No Command Sequence Found</Text>
-          }
-        </ScrollView>
-      </BottomSheetView>
-    </BottomSheet>
+                      </Row>
+                    ))
+                  ) :
+                  <Text textStyle={{ color: colorTheme.textColor }}>No Command Sequence Found</Text>
+              }
+            </Row>
+          </ScrollView>
+        </Column>
+      </BottomSheet>
+    </Host>
   )
-}
+}

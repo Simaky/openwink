@@ -1,11 +1,11 @@
-import { Text, View, Pressable, Modal } from "react-native";
+import { Text, View, Pressable, Platform } from "react-native";
 import DragList, { DragListRenderItemInfo } from "react-native-draglist";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import { BottomSheet, Column, Host, RNHostView, Row, Spacer, Text as NativeText } from "@expo/ui";
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useColorTheme } from "../hooks/useColorTheme";
-import { ModalBlurBackground } from "./ModalBlurBackground";
 import { SearchBarFilter } from "./SearchBarFilter";
 
 export type QuickLink = {
@@ -152,7 +152,7 @@ export function EditQuickLinksModal({
   const mappedInitialLinks = useMemo(() => initialLinks.map(l => l.title), [initialLinks]);
   const mappedDefaultLinks = useMemo(() => defaultLinks.map(l => l.title), [defaultLinks]);
 
-  const { colorTheme, theme } = useColorTheme();
+  const { colorTheme, themeName } = useColorTheme();
 
   const [allLinks, setAllLinks] = useState([] as RouteType[]);
   const [filteredLinks, setFilteredLinks] = useState([] as RouteType[]);
@@ -307,147 +307,111 @@ export function EditQuickLinksModal({
     }, []);
 
   return (
-    <Modal
-      onRequestClose={__saveLinksOnClose}
-      transparent
-      animationType="fade"
-      visible={visible}
+    <Host
+      style={{ position: "absolute" }}
+      colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
+      seedColor={colorTheme.buttonColor}
     >
-      <ModalBlurBackground>
-        <View
-          style={{
-            alignItems: "center",
-            justifyContent: "flex-start",
-            paddingVertical: 15,
-            paddingHorizontal: 20,
-            rowGap: 15,
-            backgroundColor: colorTheme.backgroundSecondaryColor,
-            width: "90%",
-            borderRadius: 15,
-            boxShadow: "0 3 5px rgba(0, 0, 0, 0.2)"
-          }}
-        >
-
-          <View style={{
-            width: "100%",
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}>
-            <Text
-              style={{
-                fontFamily: "IBMPlexSans_700Bold",
-                color: colorTheme.headerTextColor,
-                fontSize: 22,
-              }}
-            >
+      <BottomSheet
+        isPresented={visible}
+        onDismiss={() => visible && __saveLinksOnClose()}
+        containerColor={Platform.OS === "android" ? colorTheme.backgroundSecondaryColor : undefined}
+      >
+        <Column spacing={15} style={{ paddingTop: Platform.OS === "ios" ? 8 : 0, paddingBottom: 24 }}>
+          <Row alignment="center">
+            <NativeText textStyle={{ fontSize: 22, fontWeight: "700", color: colorTheme.headerTextColor }}>
               Edit Quick Links
-            </Text>
+            </NativeText>
+            <Spacer flexible />
+            <RNHostView matchContents>
+              <Pressable
+                hitSlop={10}
+                onPress={__saveLinksOnClose}
+              >
+                {
+                  ({ pressed }) => (
+                    <IonIcons name="close-outline" size={25} color={pressed ? colorTheme.buttonColor : colorTheme.headerTextColor} />
+                  )
+                }
+              </Pressable>
+            </RNHostView>
+          </Row>
 
-            <Pressable
-              hitSlop={10}
-              onPress={__saveLinksOnClose}
-            >
-              {
-                ({ pressed }) => (
-                  <IonIcons name="close-outline" size={25} color={pressed ? colorTheme.buttonColor : colorTheme.headerTextColor} />
-                )
-              }
-            </Pressable>
-          </View>
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "center",
-              columnGap: 10,
-              width: "100%",
-            }}
-          >
-            <Pressable
-              hitSlop={10}
-              onPress={resetToDefault}
-            >
-              {
-                ({ pressed }) =>
-                  <View style={{
-                    alignItems: "center",
-                  }}>
-                    <IonIcons name="refresh-outline" color={pressed ? colorTheme.buttonColor : colorTheme.textColor} size={25} />
-                    <Text style={{
-                      marginTop: -2,
-                      fontSize: 10,
-                      color: pressed ? colorTheme.buttonColor : colorTheme.textColor,
-                      fontFamily: "IBMPlexSans_500Medium"
-                    }}>
-                      Reset
-                    </Text>
-                  </View>
-              }
-            </Pressable>
-            <SearchBarFilter
-              useFilters={false}
-              filterables={allLinks}
-              searchFilterKey="title"
-              onFilterTextChange={() => { }}
-              placeholderText="Filter by page name..."
-              onFilteredItemsUpdate={(filteredRoutes) => {
-                setFilteredLinks(filteredRoutes);
-              }}
-              backgroundColor={colorTheme.backgroundPrimaryColor}
-            />
-          </View>
+          <RNHostView matchContents={{ vertical: true }}>
+            <View style={{ width: "100%", rowGap: 15 }}>
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  columnGap: 10,
+                  width: "100%",
+                }}
+              >
+                <Pressable
+                  hitSlop={10}
+                  onPress={resetToDefault}
+                >
+                  {
+                    ({ pressed }) =>
+                      <View style={{
+                        alignItems: "center",
+                      }}>
+                        <IonIcons name="refresh-outline" color={pressed ? colorTheme.buttonColor : colorTheme.textColor} size={25} />
+                        <Text style={{
+                          marginTop: -2,
+                          fontSize: 10,
+                          color: pressed ? colorTheme.buttonColor : colorTheme.textColor,
+                        }}>
+                          Reset
+                        </Text>
+                      </View>
+                  }
+                </Pressable>
+                <SearchBarFilter
+                  useFilters={false}
+                  filterables={allLinks}
+                  searchFilterKey="title"
+                  onFilterTextChange={() => { }}
+                  placeholderText="Filter by page name..."
+                  onFilteredItemsUpdate={(filteredRoutes) => {
+                    setFilteredLinks(filteredRoutes);
+                  }}
+                  backgroundColor={colorTheme.backgroundPrimaryColor}
+                />
+              </View>
 
-          <View
-            style={{
-              width: "100%",
-              height: 225
-            }}
-          >
-            <DragList
-              data={filteredLinks}
-              keyExtractor={(item) => `${item.title}-draggable`}
-              renderItem={renderDragItem}
-              scrollEnabled
-              contentContainerStyle={{ rowGap: 12, alignItems: "center" }}
-              onReordered={(from, to) => {
-                onRoutesChange({ type: "reorder", moveData: { from, to } });
-              }}
-            />
-          </View>
+              <View
+                style={{
+                  width: "100%",
+                  height: 320
+                }}
+              >
+                <DragList
+                  data={filteredLinks}
+                  keyExtractor={(item) => `${item.title}-draggable`}
+                  renderItem={renderDragItem}
+                  scrollEnabled
+                  contentContainerStyle={{ rowGap: 12, alignItems: "center" }}
+                  onReordered={(from, to) => {
+                    onRoutesChange({ type: "reorder", moveData: { from, to } });
+                  }}
+                />
+              </View>
+            </View>
+          </RNHostView>
 
-          <View style={{
-            width: "100%",
-            marginTop: 10,
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}>
-
-            <Text style={{
-              color: colorTheme.textColor,
-              fontFamily: "IBMPlexSans_500Medium",
-              fontSize: 12,
-            }}>
+          <Row alignment="center">
+            <NativeText textStyle={{ fontSize: 12, color: colorTheme.textColor }}>
               Changes are saved automatically
-            </Text>
-
-            <Text style={{
-              padding: 3,
-              paddingHorizontal: 7,
-              backgroundColor: colorTheme.backgroundSecondaryColor,
-              fontSize: 12,
-              borderRadius: 6,
-              color: colorTheme.textColor,
-
-              fontFamily: "IBMPlexSans_500Medium",
-            }}>
-              {allLinks.filter(r => r.visible).length} of {ROUTES.length} visible
-            </Text>
-          </View>
-
-        </View>
-      </ModalBlurBackground>
-    </Modal>
+            </NativeText>
+            <Spacer flexible />
+            <NativeText textStyle={{ fontSize: 12, color: colorTheme.disabledButtonColor }}>
+              {`${allLinks.filter(r => r.visible).length} of ${ROUTES.length} visible`}
+            </NativeText>
+          </Row>
+        </Column>
+      </BottomSheet>
+    </Host>
   );
 }
