@@ -1,4 +1,8 @@
-import { Pressable, Text, View } from "react-native";
+import { Platform, View } from "react-native";
+import { Button, Column, Host, Row, ScrollView, Text } from "@expo/ui";
+import { buttonStyle, controlSize, frame } from "@expo/ui/swift-ui/modifiers";
+import { fillMaxWidth, weight } from "@expo/ui/jetpack-compose/modifiers";
+import { FilledTonalButton } from "@expo/ui/jetpack-compose";
 
 import { useColorTheme } from "../../hooks/useColorTheme";
 import {
@@ -10,12 +14,11 @@ import { MiataHeadlights } from "../../Components";
 import { useBleMonitor } from "../../Providers/BleMonitorProvider";
 import { useBleCommand } from "../../Providers/BleCommandProvider";
 import { useBleConnection } from "../../Providers/BleConnectionProvider";
-import { ScrollView } from "react-native-gesture-handler";
 
 
 
 export function StandardCommands() {
-  const { colorTheme, theme } = useColorTheme();
+  const { colorTheme, theme, themeName } = useColorTheme();
 
   const {
     isConnected: deviceConnected
@@ -40,12 +43,34 @@ export function StandardCommands() {
   const canResetHeadlightPositions =
     deviceConnected && !headlightsBusy && isSleepyEyeActive;
 
-  const getButtonBackgroundColor = (pressed: boolean) => {
-    if (!canSendMainCommands) {
-      return colorTheme.disabledButtonColor;
-    }
-    return pressed ? colorTheme.buttonColor : colorTheme.backgroundSecondaryColor;
-  };
+  // ios stretches with a flexible frame, compose with weight
+  const fill = Platform.OS === "ios" ? [frame({ maxWidth: Infinity })] : [weight(1)];
+  const sectionTitle = { fontSize: 15, fontWeight: "600" as const, color: colorTheme.headerTextColor };
+  // compose takes the button colours from the theme, ios keeps glass
+  const commandButton = (name: string, onPress: () => void, disabled: boolean) => Platform.OS === "android" ?
+    <FilledTonalButton
+      key={name}
+      onClick={onPress}
+      enabled={!disabled}
+      modifiers={[fillMaxWidth()]}
+      colors={{
+        containerColor: colorTheme.backgroundSecondaryColor,
+        contentColor: colorTheme.headerTextColor,
+        disabledContainerColor: `${colorTheme.textColor}1F`,
+        disabledContentColor: `${colorTheme.textColor}61`,
+      }}
+    >
+      <Text>{name}</Text>
+    </FilledTonalButton>
+    : <Button
+      key={name}
+      style={{ width: "100%" }}
+      modifiers={[buttonStyle("glass"), controlSize("large")]}
+      onPress={onPress}
+      disabled={disabled}
+    >
+      <Text modifiers={[frame({ maxWidth: Infinity })]}>{name}</Text>
+    </Button>;
 
   return (
     <View style={theme.container}>
@@ -54,183 +79,71 @@ export function StandardCommands() {
         rightStatus={rightStatus}
       />
 
-      <View
-        style={{
-          flex: 1
-        }}
+      <Host
+        style={{ flex: 1, width: "100%" }}
+        colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
+        seedColor={colorTheme.buttonColor}
       >
-        <ScrollView
-          contentContainerStyle={
-            [
-              theme.contentContainer, {
-                rowGap: 12,
-                alignItems: "center",
-                width: "100%"
-              }
-            ]}>
+        <ScrollView showsIndicators={false}>
+          <Column spacing={24} style={{ width: "100%", paddingVertical: 12 }}>
 
-          <View style={[theme.defaultCommandSectionContainer, {}]}>
-            <Text style={theme.commandSectionHeader}>Manual</Text>
+            <Column spacing={10}>
+              <Text textStyle={sectionTitle}>Manual</Text>
 
-            <View style={theme.commandRowContainer}>
-              {DEFAULT_COMMAND_DATA.map((row, i) => (
-                <View style={theme.commandColContainer} key={i}>
-                  {row.map((val, j) => (
-                    <Pressable
-                      style={({ pressed }) => [
-                        theme.commandButton,
-                        {
-                          backgroundColor:
-                            !canSendMainCommands ? colorTheme.disabledButtonColor
-                              : pressed ? colorTheme.buttonColor
-                                : colorTheme.backgroundSecondaryColor,
-                        },
-                      ]}
-                      key={`${val.value}-${j}`}
-                      onPress={() => sendDefaultCommand(val.value)}
-                      disabled={!canSendMainCommands}
-                    >
-                      <Text style={theme.commandButtonText}>{val.name}</Text>
-                    </Pressable>
-                  ))}
-                </View>
-              ))}
-            </View>
-          </View>
+              <Row spacing={10}>
+                {DEFAULT_COMMAND_DATA.map((row, i) => (
+                  <Column spacing={10} modifiers={fill} key={i}>
+                    {row.map((val) => commandButton(val.name, () => sendDefaultCommand(val.value), !canSendMainCommands))}
+                  </Column>
+                ))}
+              </Row>
+            </Column>
 
-          <View style={theme.defaultCommandSectionContainer}>
-            <Text style={theme.commandSectionHeader}>Winks</Text>
+            <Column spacing={10}>
+              <Text textStyle={sectionTitle}>Winks</Text>
 
-            <View style={theme.commandRowContainer}>
-              {DEFAULT_WINK_DATA.map((row) => (
-                <Pressable
-                  style={({ pressed }) => [
-                    theme.commandButton,
-                    {
-                      width: "30%",
-                      backgroundColor: getButtonBackgroundColor(pressed),
-                    },
-                  ]}
-                  key={row.value}
-                  onPress={() => sendDefaultCommand(row.value)}
-                  disabled={(!deviceConnected || headlightsBusy)}
-                >
-                  <Text style={theme.commandButtonText}>{row.name}</Text>
-                </Pressable>
-              ))}
-            </View>
-          </View>
+              <Row spacing={10}>
+                {DEFAULT_WINK_DATA.map((row) => (
+                  <Column modifiers={fill} key={row.value}>
+                    {commandButton(row.name, () => sendDefaultCommand(row.value), (!deviceConnected || headlightsBusy))}
+                  </Column>
+                ))}
+              </Row>
+            </Column>
 
-          {/* SECTION: MACROS */}
+            {/* SECTION: MACROS */}
 
-          <View style={theme.defaultCommandSectionContainer}>
-            <Text style={theme.commandSectionHeader}>Macros</Text>
+            <Column spacing={10} style={{ width: "100%" }}>
+              <Text textStyle={sectionTitle}>Macros</Text>
 
-            <View
-              style={
-                [
-                  theme.commandRowContainer,
-                  {
-                    flexDirection: "row",
-                    alignItems: "center",
-                    justifyContent: "space-evenly"
-                  }
-                ]
-              }>
-
-              {
-                MACRO_DATA.map((side_data, i) => (
-                  <View
-                    style={{
-                      alignItems: "center",
-                      justifyContent: "flex-start",
-                      width: "50%",
-                      rowGap: 12
-                    }}
-                    key={i === 0 ? "Left" : "Right"}>
-                    {
-                      side_data.map((cmd) => (
-                        <Pressable
-                          style={({ pressed }) => [
-                            theme.commandButton,
-                            {
-                              width: "95%",
-                              backgroundColor:
-                                !canSendMainCommands ? colorTheme.disabledButtonColor
-                                  : pressed ? colorTheme.buttonColor
-                                    : colorTheme.backgroundSecondaryColor,
-                            },
-                          ]}
-                          key={cmd.name}
-                          onPress={() => sendDefaultCommand(cmd.command)}
-                          disabled={!canSendMainCommands}
-                        >
-                          <Text style={theme.commandButtonText}>
-                            {cmd.name}
-                          </Text>
-                        </Pressable>
-                      ))
-                    }
-                  </View>
-                ))
-              }
-
-            </View>
-
-            <View style={{ width: "100%", height: 1.5, backgroundColor: `${colorTheme.disabledButtonColor}80`, borderRadius: 10, marginVertical: 10 }} />
-
-            <View
-              style={[
-                theme.commandRowContainer,
+              <Row spacing={10}>
                 {
-                  width: "100%",
-                  // marginTop: 15,
-                  justifyContent: "space-between",
-                  columnGap: 0,
-                },
-              ]}
-            >
-              <Pressable
-                style={({ pressed }) => [
-                  theme.commandButton,
-                  {
-                    width: "47%",
-                    backgroundColor:
-                      !canSendMainCommands ? colorTheme.disabledButtonColor
-                        : pressed ? colorTheme.buttonColor
-                          : colorTheme.backgroundSecondaryColor,
-                  },
-                ]}
-                key={105}
-                onPress={sendSleepyEye}
-                disabled={!canSendMainCommands}
-              >
-                <Text style={theme.commandButtonText}>Sleepy Eye</Text>
-              </Pressable>
+                  MACRO_DATA.map((side_data, i) => (
+                    <Column spacing={10} modifiers={fill} key={i === 0 ? "Left" : "Right"}>
+                      {
+                        side_data.map((cmd) => commandButton(cmd.name, () => sendDefaultCommand(cmd.command), !canSendMainCommands))
+                      }
+                    </Column>
+                  ))
+                }
+              </Row>
 
-              <Pressable
-                style={({ pressed }) => [
-                  theme.commandButton,
-                  {
-                    width: "47%",
-                    backgroundColor:
-                      !canResetHeadlightPositions ?
-                        colorTheme.disabledButtonColor
-                        : pressed ? colorTheme.buttonColor
-                          : colorTheme.backgroundSecondaryColor,
-                  },
-                ]}
-                key={106}
-                onPress={sendSyncCommand}
-                disabled={!canResetHeadlightPositions}
-              >
-                <Text style={theme.commandButtonText}>Reset Sleepy</Text>
-              </Pressable>
-            </View>
+              <Row style={{ width: "100%", height: 1, backgroundColor: colorTheme.disabledButtonColor, opacity: 0.5 }} />
 
-          </View>
+              <Row spacing={10}>
+                <Column modifiers={fill}>
+                  {commandButton("Sleepy Eye", sendSleepyEye, !canSendMainCommands)}
+                </Column>
+
+                <Column modifiers={fill}>
+                  {commandButton("Reset Sleepy", sendSyncCommand, !canResetHeadlightPositions)}
+                </Column>
+              </Row>
+            </Column>
+
+          </Column>
         </ScrollView>
-      </View>
+      </Host>
     </View>
   );
 }

@@ -1,9 +1,9 @@
-import { useCallback, useRef, useState } from "react";
-import { Pressable, Text, View } from "react-native";
-import { ScrollView } from "react-native-gesture-handler";
-import BottomSheet from "@gorhom/bottom-sheet";
+import { useCallback, useState } from "react";
+import { Platform, Pressable, View } from "react-native";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect } from "@react-navigation/native";
+import { FieldGroup, Host, ListItem, RNHostView, Switch, Text } from "@expo/ui";
+import { listRowBackground, scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
 
 import {
   CommandSequenceBottomSheet,
@@ -17,13 +17,12 @@ import { useBleCommand } from "../../Providers/BleCommandProvider";
 import { MiataHeadlights } from "../../Components";
 import { useBleConnection } from "../../Providers/BleConnectionProvider";
 import { CommandOutput } from "../../helper/Types";
-import ToggleSwitch from "toggle-switch-react-native";
 
 
 const FILTERS = ["Delay", ...DefaultCommandValueEnglish] as const;
 
 export function CustomCommands() {
-  const { theme, colorTheme } = useColorTheme();
+  const { theme, colorTheme, themeName } = useColorTheme();
 
   const {
     isConnected
@@ -41,7 +40,6 @@ export function CustomCommands() {
   const [commands, setCommands] = useState<CommandOutput[]>([]);
   const [filteredCommands, setFilteredCommands] = useState<CommandOutput[]>([]);
 
-  const bottomSheetRef = useRef<BottomSheet>(null);
   const [displayedCommand, setDisplayedCommand] =
     useState<CommandOutput | null>(null);
 
@@ -99,6 +97,11 @@ export function CustomCommands() {
     }
     return "start" as const;
   };
+
+  const rowBackground = Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor)] : undefined;
+  const rowColors = { containerColor: colorTheme.backgroundSecondaryColor };
+  // ios wraps row icons itself, compose stretches them unless hosted
+  const hostIcon = (icon: React.ReactElement) => Platform.OS === "android" ? <RNHostView matchContents>{icon}</RNHostView> : icon;
 
   return (
     <View style={theme.container}>
@@ -165,125 +168,93 @@ export function CustomCommands() {
           />
         </View>
 
-        <View style={[theme.mainLongButtonPressableContainer, { backgroundColor: undefined, padding: 0, marginBottom: -20, width: "auto", columnGap: 20 }]}>
-          <View style={theme.mainLongButtonPressableView}>
-            <IonIcons name="infinite-outline" size={25} color={colorTheme.headerTextColor} style={{ marginTop: 2 }} />
-
-            <Text style={theme.mainLongButtonPressableText}>
-              Loop Commands
-            </Text>
-          </View>
-
-          <View style={[theme.mainLongButtonPressableIcon, { marginTop: 2 }]}>
-
-            <ToggleSwitch
-              onColor={colorTheme.buttonColor}
-              offColor={colorTheme.disabledButtonColor}
-              isOn={commandLoop}
-              size="medium"
-              hitSlop={10}
-              circleColor={colorTheme.buttonTextColor}
-              onToggle={(isOn) => { setCommandLoop(isOn) }}
-            />
-
-          </View>
-        </View>
-
-        <View style={{ flex: 1, width: "100%" }}>
-          <ScrollView
-            style={{ width: "100%", flex: 1 }}
-            contentContainerStyle={{
-              width: "100%",
-              alignItems: "center",
-              rowGap: 14,
-              paddingBottom: 20,
-            }}
-            showsVerticalScrollIndicator={false}
+        <Host
+          style={{ flex: 1, width: "100%" }}
+          colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
+          seedColor={colorTheme.buttonColor}
+        >
+          <FieldGroup
+            style={{ backgroundColor: colorTheme.backgroundPrimaryColor }}
+            modifiers={Platform.OS === "ios" ? [scrollContentBackground("hidden")] : undefined}
           >
-            {filteredCommands.length > 0 ?
-              filteredCommands.map((command) => (
-                <Pressable
-                  key={command.name}
-                  onPress={() => handleCommandInteraction(command, getCommandAction(command))}
-                  hitSlop={10}
-                  disabled={isPlayButtonDisabled(command)}
-                  style={({ pressed }) => [theme.mainLongButtonPressableContainer, { backgroundColor: pressed ? colorTheme.buttonColor : colorTheme.backgroundSecondaryColor }]}
-                >
-                  <View style={theme.mainLongButtonPressableView}>
-                    <Text
-                      style={[
-                        theme.mainLongButtonPressableText,
-                        {
-                          color: getCommandTextColor(command),
-                        },
-                      ]}
-                    >
-                      {command.name}
-                    </Text>
-                  </View>
-
-                  <View
-                    style={[
-                      theme.mainLongButtonPressableIcon,
-                      {
-                        flexDirection: "row",
-                        alignItems: "center",
-                        columnGap: 25,
-                      },
-                    ]}
-                  >
-                    <IonIcons
-                      name={getPlayIconName(command)}
-                      size={23}
-                      color={getCommandTextColor(command)}
-                    />
-                    <Pressable
-                      onPress={() => {
-                        if (command.name === displayedCommand?.name) {
-                          setDisplayedCommand(null);
-                          bottomSheetRef.current?.close();
-                        } else {
-                          setDisplayedCommand(command);
-                          bottomSheetRef.current?.snapToIndex(0);
-                        }
-                      }}
-                      hitSlop={10}
-                    >
-                      {({ pressed }) => (
-                        <IonIcons
-                          name={
-                            command.name === displayedCommand?.name ?
-                              "eye-off-outline"
-                              : "eye-outline"
-                          }
-                          size={23}
-                          color={
-                            pressed ?
-                              colorTheme.buttonColor
-                              : colorTheme.headerTextColor
-                          }
-                        />
-                      )}
-                    </Pressable>
-                  </View>
-                </Pressable>
-              ))
-              : <Text
-                style={{
-                  color: colorTheme.headerTextColor,
-                  fontSize: 22,
-                  fontFamily: "IBMPlexSans_700Bold",
-                }}
+            <FieldGroup.Section>
+              <ListItem
+                leading={hostIcon(<IonIcons name="infinite-outline" size={24} color={colorTheme.headerTextColor} />)}
+                trailing={<Switch value={commandLoop} onValueChange={(isOn) => { setCommandLoop(isOn) }} />}
+                modifiers={rowBackground}
+                colors={rowColors}
               >
-                No Commands Found
-              </Text>
-            }
-          </ScrollView>
-        </View>
+                Loop Commands
+              </ListItem>
+            </FieldGroup.Section>
+
+            <FieldGroup.Section>
+              {filteredCommands.length > 0 ?
+                filteredCommands.map((command) => (
+                  <ListItem
+                    key={command.name}
+                    onPress={() => { if (!isPlayButtonDisabled(command)) handleCommandInteraction(command, getCommandAction(command)); }}
+                    trailing={hostIcon(
+                      <View
+                        style={{
+                          flexDirection: "row",
+                          alignItems: "center",
+                          columnGap: 25,
+                        }}
+                      >
+                        <IonIcons
+                          name={getPlayIconName(command)}
+                          size={23}
+                          color={getCommandTextColor(command)}
+                        />
+                        <Pressable
+                          onPress={() => {
+                            if (command.name === displayedCommand?.name) {
+                              setDisplayedCommand(null);
+                            } else {
+                              setDisplayedCommand(command);
+                            }
+                          }}
+                          hitSlop={10}
+                        >
+                          {({ pressed }) => (
+                            <IonIcons
+                              name={
+                                command.name === displayedCommand?.name ?
+                                  "eye-off-outline"
+                                  : "eye-outline"
+                              }
+                              size={23}
+                              color={
+                                pressed ?
+                                  colorTheme.buttonColor
+                                  : colorTheme.headerTextColor
+                              }
+                            />
+                          )}
+                        </Pressable>
+                      </View>
+                    )}
+                    modifiers={rowBackground}
+                    colors={rowColors}
+                  >
+                    <Text textStyle={{ color: getCommandTextColor(command) }}>{command.name}</Text>
+                  </ListItem>
+                ))
+                : <ListItem
+                  modifiers={rowBackground}
+                  colors={rowColors}
+                >
+                  No Commands Found
+                </ListItem>
+              }
+            </FieldGroup.Section>
+          </FieldGroup>
+        </Host>
       </View>
 
       <CommandSequenceBottomSheet
-        bottomSheetRef={bottomSheetRef}
+        visible={displayedCommand !== null}
         command={displayedCommand!}
         close={() => {
           setDisplayedCommand(null);

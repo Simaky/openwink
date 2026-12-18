@@ -1,12 +1,14 @@
 import { useCallback, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Platform, Pressable, View } from "react-native";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect } from "@react-navigation/native";
+import { FieldGroup, Host, ListItem, RNHostView } from "@expo/ui";
+import { listRowBackground, scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
 
 import { DefaultCommandValueEnglish } from "../../../helper/Constants";
 import { AUX_ID, AuxButtonStore, CustomCommandStore, CustomOEMButtonStore } from "../../../Storage";
 import { useColorTheme } from "../../../hooks/useColorTheme";
-import { SearchBarFilter, CustomCommand } from "../../../Components";
+import { SearchBarFilter } from "../../../Components";
 import { ModifyType } from "./ModifyView";
 import { CommandOutput } from "../../../helper/Types";
 import { useBleMonitor } from "../../../Providers/BleMonitorProvider";
@@ -19,7 +21,7 @@ interface IMainViewProps {
 const FILTERS = ["Delay", ...DefaultCommandValueEnglish] as const;
 
 export function MainView({ setModifyType, setEditCommandName }: IMainViewProps) {
-  const { theme, colorTheme } = useColorTheme();
+  const { theme, colorTheme, themeName } = useColorTheme();
   const { setAux1Action, setAux2Action } = useBleMonitor();
   const [customCommands, setCustomCommands] = useState([] as CommandOutput[]);
   const [filteredCommands, setFilteredCommands] = useState([] as CommandOutput[]);
@@ -67,6 +69,11 @@ export function MainView({ setModifyType, setEditCommandName }: IMainViewProps) 
   useFocusEffect(useCallback(() => {
     getCommandsFromStorage();
   }, []));
+
+  const rowBackground = Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor)] : undefined;
+  const rowColors = { containerColor: colorTheme.backgroundSecondaryColor };
+  // ios wraps row icons itself, compose stretches them unless hosted
+  const hostIcon = (icon: React.ReactElement) => Platform.OS === "android" ? <RNHostView matchContents>{icon}</RNHostView> : icon;
 
   return (
     <View style={theme.container}>
@@ -142,39 +149,53 @@ export function MainView({ setModifyType, setEditCommandName }: IMainViewProps) 
           />
         </View>
 
-        <View style={{
-          flex: 1,
-          width: "100%",
-        }}>
-          <ScrollView
-            style={{ width: "100%", flex: 1 }}
-            contentContainerStyle={{
-              width: "100%",
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              justifyContent: "flex-start",
-              rowGap: 14,
-              paddingBottom: 20,
-            }}
-            showsVerticalScrollIndicator={false}
+        <Host
+          style={{ flex: 1, width: "100%" }}
+          colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
+          seedColor={colorTheme.buttonColor}
+        >
+          <FieldGroup
+            style={{ backgroundColor: colorTheme.backgroundPrimaryColor }}
+            modifiers={Platform.OS === "ios" ? [scrollContentBackground("hidden")] : undefined}
           >
-            {
-              filteredCommands.length > 0 ?
-                filteredCommands.map(command => (
-                  <CustomCommand
-                    command={command}
-                    onEdit={() => { setModifyType(ModifyType.EDIT); setEditCommandName(command.name); }}
-                    onDelete={() => handleDeleteCommand(command.name)}
-                    key={command.name}
-                  />
-                ))
-                : <Text style={{ color: colorTheme.headerTextColor, fontSize: 22, fontFamily: "IBMPlexSans_700Bold" }}>
-                  No Commands Found
-                </Text>
-            }
-          </ScrollView>
-        </View>
+            <FieldGroup.Section>
+              {
+                filteredCommands.length > 0 ?
+                  filteredCommands.map(command => (
+                    <ListItem
+                      trailing={hostIcon(
+                        <View style={{ flexDirection: "row", alignItems: "center", columnGap: 25 }}>
+                          <Pressable onPress={() => { setModifyType(ModifyType.EDIT); setEditCommandName(command.name); }} hitSlop={10}>
+                            {
+                              ({ pressed }) =>
+                                <IonIcons name="create-outline" size={20} color={pressed ? colorTheme.buttonColor : colorTheme.headerTextColor} />
+                            }
+                          </Pressable>
+                          <Pressable onPress={() => handleDeleteCommand(command.name)} hitSlop={10}>
+                            {
+                              ({ pressed }) =>
+                                <IonIcons name="close" size={20} color={pressed ? colorTheme.buttonColor : colorTheme.headerTextColor} />
+                            }
+                          </Pressable>
+                        </View>
+                      )}
+                      modifiers={rowBackground}
+                      colors={rowColors}
+                      key={command.name}
+                    >
+                      {command.name}
+                    </ListItem>
+                  ))
+                  : <ListItem
+                    modifiers={rowBackground}
+                    colors={rowColors}
+                  >
+                    No Commands Found
+                  </ListItem>
+              }
+            </FieldGroup.Section>
+          </FieldGroup>
+        </Host>
       </View>
     </View>
   )

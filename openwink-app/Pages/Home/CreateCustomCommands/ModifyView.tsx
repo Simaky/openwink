@@ -1,13 +1,16 @@
 
-import { FlatList, Modal, Pressable, Text, TextInput, View } from "react-native";
+import { FlatList, Modal, Platform, Pressable, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect, usePreventRemove } from "@react-navigation/native";
 import DragList, { DragListRenderItemInfo } from 'react-native-draglist';
 import Toast from "react-native-toast-message";
+import { Button, Column, Host, Row, Text as NativeText } from "@expo/ui";
+import { controlSize, frame } from "@expo/ui/swift-ui/modifiers";
+import { weight } from "@expo/ui/jetpack-compose/modifiers";
+import { Button as ComposeButton, FilledTonalButton } from "@expo/ui/jetpack-compose";
 
 
 import { useColorTheme } from "../../../hooks/useColorTheme";
@@ -15,7 +18,6 @@ import {
   TooltipHeader,
   ConfirmationModal,
   ComponentModal,
-  ModalBlurBackground,
   UnsavedChangesModal
 } from "../../../Components";
 import { AUX_ID, AuxButtonStore, CustomCommandStore, CustomOEMButtonStore } from "../../../Storage";
@@ -46,7 +48,7 @@ type CommandChangeData =
   | { moveCommand: { from: number; to: number } };
 
 export function ModifyView({ type, commandName, onDiscard, onSave }: IModifyViewProps) {
-  const { colorTheme, theme } = useColorTheme();
+  const { colorTheme, theme, themeName } = useColorTheme();
   const insets = useSafeAreaInsets();
   const { updateOEMButtonPresets, setAuxButton } = useBleCommand();
   const { setAux1Action, setAux2Action } = useBleMonitor();
@@ -159,17 +161,17 @@ export function ModifyView({ type, commandName, onDiscard, onSave }: IModifyView
           <View style={{
             display: "flex",
             flexDirection: "row",
-            width: 275,
+            width: "100%",
             alignItems: "center",
             justifyContent: "space-between",
             paddingVertical: 2,
-            paddingHorizontal: 10,
+            paddingHorizontal: 16,
             borderStyle: "solid",
-            borderColor: isActive ? colorTheme.buttonColor : colorTheme.headerTextColor,
-            backgroundColor: colorTheme.backgroundPrimaryColor,
+            borderColor: isActive ? colorTheme.buttonColor : colorTheme.backgroundSecondaryColor,
+            backgroundColor: colorTheme.backgroundSecondaryColor,
             borderWidth: 1.75,
-            borderRadius: 10,
-            height: 48,
+            borderRadius: 16,
+            height: 56,
           }}
           >
             {/* Up down re-order button */}
@@ -286,7 +288,7 @@ export function ModifyView({ type, commandName, onDiscard, onSave }: IModifyView
   useEffect(() => {
     const len = command.command?.length ?? 0;
     listRef.current?.scrollToEnd({ animated: false });
-    listRef.current?.scrollToOffset({ offset: (48 + 15) * len });
+    listRef.current?.scrollToOffset({ offset: (56 + 15) * len });
   }, [command.command?.length]);
 
   const [unsavedChangesModalOpen, setUnsavedChangesModalOpen] = useState(false);
@@ -302,6 +304,18 @@ export function ModifyView({ type, commandName, onDiscard, onSave }: IModifyView
   }
 
   usePreventRemove(true, backWithSaveChanges);
+
+  // ios stretches with a flexible frame, compose with weight
+  const fill = Platform.OS === "ios" ? [frame({ maxWidth: Infinity })] : [weight(1)];
+  const toolbarButton = Platform.OS === "ios" ? [controlSize("large")] : undefined;
+  const toolbarLabel = Platform.OS === "ios" ? [frame({ maxWidth: Infinity })] : undefined;
+  // compose takes the button colours from the theme
+  const toolbarColors = (primary: boolean) => ({
+    containerColor: primary ? colorTheme.buttonColor : colorTheme.backgroundSecondaryColor,
+    contentColor: primary ? colorTheme.buttonTextColor : colorTheme.headerTextColor,
+    disabledContainerColor: `${colorTheme.textColor}1F`,
+    disabledContentColor: `${colorTheme.textColor}61`,
+  });
 
 
   return (
@@ -385,18 +399,18 @@ export function ModifyView({ type, commandName, onDiscard, onSave }: IModifyView
               onPress={() => { setAddComponentInitialValue(null); setAddComponentVisible(true); }}
               style={({ pressed }) => ({
                 display: "flex",
-                width: 275,
+                width: "100%",
                 flexDirection: "row",
                 alignItems: "center",
                 justifyContent: "space-between",
                 paddingVertical: 8,
-                paddingHorizontal: 8,
-                paddingLeft: 20,
-                height: 48,
+                paddingHorizontal: 12,
+                paddingLeft: 16,
+                height: 56,
                 borderStyle: "dashed",
                 borderColor: (command.command?.length ?? 0) >= MAX_CUSTOM_CMD_SEQUENCE_LENGTH ? colorTheme.disabledButtonColor : pressed ? colorTheme.buttonColor : colorTheme.headerTextColor,
                 borderWidth: 1.75,
-                borderRadius: 10,
+                borderRadius: 16,
               })}
               hitSlop={10}
               key={"custom-command-add"}
@@ -431,95 +445,69 @@ export function ModifyView({ type, commandName, onDiscard, onSave }: IModifyView
         zIndex: 10,
         position: "absolute",
         bottom: 0,
-        height: "auto",
-        padding: 10,
+        padding: 15,
         paddingBottom: 10 + insets.bottom,
-        backgroundColor: colorTheme.bottomTabsBackground,
-        borderTopLeftRadius: 10,
-        borderTopRightRadius: 10,
-        display: "flex",
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-evenly",
-        width: "90%",
-        alignSelf: "center",
-        columnGap: 18,
-        boxShadow: "0px -1px 10px rgba(0,0,0,0.2)",
+        backgroundColor: colorTheme.backgroundPrimaryColor,
+        left: 0,
+        right: 0,
       }}>
-
-        <Pressable
-          style={{
-            height: "auto",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-          hitSlop={20}
-          disabled={!canSave}
-          onPress={saveCommand}
+        <Host
+          matchContents={{ vertical: true }}
+          colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
+          seedColor={colorTheme.buttonColor}
         >
-          {({ pressed }) => (
-            <>
-              <IonIcons name={`save${pressed ? "" : "-outline"}`} color={!canSave ? colorTheme.disabledButtonColor : pressed ? colorTheme.buttonColor : colorTheme.headerTextColor} size={25} style={{ height: 30 }} />
-              <Text style={{
-                color: !canSave ? colorTheme.disabledButtonColor : pressed ? colorTheme.buttonColor : colorTheme.textColor,
-                fontSize: 9,
-                marginTop: -4
-              }}>
-                Save
-              </Text>
-            </>
-          )}
-        </Pressable>
+          <Row spacing={10}>
+            {
+              Platform.OS === "android" ?
+                <>
+                  <ComposeButton modifiers={fill} enabled={!!canSave} onClick={saveCommand} colors={toolbarColors(true)}>
+                    <NativeText>Save</NativeText>
+                  </ComposeButton>
+                  <FilledTonalButton modifiers={fill} enabled={canUndo} onClick={undo} colors={toolbarColors(false)}>
+                    <NativeText>Undo</NativeText>
+                  </FilledTonalButton>
+                  <FilledTonalButton modifiers={fill} onClick={() => setConfirmationVisible(true)} colors={toolbarColors(false)}>
+                    <NativeText>Discard</NativeText>
+                  </FilledTonalButton>
+                </>
+                : <>
+                  <Column modifiers={fill}>
+                    <Button
+                      style={{ width: "100%" }}
+                      modifiers={toolbarButton}
+                      disabled={!canSave}
+                      onPress={saveCommand}
+                    >
+                      <NativeText modifiers={toolbarLabel}>Save</NativeText>
+                    </Button>
+                  </Column>
 
-        <Pressable
-          style={{
-            height: "auto",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-          disabled={!canUndo}
-          hitSlop={20}
-          onPress={undo}
-        >
-          {({ pressed }) => (
-            <>
-              <MaterialCommunityIcons name="undo-variant" size={27} color={!canUndo ? colorTheme.disabledButtonColor : pressed ? colorTheme.buttonColor : colorTheme.headerTextColor} />
-              <Text style={{
-                color: !canUndo ? colorTheme.disabledButtonColor : pressed ? colorTheme.buttonColor : colorTheme.textColor,
-                fontSize: 9,
-                marginTop: -4
-              }}>
-                Undo
-              </Text>
-            </>
-          )}
-        </Pressable>
+                  <Column modifiers={fill}>
+                    <Button
+                      variant="outlined"
+                      style={{ width: "100%" }}
+                      modifiers={toolbarButton}
+                      disabled={!canUndo}
+                      onPress={undo}
+                    >
+                      <NativeText modifiers={toolbarLabel}>Undo</NativeText>
+                    </Button>
+                  </Column>
 
-        <Pressable
-          style={{
-            height: "auto",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-          hitSlop={20}
-          onPress={() => setConfirmationVisible(true)}
-        >
-          {({ pressed }) => (
-            <>
-              <IonIcons name="refresh" color={pressed ? colorTheme.buttonColor : colorTheme.headerTextColor} size={25} style={{ height: 30 }} />
-              <Text style={{
-                color: pressed ? colorTheme.buttonColor : colorTheme.textColor,
-                fontSize: 9,
-                marginTop: -4
-              }}>
-                Discard
-              </Text>
-            </>
-          )}
-        </Pressable>
+                  <Column modifiers={fill}>
+                    <Button
+                      variant="outlined"
+                      style={{ width: "100%" }}
+                      modifiers={toolbarButton}
+                      onPress={() => setConfirmationVisible(true)}
+                    >
+                      <NativeText modifiers={toolbarLabel}>Discard</NativeText>
+                    </Button>
+                  </Column>
+                </>
+            }
+          </Row>
+        </Host>
       </View>
 
       <ConfirmationModal
