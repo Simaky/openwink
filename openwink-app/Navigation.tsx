@@ -112,6 +112,8 @@ function BottomTabs() {
             ? ({ focused }) => ({ type: "sfSymbol", name: focused ? "questionmark.circle.fill" : "questionmark.circle" })
             : { type: "image", source: androidIcons[1] },
           headerTransparent: false,
+          headerRight: () => <FlyinMiataLogoLongSVG />,
+          unstable_headerRightItems: () => [{ type: "custom", element: <FlyinMiataLogoLongSVG />, hidesSharedBackground: true }],
         }}
       />
       <Tab.Screen
@@ -121,6 +123,8 @@ function BottomTabs() {
           tabBarIcon: Platform.OS === "ios"
             ? ({ focused }) => ({ type: "sfSymbol", name: focused ? "gearshape.fill" : "gearshape" })
             : { type: "image", source: androidIcons[2] },
+          headerRight: () => <FlyinMiataLogoLongSVG />,
+          unstable_headerRightItems: () => [{ type: "custom", element: <FlyinMiataLogoLongSVG />, hidesSharedBackground: true }],
         }}
       />
     </Tab.Navigator>

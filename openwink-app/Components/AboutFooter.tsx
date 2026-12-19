@@ -61,7 +61,7 @@ export function AboutFooter({ }) {
           popupOpen ?
             <>
 
-              <View style={{
+              {/* <View style={{
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -83,7 +83,7 @@ export function AboutFooter({ }) {
                 <Text style={[theme.infoFooterText, { fontSize: 20, fontFamily: "IBMPlexSans_500Medium" }]}>
                   Collaboration
                 </Text>
-              </View>
+              </View> */}
 
               <View style={{
                 display: "flex",
