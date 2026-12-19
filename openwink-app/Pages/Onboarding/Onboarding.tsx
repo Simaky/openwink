@@ -139,7 +139,7 @@ export function Onboarding({
                         dispatchPageUpdate({ type: PageUpdateType.NEXT_PAGE });
                     }}
                   >
-                    <Image systemName={state.index === ONBOARDING_SCREENS.length - 1 ? "checkmark" : "arrow.right"} />
+                    <Image systemName={state.index === ONBOARDING_SCREENS.length - 1 ? "checkmark" : "arrow.right"} color={colorTheme.buttonTextColor} />
                   </Button>
                 </>
             }

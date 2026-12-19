@@ -4,8 +4,8 @@ import IonIcons from "@expo/vector-icons/Ionicons";
 import { BottomSheet, Button, Column, FieldGroup, Host, ListItem, RNHostView, Text } from "@expo/ui";
 import { Button as ComposeButton, FilledTonalButton, SegmentedButton, SingleChoiceSegmentedButtonRow } from "@expo/ui/jetpack-compose";
 import { fillMaxWidth } from "@expo/ui/jetpack-compose/modifiers";
-import { Picker, Text as SwiftText } from "@expo/ui/swift-ui";
-import { buttonStyle, controlSize, frame, pickerStyle, scrollContentBackground, tag } from "@expo/ui/swift-ui/modifiers";
+import { Button as SwiftButton, HStack, Picker, Spacer, Text as SwiftText } from "@expo/ui/swift-ui";
+import { buttonBorderShape, buttonStyle, contentShape, controlSize, font, foregroundStyle, frame, listRowBackground, padding, pickerStyle, scrollContentBackground, shapes, tag } from "@expo/ui/swift-ui/modifiers";
 
 import { buttonBehaviorMap, buttonBehaviorMapReversed, DefaultCommandValue, DefaultCommandValueEnglish, MAX_CUSTOM_CMD_DELAY_MS } from "../helper/Constants";
 import { useColorTheme } from "../hooks/useColorTheme";
@@ -103,22 +103,36 @@ export function ComponentModal({
         containerColor={Platform.OS === "android" ? colorTheme.backgroundPrimaryColor : undefined}
         contentPadding={0}
       >
-        <Column spacing={12} style={{ paddingTop: Platform.OS === "ios" ? 24 : 0, paddingBottom: 24 }}>
-          <Text
-            style={{ paddingHorizontal: 16 }}
-            textStyle={{ fontSize: 22, fontWeight: "700", color: colorTheme.headerTextColor }}
-          >
-            {
-              initialValue !== null ?
-                "Edit Component" :
-                "Add Component"
-            }
-          </Text>
+        <Column spacing={Platform.OS === "ios" ? 20 : 16} style={{ paddingTop: Platform.OS === "ios" ? 20 : 0, paddingBottom: Platform.OS === "ios" ? 20 : 24 }}>
+          {
+            Platform.OS === "android" ?
+              <Text
+                style={{ paddingHorizontal: 24 }}
+                textStyle={{ fontSize: 22, fontWeight: "400", color: colorTheme.headerTextColor }}
+              >
+                {
+                  initialValue !== null ?
+                    "Edit Component" :
+                    "Add Component"
+                }
+              </Text>
+              : <HStack modifiers={[padding({ horizontal: 20 })]}>
+                <SwiftText modifiers={[font({ textStyle: "title2", weight: "bold" }), foregroundStyle(colorTheme.headerTextColor)]}>
+                  {
+                    initialValue !== null ?
+                      "Edit Component" :
+                      "Add Component"
+                  }
+                </SwiftText>
+                <Spacer />
+                <SwiftButton role="close" onPress={() => __onCancel()} modifiers={[buttonStyle("glass"), buttonBorderShape("circle")]} />
+              </HStack>
+          }
 
           {/* Sections: "Left", "Right", "Both", "Delay" */}
           {
             Platform.OS === "android" ?
-              <Column style={{ paddingHorizontal: 16 }}>
+              <Column style={{ paddingHorizontal: 24 }}>
                 <SingleChoiceSegmentedButtonRow modifiers={[fillMaxWidth()]}>
                   {
                     COMPONENT_CATEGORIES.map((category) => (
@@ -146,7 +160,7 @@ export function ComponentModal({
               : <Picker
                 selection={selectedCategory}
                 onSelectionChange={(category) => setSelectedCategory(category)}
-                modifiers={[pickerStyle("segmented"), frame({ maxWidth: Infinity })]}
+                modifiers={[pickerStyle("segmented"), frame({ maxWidth: Infinity }), padding({ horizontal: 20 })]}
               >
                 {
                   COMPONENT_CATEGORIES.map((category) => (
@@ -171,6 +185,7 @@ export function ComponentModal({
                         trailing={hostIcon(
                           <IonIcons name={action === selectedCommand ? "radio-button-on-outline" : "radio-button-off-outline"} color={action === selectedCommand ? colorTheme.headerTextColor : colorTheme.disabledButtonColor} size={22} />
                         )}
+                        modifiers={Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor)] : undefined}
                         colors={{ containerColor: colorTheme.backgroundSecondaryColor }}
                       >
                         {action}
@@ -181,8 +196,11 @@ export function ComponentModal({
               </FieldGroup>
             ) : (
               // Delay entry
-              <Column spacing={12} style={{ paddingHorizontal: 16 }}>
-                <Text textStyle={{ fontSize: 18, fontWeight: "700", color: colorTheme.headerTextColor }}>
+              <Column spacing={12} style={{ paddingHorizontal: Platform.OS === "ios" ? 20 : 24 }}>
+                <Text
+                  textStyle={Platform.OS === "android" ? { fontSize: 16, fontWeight: "500", color: colorTheme.headerTextColor } : undefined}
+                  modifiers={Platform.OS === "ios" ? [font({ textStyle: "headline" }), foregroundStyle(colorTheme.headerTextColor)] : undefined}
+                >
                   Millisecond Delay
                 </Text>
 
@@ -242,7 +260,10 @@ export function ComponentModal({
                   </View>
                 </RNHostView>
 
-                <Text textStyle={{ fontSize: 14, color: colorTheme.disabledButtonColor }}>
+                <Text
+                  textStyle={Platform.OS === "android" ? { fontSize: 14, color: `${colorTheme.textColor}B3` } : undefined}
+                  modifiers={Platform.OS === "ios" ? [font({ textStyle: "footnote" }), foregroundStyle({ type: "hierarchical", style: "secondary" })] : undefined}
+                >
                   Add a delay, specified in milliseconds, between components of a command sequence to achieve your desired, unique timing and style.
                 </Text>
               </Column>
@@ -251,7 +272,7 @@ export function ComponentModal({
 
           {
             Platform.OS === "android" ?
-              <Column spacing={8} style={{ paddingHorizontal: 16 }}>
+              <Column spacing={8} style={{ paddingHorizontal: 24 }}>
                 <ComposeButton
                   modifiers={[fillMaxWidth()]}
                   enabled={canSubmit}
@@ -273,12 +294,12 @@ export function ComponentModal({
                   <Text>Cancel</Text>
                 </FilledTonalButton>
               </Column>
-              : <Column spacing={8} style={{ paddingHorizontal: 16 }}>
+              : <Column spacing={8} style={{ paddingHorizontal: 20 }}>
                 <Button modifiers={[buttonStyle("glassProminent"), controlSize("large")]} disabled={!canSubmit} onPress={__onSelect}>
-                  <Text modifiers={[frame({ maxWidth: Infinity })]}>Select Action</Text>
+                  <Text modifiers={[font({ textStyle: "headline" }), foregroundStyle(colorTheme.buttonTextColor), frame({ maxWidth: Infinity })]}>Select Action</Text>
                 </Button>
-                <Button modifiers={[buttonStyle("glass"), controlSize("large")]} onPress={() => __onCancel()}>
-                  <Text modifiers={[frame({ maxWidth: Infinity })]}>Cancel</Text>
+                <Button modifiers={[buttonStyle("plain")]} onPress={() => __onCancel()}>
+                  <Text modifiers={[foregroundStyle(colorTheme.headerTextColor), frame({ maxWidth: Infinity }), padding({ vertical: 12 }), contentShape(shapes.rectangle())]}>Cancel</Text>
                 </Button>
               </Column>
           }

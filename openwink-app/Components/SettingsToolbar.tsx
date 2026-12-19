@@ -1,7 +1,7 @@
 import { Platform, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button, Column, Host, Row, Text } from "@expo/ui";
-import { controlSize, frame } from "@expo/ui/swift-ui/modifiers";
+import { buttonStyle, controlSize, foregroundStyle, frame } from "@expo/ui/swift-ui/modifiers";
 import { weight } from "@expo/ui/jetpack-compose/modifiers";
 import { Button as ComposeButton, FilledTonalButton } from "@expo/ui/jetpack-compose";
 import { useColorTheme } from "../hooks/useColorTheme";
@@ -26,8 +26,9 @@ export function SettingsToolbar({
 
   // ios stretches with a flexible frame, compose with weight
   const fill = Platform.OS === "ios" ? [frame({ maxWidth: Infinity })] : [weight(1)];
-  const toolbarButton = Platform.OS === "ios" ? [controlSize("large")] : undefined;
-  const toolbarLabel = Platform.OS === "ios" ? [frame({ maxWidth: Infinity })] : undefined;
+  // ios uses prominent glass for the main action and regular glass with a readable label for the rest
+  const toolbarButton = (primary: boolean) => Platform.OS === "ios" ? [buttonStyle(primary ? "glassProminent" : "glass"), controlSize("large")] : undefined;
+  const toolbarLabel = (primary: boolean, off?: boolean) => Platform.OS === "ios" ? [frame({ maxWidth: Infinity }), foregroundStyle(off ? { type: "hierarchical", style: "tertiary" } : primary ? colorTheme.buttonTextColor : colorTheme.headerTextColor)] : undefined;
   // compose takes the button colours from the theme
   const toolbarColors = (primary: boolean) => ({
     containerColor: primary ? colorTheme.buttonColor : colorTheme.backgroundSecondaryColor,
@@ -64,22 +65,22 @@ export function SettingsToolbar({
                   <Button
                     variant="outlined"
                     style={{ width: "100%" }}
-                    modifiers={toolbarButton}
+                    modifiers={toolbarButton(false)}
                     disabled={disabled}
                     onPress={reset}
                   >
-                    <Text modifiers={toolbarLabel}>{resetText}</Text>
+                    <Text modifiers={toolbarLabel(false, disabled)}>{resetText}</Text>
                   </Button>
                 </Column>
 
                 <Column modifiers={fill}>
                   <Button
                     style={{ width: "100%" }}
-                    modifiers={toolbarButton}
+                    modifiers={toolbarButton(true)}
                     disabled={disabled}
                     onPress={save}
                   >
-                    <Text modifiers={toolbarLabel}>{saveText}</Text>
+                    <Text modifiers={toolbarLabel(true, disabled)}>{saveText}</Text>
                   </Button>
                 </Column>
               </>

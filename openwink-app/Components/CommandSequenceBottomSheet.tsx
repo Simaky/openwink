@@ -1,6 +1,8 @@
 import { Platform } from "react-native";
 import Octicons from "@expo/vector-icons/Octicons";
 import { BottomSheet, Column, Host, RNHostView, Row, ScrollView, Text } from "@expo/ui";
+import { Button as SwiftButton, HStack, Spacer, Text as SwiftText } from "@expo/ui/swift-ui";
+import { buttonBorderShape, buttonStyle, font, foregroundStyle, padding } from "@expo/ui/swift-ui/modifiers";
 
 import { useColorTheme } from "../hooks/useColorTheme";
 import { DefaultCommandValue, DefaultCommandValueEnglish } from "../helper/Constants";
@@ -54,14 +56,25 @@ export function CommandSequenceBottomSheet({
         isPresented={visible}
         onDismiss={close}
         containerColor={Platform.OS === "android" ? colorTheme.backgroundSecondaryColor : undefined}
+        contentPadding={0}
       >
-        <Column spacing={20} style={{ paddingTop: Platform.OS === "ios" ? 8 : 0, paddingBottom: 32 }}>
-          <Text textStyle={{ fontSize: 20, fontWeight: "700", color: colorTheme.headerTextColor }}>
-            {`Command Sequence for\n${command?.name}`}
-          </Text>
+        <Column spacing={Platform.OS === "ios" ? 20 : 16} style={{ paddingTop: Platform.OS === "ios" ? 20 : 0, paddingBottom: Platform.OS === "ios" ? 20 : 24 }}>
+          {
+            Platform.OS === "android" ?
+              <Text style={{ paddingHorizontal: 24 }} textStyle={{ fontSize: 22, fontWeight: "400", color: colorTheme.headerTextColor }}>
+                {`Command Sequence for\n${command?.name}`}
+              </Text>
+              : <HStack alignment="top" modifiers={[padding({ horizontal: 20 })]}>
+                <SwiftText modifiers={[font({ textStyle: "title2", weight: "bold" }), foregroundStyle(colorTheme.headerTextColor)]}>
+                  {`Command Sequence for\n${command?.name}`}
+                </SwiftText>
+                <Spacer />
+                <SwiftButton role="close" onPress={close} modifiers={[buttonStyle("glass"), buttonBorderShape("circle")]} />
+              </HStack>
+          }
 
           <ScrollView direction="horizontal" showsIndicators={false}>
-            <Row spacing={7} alignment="center">
+            <Row spacing={7} alignment="center" style={{ paddingHorizontal: Platform.OS === "ios" ? 20 : 24 }}>
               {
                 (command !== null && command.command! && command.command.length > 0)
                   ? (

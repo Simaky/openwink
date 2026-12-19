@@ -2,11 +2,11 @@ import { useCallback, useEffect, useState } from "react";
 import { Linking, Platform } from "react-native";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import Toast from "react-native-toast-message";
-import { BottomSheet, Button, Column, Host, RNHostView, Row, Text } from "@expo/ui";
+import { BottomSheet, Column, Host, RNHostView, Row, Text } from "@expo/ui";
 import { BasicAlertDialog, Button as ComposeButton, CircularProgressIndicator, FilledTonalButton } from "@expo/ui/jetpack-compose";
 import { fillMaxWidth, size } from "@expo/ui/jetpack-compose/modifiers";
-import { ProgressView } from "@expo/ui/swift-ui";
-import { buttonStyle, controlSize, frame, interactiveDismissDisabled } from "@expo/ui/swift-ui/modifiers";
+import { Button, HStack, Image, ProgressView, ScrollView, Spacer, Text as SwiftText, VStack } from "@expo/ui/swift-ui";
+import { buttonBorderShape, buttonStyle, contentShape, controlSize, font, foregroundStyle, frame, interactiveDismissDisabled, multilineTextAlignment, padding, shapes } from "@expo/ui/swift-ui/modifiers";
 
 import { useColorTheme } from "../hooks/useColorTheme";
 import { useBleMonitor } from "../Providers/BleMonitorProvider";
@@ -103,7 +103,43 @@ export function AppUpdateModal({
   };
 
   const busy = modalState === ModalState.UPDATE || updateStatus === UPDATE_STATUS.INSTALLING;
-  const bodyText = { color: colorTheme.textColor, textAlign: "center" as const };
+
+  // ios uses the system text styles, compose the m3 type scale
+  const title = (text: string) => Platform.OS === "android" ?
+    <Text textStyle={{ color: colorTheme.headerTextColor, fontSize: 24 }}>{text}</Text>
+    : <SwiftText modifiers={[font({ textStyle: "title2", weight: "bold" }), foregroundStyle(colorTheme.headerTextColor)]}>{text}</SwiftText>;
+
+  const secondary = (text: string) => Platform.OS === "android" ?
+    <Text textStyle={{ color: `${colorTheme.textColor}B3`, fontSize: 14 }}>{text}</Text>
+    : <SwiftText modifiers={[font({ textStyle: "subheadline" }), foregroundStyle({ type: "hierarchical", style: "secondary" })]}>{text}</SwiftText>;
+
+  const body = (text: string) => Platform.OS === "android" ?
+    <Text textStyle={{ color: colorTheme.textColor, fontSize: 14 }} numberOfLines={10}>{text}</Text>
+    : <SwiftText modifiers={[font({ textStyle: "body" }), foregroundStyle(colorTheme.textColor), multilineTextAlignment("leading"), frame({ maxWidth: Infinity, alignment: "leading" })]}>{text}</SwiftText>;
+
+  const header = (text: string, sub: string, onClose: (() => void) | null) => Platform.OS === "android" ?
+    <Column spacing={8} style={{ width: "100%" }}>
+      {title(text)}
+      {secondary(sub)}
+    </Column>
+    : <HStack alignment="top">
+      <VStack alignment="leading" spacing={4}>
+        <Image systemName="arrow.down.app.fill" size={40} color={colorTheme.headerTextColor} />
+        {title(text)}
+        {secondary(sub)}
+      </VStack>
+      <Spacer />
+      {
+        onClose !== null &&
+        <Button role="close" onPress={onClose} modifiers={[buttonStyle("glass"), buttonBorderShape("circle")]} />
+      }
+    </HStack>;
+
+  const scroll = (children: React.ReactNode) => Platform.OS === "android" ?
+    <Column spacing={12} style={{ width: "100%" }}>{children}</Column>
+    : <ScrollView>
+      <VStack alignment="leading" spacing={12}>{children}</VStack>
+    </ScrollView>;
 
   // compose takes the button colours from the theme, ios keeps glass
   const actions = (primary: string | null, onPrimary: () => void, onNotNow: () => void) => Platform.OS === "android" ?
@@ -126,35 +162,44 @@ export function AppUpdateModal({
         <Text>Not Now</Text>
       </FilledTonalButton>
     </Column>
-    : <Column spacing={8}>
+    : <VStack spacing={8}>
       {
         primary !== null &&
         <Button modifiers={[buttonStyle("glassProminent"), controlSize("large")]} onPress={onPrimary}>
-          <Text modifiers={[frame({ maxWidth: Infinity })]}>{primary}</Text>
+          <SwiftText modifiers={[font({ textStyle: "headline" }), foregroundStyle(colorTheme.buttonTextColor), frame({ maxWidth: Infinity })]}>{primary}</SwiftText>
         </Button>
       }
-      <Button modifiers={[buttonStyle("glass"), controlSize("large")]} onPress={onNotNow}>
-        <Text modifiers={[frame({ maxWidth: Infinity })]}>Not Now</Text>
+      <Button modifiers={[buttonStyle("plain")]} onPress={onNotNow}>
+        <SwiftText modifiers={[foregroundStyle(colorTheme.headerTextColor), frame({ maxWidth: Infinity }), padding({ vertical: 12 }), contentShape(shapes.rectangle())]}>Not Now</SwiftText>
       </Button>
-    </Column>;
+    </VStack>;
+
+  const warning = (text: string) => Platform.OS === "android" ?
+    <Row spacing={5} alignment="center">
+      <RNHostView matchContents>
+        <IonIcons
+          name="warning-outline"
+          color={colorTheme.warning}
+          size={15}
+        />
+      </RNHostView>
+      <Text textStyle={{ color: colorTheme.warning, fontSize: 12 }}>
+        {text}
+      </Text>
+    </Row>
+    : <HStack spacing={6}>
+      <Image systemName="exclamationmark.triangle.fill" size={13} color={colorTheme.warning} />
+      <SwiftText modifiers={[font({ textStyle: "footnote" }), foregroundStyle(colorTheme.warning)]}>{text}</SwiftText>
+    </HStack>;
 
   const content = updateInfo !== null && (
-    <Column spacing={16} alignment="center" style={{ width: "100%" }}>
+    <Column spacing={Platform.OS === "android" ? 16 : 20} style={{ width: "100%" }}>
       {
         modalState === ModalState.DESCRIPTION ? (
           <>
-            <Text textStyle={{ color: colorTheme.headerTextColor, fontSize: 20, fontWeight: "700" }}>
-              Update OpenWink App
-            </Text>
+            {header("Update OpenWink App", `Update v${updateInfo.version}`, () => close(true))}
 
-            <Column spacing={6} alignment="center">
-              <Text textStyle={{ ...bodyText, fontSize: 16, fontWeight: "500" }}>
-                {`Update v${updateInfo.version}`}
-              </Text>
-              <Text textStyle={{ ...bodyText, fontSize: 14 }} numberOfLines={10}>
-                {updateInfo.description}
-              </Text>
-            </Column>
+            {scroll(body(updateInfo.description))}
 
             {
               actions(
@@ -170,19 +215,13 @@ export function AppUpdateModal({
           </>
         ) : modalState === ModalState.ERROR_FIRMWARE_VERSION ? (
           <>
-            <Text textStyle={{ color: colorTheme.headerTextColor, fontSize: 20, fontWeight: "700", textAlign: "center" }}>
-              Module Firmware Out of Date
-            </Text>
+            {header("Module Firmware Out of Date", `Upgrading OpenWink App\nv${currentAppVersion} → v${updateInfo.version}`, () => close(false))}
 
-            <Text textStyle={{ ...bodyText, fontSize: 16 }}>
-              {`Upgrading OpenWink App\nv${currentAppVersion} → v${updateInfo.version}`}
-            </Text>
-
-            <Text textStyle={{ ...bodyText, fontSize: 14 }}>
-              {`Module firmware v${updateInfo.minFirmwareVersion} is required before proceeding with this app update.${knownFirmwareVersion
+            {
+              scroll(body(`Module firmware v${updateInfo.minFirmwareVersion} is required before proceeding with this app update.${knownFirmwareVersion
                 ? ` (Current: v${knownFirmwareVersion})`
-                : " Please connect to your module and update its firmware first."}`}
-            </Text>
+                : " Please connect to your module and update its firmware first."}`))
+            }
 
             {
               actions(
@@ -197,38 +236,17 @@ export function AppUpdateModal({
           </>
         ) : (
           <>
-            <Row spacing={12} alignment="center">
-              <Text textStyle={{ color: colorTheme.textColor, fontSize: 16, fontWeight: "500" }}>
-                Installing App Update...
-              </Text>
-              {
-                Platform.OS === "android" ?
-                  <CircularProgressIndicator color={colorTheme.buttonColor} strokeWidth={3} modifiers={[size(24, 24)]} />
-                  : <ProgressView />
-              }
-            </Row>
+            {header("Installing App Update...", `v${currentAppVersion} → v${updateInfo.version}`, null)}
 
-            <Column spacing={4} alignment="center">
-              <Text textStyle={{ ...bodyText, fontSize: 14 }}>
-                {`v${currentAppVersion} → v${updateInfo.version}`}
-              </Text>
-              <Text textStyle={{ ...bodyText, fontSize: 14 }}>
-                {updateInfo.description}
-              </Text>
-            </Column>
+            {
+              Platform.OS === "android" ?
+                <CircularProgressIndicator color={colorTheme.buttonColor} strokeWidth={3} modifiers={[size(24, 24)]} />
+                : <ProgressView />
+            }
 
-            <Row spacing={5} alignment="center">
-              <RNHostView matchContents>
-                <IonIcons
-                  name="warning-outline"
-                  color={colorTheme.warning}
-                  size={15}
-                />
-              </RNHostView>
-              <Text textStyle={{ color: colorTheme.warning, fontSize: 12 }}>
-                The app will automatically restart once the update finishes.
-              </Text>
-            </Row>
+            {scroll(body(updateInfo.description))}
+
+            {warning("The app will automatically restart once the update finishes.")}
           </>
         )
       }
@@ -255,9 +273,11 @@ export function AppUpdateModal({
           : <BottomSheet
             isPresented={visible}
             onDismiss={() => visible && __requestClose()}
+            snapPoints={["half", "full"]}
+            contentPadding={0}
             modifiers={[interactiveDismissDisabled(busy)]}
           >
-            <Column style={{ paddingTop: 16, paddingBottom: 24 }}>
+            <Column style={{ paddingTop: 20, paddingBottom: 20, paddingHorizontal: 20 }}>
               {content}
             </Column>
           </BottomSheet>

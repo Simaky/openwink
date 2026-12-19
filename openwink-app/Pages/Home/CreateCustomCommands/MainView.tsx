@@ -1,9 +1,11 @@
-import { useCallback, useState } from "react";
-import { Platform, Pressable, View } from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import { ImageSourcePropType, Platform, Pressable, View } from "react-native";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect } from "@react-navigation/native";
-import { FieldGroup, Host, ListItem, RNHostView } from "@expo/ui";
-import { listRowBackground, scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
+import { FieldGroup, Host, ListItem } from "@expo/ui";
+import { Icon, IconButton, Row as ComposeRow } from "@expo/ui/jetpack-compose";
+import { buttonStyle, imageScale, labelStyle, listRowBackground, scrollContentBackground, tint } from "@expo/ui/swift-ui/modifiers";
+import { Button as SwiftButton, HStack, Spacer, Text as SwiftText } from "@expo/ui/swift-ui";
 
 import { DefaultCommandValueEnglish } from "../../../helper/Constants";
 import { AUX_ID, AuxButtonStore, CustomCommandStore, CustomOEMButtonStore } from "../../../Storage";
@@ -25,6 +27,15 @@ export function MainView({ setModifyType, setEditCommandName }: IMainViewProps) 
   const { setAux1Action, setAux2Action } = useBleMonitor();
   const [customCommands, setCustomCommands] = useState([] as CommandOutput[]);
   const [filteredCommands, setFilteredCommands] = useState([] as CommandOutput[]);
+  const [androidIcons, setAndroidIcons] = useState([] as ImageSourcePropType[]);
+
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    Promise.all([
+      IonIcons.getImageSource("create-outline", 20, colorTheme.headerTextColor),
+      IonIcons.getImageSource("close", 20, colorTheme.headerTextColor),
+    ]).then((icons) => setAndroidIcons(icons as ImageSourcePropType[]));
+  }, []);
 
   const getCommandsFromStorage = () => {
     const storedCommands = CustomCommandStore.getAll();
@@ -72,8 +83,6 @@ export function MainView({ setModifyType, setEditCommandName }: IMainViewProps) 
 
   const rowBackground = Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor)] : undefined;
   const rowColors = { containerColor: colorTheme.backgroundSecondaryColor };
-  // ios wraps row icons itself, compose stretches them unless hosted
-  const hostIcon = (icon: React.ReactElement) => Platform.OS === "android" ? <RNHostView matchContents>{icon}</RNHostView> : icon;
 
   return (
     <View style={theme.container}>
@@ -161,24 +170,38 @@ export function MainView({ setModifyType, setEditCommandName }: IMainViewProps) 
             <FieldGroup.Section>
               {
                 filteredCommands.length > 0 ?
-                  filteredCommands.map(command => (
+                  filteredCommands.map(command => Platform.OS === "ios" ? (
+                    // native borderless buttons so edit and delete each fire on their own
+                    <HStack spacing={20} modifiers={rowBackground} key={command.name}>
+                      <SwiftText>{command.name}</SwiftText>
+                      <Spacer />
+                      <SwiftButton
+                        label="Edit"
+                        systemImage="square.and.pencil"
+                        onPress={() => { setModifyType(ModifyType.EDIT); setEditCommandName(command.name); }}
+                        modifiers={[labelStyle("iconOnly"), buttonStyle("borderless"), imageScale("large"), tint(colorTheme.headerTextColor)]}
+                      />
+                      <SwiftButton
+                        label="Delete"
+                        systemImage="trash"
+                        role="destructive"
+                        onPress={() => handleDeleteCommand(command.name)}
+                        modifiers={[labelStyle("iconOnly"), buttonStyle("borderless"), imageScale("large"), tint(colorTheme.warning)]}
+                      />
+                    </HStack>
+                  ) : (
                     <ListItem
-                      trailing={hostIcon(
-                        <View style={{ flexDirection: "row", alignItems: "center", columnGap: 25 }}>
-                          <Pressable onPress={() => { setModifyType(ModifyType.EDIT); setEditCommandName(command.name); }} hitSlop={10}>
-                            {
-                              ({ pressed }) =>
-                                <IonIcons name="create-outline" size={20} color={pressed ? colorTheme.buttonColor : colorTheme.headerTextColor} />
-                            }
-                          </Pressable>
-                          <Pressable onPress={() => handleDeleteCommand(command.name)} hitSlop={10}>
-                            {
-                              ({ pressed }) =>
-                                <IonIcons name="close" size={20} color={pressed ? colorTheme.buttonColor : colorTheme.headerTextColor} />
-                            }
-                          </Pressable>
-                        </View>
-                      )}
+                      trailing={androidIcons.length > 0 &&
+                        // compose icon buttons, a hosted rn row here lost its size when the list remounted
+                        <ComposeRow>
+                          <IconButton onClick={() => { setModifyType(ModifyType.EDIT); setEditCommandName(command.name); }}>
+                            <Icon source={androidIcons[0]} tint={colorTheme.headerTextColor} size={20} />
+                          </IconButton>
+                          <IconButton onClick={() => handleDeleteCommand(command.name)}>
+                            <Icon source={androidIcons[1]} tint={colorTheme.headerTextColor} size={20} />
+                          </IconButton>
+                        </ComposeRow>
+                      }
                       modifiers={rowBackground}
                       colors={rowColors}
                       key={command.name}

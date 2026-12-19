@@ -4,6 +4,8 @@ import { TextInput } from "react-native-gesture-handler";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import Octicons from "@react-native-vector-icons/octicons";
 import { BottomSheet, Checkbox, Column, FieldGroup, Host, ListItem, Switch, Text } from "@expo/ui";
+import { Button as SwiftButton, HStack, Spacer, Text as SwiftText } from "@expo/ui/swift-ui";
+import { buttonBorderShape, buttonStyle, font, foregroundStyle, listRowBackground, padding, scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
 
 import { useColorTheme } from "../hooks/useColorTheme";
 
@@ -133,6 +135,7 @@ export function SearchBarFilter<
 
 
   const rowColors = { containerColor: colorTheme.backgroundSecondaryColor };
+  const rowBackground = Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor)] : undefined;
 
   return (
     <>
@@ -181,24 +184,39 @@ export function SearchBarFilter<
               containerColor={Platform.OS === "android" ? colorTheme.backgroundPrimaryColor : undefined}
               contentPadding={0}
             >
-              <Column spacing={8}>
-                <Text
-                  style={{ paddingHorizontal: 16, paddingTop: Platform.OS === "ios" ? 20 : 0 }}
-                  textStyle={{ fontSize: 22, fontWeight: "700", color: colorTheme.headerTextColor }}
-                >
-                  {filterTitleText}
-                </Text>
+              <Column spacing={Platform.OS === "ios" ? 20 : 16} style={{ paddingTop: Platform.OS === "ios" ? 20 : 0 }}>
+                {
+                  Platform.OS === "android" ?
+                    <Text
+                      style={{ paddingHorizontal: 24 }}
+                      textStyle={{ fontSize: 22, fontWeight: "400", color: colorTheme.headerTextColor }}
+                    >
+                      {filterTitleText}
+                    </Text>
+                    : <HStack modifiers={[padding({ horizontal: 20 })]}>
+                      <SwiftText modifiers={[font({ textStyle: "title2", weight: "bold" }), foregroundStyle(colorTheme.headerTextColor)]}>
+                        {filterTitleText}
+                      </SwiftText>
+                      <Spacer />
+                      <SwiftButton role="close" onPress={() => setFiltersOpen(false)} modifiers={[buttonStyle("glass"), buttonBorderShape("circle")]} />
+                    </HStack>
+                }
 
-                <FieldGroup style={{ backgroundColor: Platform.OS === "android" ? colorTheme.backgroundPrimaryColor : undefined }}>
+                <FieldGroup
+                  style={{ backgroundColor: Platform.OS === "android" ? colorTheme.backgroundPrimaryColor : undefined }}
+                  modifiers={Platform.OS === "ios" ? [scrollContentBackground("hidden")] : undefined}
+                >
                   <FieldGroup.Section>
                     <ListItem
                       trailing={<Switch value={filterType === "narrow"} onValueChange={(isOn) => setFilterType(isOn ? "narrow" : "inclusive")} />}
+                      modifiers={rowBackground}
                       colors={rowColors}
                     >
                       Filters Narrow
                     </ListItem>
                     <ListItem
                       onPress={() => __setFilters([] as T[number][])}
+                      modifiers={rowBackground}
                       colors={rowColors}
                     >
                       Clear Filters
@@ -212,6 +230,7 @@ export function SearchBarFilter<
                           key={filter}
                           onPress={() => __onFiltersChange(filter)}
                           trailing={<Checkbox value={__filters.includes(filter)} onValueChange={() => __onFiltersChange(filter)} />}
+                          modifiers={rowBackground}
                           colors={rowColors}
                         >
                           {filter}

@@ -1,6 +1,6 @@
 import { Platform, View } from "react-native";
 import { Button, Column, Host, Row, ScrollView, Text } from "@expo/ui";
-import { buttonStyle, controlSize, frame } from "@expo/ui/swift-ui/modifiers";
+import { buttonStyle, controlSize, font, foregroundStyle, frame, lineLimit, minimumScaleFactor, padding, textCase } from "@expo/ui/swift-ui/modifiers";
 import { fillMaxWidth, weight } from "@expo/ui/jetpack-compose/modifiers";
 import { FilledTonalButton } from "@expo/ui/jetpack-compose";
 
@@ -45,8 +45,11 @@ export function StandardCommands() {
 
   // ios stretches with a flexible frame, compose with weight
   const fill = Platform.OS === "ios" ? [frame({ maxWidth: Infinity })] : [weight(1)];
-  const sectionTitle = { fontSize: 15, fontWeight: "600" as const, color: colorTheme.headerTextColor };
-  // compose takes the button colours from the theme, ios keeps glass
+  const gap = Platform.OS === "ios" ? 8 : 10;
+  const sectionTitle = (title: string, top = 0) => Platform.OS === "ios" ?
+    <Text modifiers={[font({ textStyle: "footnote", weight: "semibold" }), textCase("uppercase"), foregroundStyle({ type: "hierarchical", style: "secondary" }), padding({ top, leading: 4 })]}>{title}</Text>
+    : <Text textStyle={{ fontSize: 15, fontWeight: "600", color: colorTheme.headerTextColor }}>{title}</Text>;
+  // compose takes the button colours from the theme, ios keeps glass with a label colour that reads on it
   const commandButton = (name: string, onPress: () => void, disabled: boolean) => Platform.OS === "android" ?
     <FilledTonalButton
       key={name}
@@ -69,7 +72,16 @@ export function StandardCommands() {
       onPress={onPress}
       disabled={disabled}
     >
-      <Text modifiers={[frame({ maxWidth: Infinity })]}>{name}</Text>
+      <Text
+        modifiers={[
+          frame({ maxWidth: Infinity }),
+          lineLimit(1),
+          minimumScaleFactor(0.8),
+          foregroundStyle(disabled ? { type: "hierarchical", style: "tertiary" } : colorTheme.headerTextColor),
+        ]}
+      >
+        {name}
+      </Text>
     </Button>;
 
   return (
@@ -87,22 +99,22 @@ export function StandardCommands() {
         <ScrollView showsIndicators={false}>
           <Column spacing={24} style={{ width: "100%", paddingVertical: 12 }}>
 
-            <Column spacing={10}>
-              <Text textStyle={sectionTitle}>Manual</Text>
+            <Column spacing={gap}>
+              {sectionTitle("Manual")}
 
-              <Row spacing={10}>
+              <Row spacing={gap}>
                 {DEFAULT_COMMAND_DATA.map((row, i) => (
-                  <Column spacing={10} modifiers={fill} key={i}>
+                  <Column spacing={gap} modifiers={fill} key={i}>
                     {row.map((val) => commandButton(val.name, () => sendDefaultCommand(val.value), !canSendMainCommands))}
                   </Column>
                 ))}
               </Row>
             </Column>
 
-            <Column spacing={10}>
-              <Text textStyle={sectionTitle}>Winks</Text>
+            <Column spacing={gap}>
+              {sectionTitle("Winks")}
 
-              <Row spacing={10}>
+              <Row spacing={gap}>
                 {DEFAULT_WINK_DATA.map((row) => (
                   <Column modifiers={fill} key={row.value}>
                     {commandButton(row.name, () => sendDefaultCommand(row.value), (!deviceConnected || headlightsBusy))}
@@ -113,13 +125,13 @@ export function StandardCommands() {
 
             {/* SECTION: MACROS */}
 
-            <Column spacing={10} style={{ width: "100%" }}>
-              <Text textStyle={sectionTitle}>Macros</Text>
+            <Column spacing={gap} style={{ width: "100%" }}>
+              {sectionTitle("Macros")}
 
-              <Row spacing={10}>
+              <Row spacing={gap}>
                 {
                   MACRO_DATA.map((side_data, i) => (
-                    <Column spacing={10} modifiers={fill} key={i === 0 ? "Left" : "Right"}>
+                    <Column spacing={gap} modifiers={fill} key={i === 0 ? "Left" : "Right"}>
                       {
                         side_data.map((cmd) => commandButton(cmd.name, () => sendDefaultCommand(cmd.command), !canSendMainCommands))
                       }
@@ -128,9 +140,14 @@ export function StandardCommands() {
                 }
               </Row>
 
-              <Row style={{ width: "100%", height: 1, backgroundColor: colorTheme.disabledButtonColor, opacity: 0.5 }} />
+              {
+                // ios splits the sleepy pair into its own group instead of a line
+                Platform.OS === "ios" ?
+                  sectionTitle("Sleepy Eye", 16)
+                  : <Row style={{ width: "100%", height: 1, backgroundColor: colorTheme.disabledButtonColor, opacity: 0.5 }} />
+              }
 
-              <Row spacing={10}>
+              <Row spacing={gap}>
                 <Column modifiers={fill}>
                   {commandButton("Sleepy Eye", sendSleepyEye, !canSendMainCommands)}
                 </Column>

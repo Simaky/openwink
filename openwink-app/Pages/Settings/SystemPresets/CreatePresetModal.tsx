@@ -6,7 +6,8 @@ import Toast from "react-native-toast-message";
 import { BottomSheet, Button, Column, Host, Text, TextInput } from "@expo/ui";
 import { Button as ComposeButton, FilledTonalButton } from "@expo/ui/jetpack-compose";
 import { fillMaxWidth } from "@expo/ui/jetpack-compose/modifiers";
-import { buttonStyle, controlSize, frame } from "@expo/ui/swift-ui/modifiers";
+import { buttonBorderShape, buttonStyle, contentShape, controlSize, font, foregroundStyle, frame, padding, shapes } from "@expo/ui/swift-ui/modifiers";
+import { Button as SwiftButton, HStack, Spacer, Text as SwiftText, VStack } from "@expo/ui/swift-ui";
 
 interface ICreatePresetModalInterface {
   close: () => void;
@@ -62,15 +63,36 @@ export const CreatePresetModal = (props: ICreatePresetModalInterface) => {
         isPresented={props.visible}
         onDismiss={props.close}
         containerColor={Platform.OS === "android" ? colorTheme.backgroundPrimaryColor : undefined}
+        contentPadding={0}
       >
-        <Column spacing={16} style={{ paddingTop: Platform.OS === "ios" ? 8 : 0, paddingBottom: 24 }}>
-          <Text textStyle={{ fontSize: 22, fontWeight: "700", color: colorTheme.headerTextColor }}>
-            {presetExists ? "Update Profile" : "Create Profile"}
-          </Text>
+        <Column
+          spacing={Platform.OS === "ios" ? 20 : 16}
+          style={{ paddingTop: Platform.OS === "ios" ? 20 : 0, paddingBottom: Platform.OS === "ios" ? 20 : 24, paddingHorizontal: Platform.OS === "ios" ? 20 : 24 }}
+        >
+          {
+            Platform.OS === "android" ?
+              <Column spacing={8}>
+                <Text textStyle={{ fontSize: 22, fontWeight: "400", color: colorTheme.headerTextColor }}>
+                  {presetExists ? "Update Profile" : "Create Profile"}
+                </Text>
 
-          <Text textStyle={{ color: colorTheme.textColor }}>
-            Profiles are based on your current settings. View them in Settings → Information.
-          </Text>
+                <Text textStyle={{ fontSize: 14, color: `${colorTheme.textColor}B3` }}>
+                  Profiles are based on your current settings. View them in Settings → Information.
+                </Text>
+              </Column>
+              : <HStack alignment="top">
+                <VStack alignment="leading" spacing={4}>
+                  <SwiftText modifiers={[font({ textStyle: "title2", weight: "bold" }), foregroundStyle(colorTheme.headerTextColor)]}>
+                    {presetExists ? "Update Profile" : "Create Profile"}
+                  </SwiftText>
+                  <SwiftText modifiers={[font({ textStyle: "subheadline" }), foregroundStyle({ type: "hierarchical", style: "secondary" })]}>
+                    Profiles are based on your current settings. View them in Settings → Information.
+                  </SwiftText>
+                </VStack>
+                <Spacer />
+                <SwiftButton role="close" onPress={cancel} modifiers={[buttonStyle("glass"), buttonBorderShape("circle")]} />
+              </HStack>
+          }
 
           <TextInput
             defaultValue={props.startPresetName || ""}
@@ -113,10 +135,10 @@ export const CreatePresetModal = (props: ICreatePresetModalInterface) => {
                   disabled={presetName.length < 3}
                   onPress={() => saveProfile(presetName)}
                 >
-                  <Text modifiers={[frame({ maxWidth: Infinity })]}>{`${presetExists ? "Update" : "Create"} Profile`}</Text>
+                  <Text modifiers={[font({ textStyle: "headline" }), foregroundStyle(colorTheme.buttonTextColor), frame({ maxWidth: Infinity })]}>{`${presetExists ? "Update" : "Create"} Profile`}</Text>
                 </Button>
-                <Button modifiers={[buttonStyle("glass"), controlSize("large")]} onPress={cancel}>
-                  <Text modifiers={[frame({ maxWidth: Infinity })]}>Cancel</Text>
+                <Button modifiers={[buttonStyle("plain")]} onPress={cancel}>
+                  <Text modifiers={[foregroundStyle(colorTheme.headerTextColor), frame({ maxWidth: Infinity }), padding({ vertical: 12 }), contentShape(shapes.rectangle())]}>Cancel</Text>
                 </Button>
               </Column>
           }

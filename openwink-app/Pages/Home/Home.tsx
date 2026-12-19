@@ -5,7 +5,8 @@ import Toast from "react-native-toast-message";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import Octicons from "@react-native-vector-icons/octicons";
 import { FieldGroup, Host, ListItem, RNHostView } from "@expo/ui";
-import { listRowBackground, scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
+import { font, foregroundStyle, listRowBackground, scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
+import { Image } from "@expo/ui/swift-ui";
 
 import { AutoConnectStore, CustomOEMButtonStore, CustomWaveStore, OnboardingStore, QuickLinksStore, SleepyEyeStore } from "../../Storage";
 
@@ -193,6 +194,10 @@ export function Home() {
   const rowColors = { containerColor: colorTheme.backgroundSecondaryColor };
   // ios wraps row icons itself, compose stretches them unless hosted
   const hostIcon = (icon: React.ReactElement) => Platform.OS === "android" ? <RNHostView matchContents>{icon}</RNHostView> : icon;
+  // ios gets the system disclosure chevron
+  const chevron = Platform.OS === "ios" ?
+    <Image systemName="chevron.right" modifiers={[font({ textStyle: "footnote", weight: "semibold" }), foregroundStyle({ type: "hierarchical", style: "tertiary" })]} />
+    : hostIcon(<IonIcons name="chevron-forward-outline" size={20} color={colorTheme.headerTextColor} />);
 
   return (
     <>
@@ -252,7 +257,7 @@ export function Home() {
               onPress={() => navigate.navigate("StandardCommands", { back: route.name })}
               key={"StandardCommands"}
               leading={hostIcon(<IonIcons name="color-wand-outline" size={24} color={colorTheme.headerTextColor} />)}
-              trailing={hostIcon(<IonIcons name="chevron-forward-outline" size={20} color={colorTheme.headerTextColor} />)}
+              trailing={chevron}
               modifiers={rowBackground}
               colors={rowColors}
             >
@@ -265,7 +270,7 @@ export function Home() {
               onPress={() => navigate.navigate("CustomCommands", { back: route.name })}
               key={"CustomCommands"}
               leading={hostIcon(<IonIcons name="sparkles-outline" size={24} color={colorTheme.headerTextColor} />)}
-              trailing={hostIcon(<IonIcons name="chevron-forward-outline" size={20} color={colorTheme.headerTextColor} />)}
+              trailing={chevron}
               modifiers={rowBackground}
               colors={rowColors}
             >
@@ -278,7 +283,7 @@ export function Home() {
               onPress={() => navigate.navigate("CreateCustomCommands", { back: route.name })}
               key={"CreateCustomCommands"}
               leading={hostIcon(<IonIcons name="construct-outline" size={24} color={colorTheme.headerTextColor} />)}
-              trailing={hostIcon(<IonIcons name="chevron-forward-outline" size={20} color={colorTheme.headerTextColor} />)}
+              trailing={chevron}
               modifiers={rowBackground}
               colors={rowColors}
             >
@@ -296,7 +301,7 @@ export function Home() {
                     //@ts-ignore
                     onPress={() => navigate.navigate(link.navigation.page, { back: link.navigation.back, backHumanReadable: link.navigation.backHumanReadable })}
                     leading={hostIcon(<IonIcons name={link.icon as any} size={24} color={colorTheme.headerTextColor} />)}
-                    trailing={hostIcon(<IonIcons name="chevron-forward-outline" size={20} color={colorTheme.headerTextColor} />)}
+                    trailing={chevron}
                     modifiers={rowBackground}
                     colors={rowColors}
                   >

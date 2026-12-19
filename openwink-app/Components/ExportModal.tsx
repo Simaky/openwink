@@ -6,7 +6,8 @@ import { useFocusEffect } from "@react-navigation/native";
 import { BottomSheet, Button, Column, FieldGroup, Host, ListItem, Switch, Text } from "@expo/ui";
 import { Button as ComposeButton, FilledTonalButton } from "@expo/ui/jetpack-compose";
 import { fillMaxWidth, weight } from "@expo/ui/jetpack-compose/modifiers";
-import { buttonStyle, controlSize, frame, scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
+import { buttonBorderShape, buttonStyle, contentShape, controlSize, font, foregroundStyle, frame, listRowBackground, padding, scrollContentBackground, shapes } from "@expo/ui/swift-ui/modifiers";
+import { Button as SwiftButton, HStack, Spacer, Text as SwiftText, VStack } from "@expo/ui/swift-ui";
 import { AutoConnectStore, AUX_ID, AuxButtonStore, CustomCommandStore, CustomOEMButtonStore, CustomWaveStore, DeviceMACStore, HeadlightOrientationStore, QuickLinksStore, SleepyEyeStore, ThemeStore } from "../Storage";
 import { getDevicePasskey } from "../helper/Functions";
 import { File, Paths } from "expo-file-system";
@@ -275,16 +276,30 @@ export function ExportModal({
         containerColor={Platform.OS === "android" ? colorTheme.backgroundPrimaryColor : undefined}
         contentPadding={0}
       >
-        <Column spacing={8} style={{ paddingTop: Platform.OS === "ios" ? 24 : 0, paddingBottom: 24 }}>
-          <Text
-            style={{ paddingHorizontal: 16 }}
-            textStyle={{ fontSize: 22, fontWeight: "700", color: colorTheme.headerTextColor }}
-          >
-            Export Configuration
-          </Text>
-          <Text style={{ paddingHorizontal: 16 }} textStyle={{ color: colorTheme.textColor }}>
-            {`Exporting profile information for\n'${profile}'`}
-          </Text>
+        <Column spacing={Platform.OS === "ios" ? 20 : 16} style={{ paddingTop: Platform.OS === "ios" ? 20 : 0, paddingBottom: Platform.OS === "ios" ? 20 : 24 }}>
+          {
+            Platform.OS === "android" ?
+              <Column spacing={8} style={{ paddingHorizontal: 24 }}>
+                <Text textStyle={{ fontSize: 22, fontWeight: "400", color: colorTheme.headerTextColor }}>
+                  Export Configuration
+                </Text>
+                <Text textStyle={{ fontSize: 14, color: `${colorTheme.textColor}B3` }}>
+                  {`Exporting profile information for\n'${profile}'`}
+                </Text>
+              </Column>
+              : <HStack alignment="top" modifiers={[padding({ horizontal: 20 })]}>
+                <VStack alignment="leading" spacing={4}>
+                  <SwiftText modifiers={[font({ textStyle: "title2", weight: "bold" }), foregroundStyle(colorTheme.headerTextColor)]}>
+                    Export Configuration
+                  </SwiftText>
+                  <SwiftText modifiers={[font({ textStyle: "subheadline" }), foregroundStyle({ type: "hierarchical", style: "secondary" })]}>
+                    {`Exporting profile information for\n'${profile}'`}
+                  </SwiftText>
+                </VStack>
+                <Spacer />
+                <SwiftButton role="close" onPress={close} modifiers={[buttonStyle("glass"), buttonBorderShape("circle")]} />
+              </HStack>
+          }
 
           <FieldGroup
             style={{ backgroundColor: Platform.OS === "android" ? colorTheme.backgroundPrimaryColor : undefined }}
@@ -297,6 +312,7 @@ export function ExportModal({
                     key={option.type}
                     trailing={<Switch value={selectedSettings[option.type] ? true : false} onValueChange={(isOn) => toggleSwitch(option.type, isOn)} />}
                     supportingText={option.tooltipText}
+                    modifiers={Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor)] : undefined}
                     colors={{ containerColor: colorTheme.backgroundSecondaryColor }}
                   >
                     {option.name}
@@ -308,7 +324,7 @@ export function ExportModal({
 
           {
             Platform.OS === "android" ?
-              <Column spacing={8} style={{ paddingHorizontal: 16 }}>
+              <Column spacing={8} style={{ paddingHorizontal: 24 }}>
                 <ComposeButton
                   modifiers={[fillMaxWidth()]}
                   enabled={canExport}
@@ -330,12 +346,12 @@ export function ExportModal({
                   <Text>Cancel</Text>
                 </FilledTonalButton>
               </Column>
-              : <Column spacing={8} style={{ paddingHorizontal: 16 }}>
+              : <Column spacing={8} style={{ paddingHorizontal: 20 }}>
                 <Button modifiers={[buttonStyle("glassProminent"), controlSize("large")]} disabled={!canExport} onPress={() => exportSettings()}>
-                  <Text modifiers={[frame({ maxWidth: Infinity })]}>Export</Text>
+                  <Text modifiers={[font({ textStyle: "headline" }), foregroundStyle(colorTheme.buttonTextColor), frame({ maxWidth: Infinity })]}>Export</Text>
                 </Button>
-                <Button modifiers={[buttonStyle("glass"), controlSize("large")]} onPress={close}>
-                  <Text modifiers={[frame({ maxWidth: Infinity })]}>Cancel</Text>
+                <Button modifiers={[buttonStyle("plain")]} onPress={close}>
+                  <Text modifiers={[foregroundStyle(colorTheme.headerTextColor), frame({ maxWidth: Infinity }), padding({ vertical: 12 }), contentShape(shapes.rectangle())]}>Cancel</Text>
                 </Button>
               </Column>
           }

@@ -3,6 +3,8 @@ import { ActivityIndicator, ImageSourcePropType, Platform, Pressable, StatusBar,
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createNativeBottomTabNavigator } from '@react-navigation/bottom-tabs/unstable';
 import { SafeAreaView } from 'react-native-screens/experimental';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { getFocusedRouteNameFromRoute } from '@react-navigation/native';
 import { Text } from "@react-navigation/elements";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useColorTheme } from "./hooks/useColorTheme";
@@ -31,11 +33,11 @@ import { FlyinMiataLogoLongSVG } from "./Components/SVG";
 
 const Tab = createNativeBottomTabNavigator();
 
-const withStatusBar = (Component: React.FC, backgroundColor: string) => {
+const withStatusBar = (Component: React.FC) => {
   return (props: any) => {
-    const { themeName } = useColorTheme();
+    const { themeName, colorTheme } = useColorTheme();
     return (
-      <SafeAreaView edges={{ bottom: Platform.OS === "android" }} style={{ flex: 1, backgroundColor }}>
+      <SafeAreaView edges={{ bottom: Platform.OS === "android" }} style={{ flex: 1, backgroundColor: colorTheme.backgroundPrimaryColor }}>
         <StatusBar barStyle={themeName === "crystalWhite" ? 'dark-content' : 'light-content'} />
         <Component {...props} />
       </SafeAreaView>
@@ -43,16 +45,27 @@ const withStatusBar = (Component: React.FC, backgroundColor: string) => {
   };
 };
 
+// made once so the tabs dont remount when the theme changes
+const HomeTab = withStatusBar(Home);
+const HelpTab = withStatusBar(HowToUse);
+const SettingsTab = withStatusBar(Settings);
+
 function DeviceStatus() {
   const { colorTheme } = useColorTheme();
   const { isConnecting, isScanning, isConnected } = useBleConnection();
 
-  return isConnected ? (
-    <Ionicons name="wifi-outline" color="#367024" size={20} />
-  ) : (isConnecting || isScanning) ? (
-    <ActivityIndicator color={colorTheme.buttonColor} />
-  ) : (
-    <Ionicons name="cloud-offline-outline" color="#b3b3b3" size={21} />
+  return (
+    <View style={{ width: 24, height: 24, alignItems: "center", justifyContent: "center" }}>
+      {
+        isConnected ? (
+          <Ionicons name="wifi-outline" color="#367024" size={20} />
+        ) : (isConnecting || isScanning) ? (
+          <ActivityIndicator color={colorTheme.headerTextColor} />
+        ) : (
+          <Ionicons name="cloud-offline-outline" color="#b3b3b3" size={21} />
+        )
+      }
+    </View>
   );
 }
 
@@ -78,14 +91,8 @@ function BottomTabs() {
     <Tab.Navigator
       initialRouteName="Home"
       screenOptions={{
-        headerShown: true,
-        headerLargeTitleEnabled: true,
-        headerStyle: { backgroundColor: colorTheme.backgroundPrimaryColor },
-        headerLargeStyle: { backgroundColor: colorTheme.backgroundPrimaryColor },
-        headerTitleStyle: { color: colorTheme.headerTextColor },
-        headerLargeTitleStyle: { color: colorTheme.headerTextColor },
-        headerShadowVisible: false,
-        headerLargeTitleShadowVisible: false,
+        // the stack draws the header so push and pop stay in one navigation bar
+        headerShown: false,
         tabBarActiveTintColor: Platform.OS === "ios" ? colorTheme.buttonColor : colorTheme.headerTextColor,
         tabBarInactiveTintColor: colorTheme.bottomTabsTextColor,
         tabBarActiveIndicatorColor: `${colorTheme.buttonColor}80`,
@@ -95,36 +102,29 @@ function BottomTabs() {
     >
       <Tab.Screen
         name='Home'
-        component={withStatusBar(Home, colorTheme.backgroundPrimaryColor)}
+        component={HomeTab}
         options={{
           tabBarIcon: Platform.OS === "ios"
             ? ({ focused }) => ({ type: "sfSymbol", name: focused ? "house.fill" : "house" })
             : { type: "image", source: androidIcons[0] },
-          headerRight: () => <FlyinMiataLogoLongSVG />,
-          unstable_headerRightItems: () => [{ type: "custom", element: <FlyinMiataLogoLongSVG />, hidesSharedBackground: true }],
         }}
       />
       <Tab.Screen
         name='Help'
-        component={withStatusBar(HowToUse, colorTheme.backgroundPrimaryColor)}
+        component={HelpTab}
         options={{
           tabBarIcon: Platform.OS === "ios"
             ? ({ focused }) => ({ type: "sfSymbol", name: focused ? "questionmark.circle.fill" : "questionmark.circle" })
             : { type: "image", source: androidIcons[1] },
-          headerTransparent: false,
-          headerRight: () => <FlyinMiataLogoLongSVG />,
-          unstable_headerRightItems: () => [{ type: "custom", element: <FlyinMiataLogoLongSVG />, hidesSharedBackground: true }],
         }}
       />
       <Tab.Screen
         name='Settings'
-        component={withStatusBar(Settings, colorTheme.backgroundPrimaryColor)}
+        component={SettingsTab}
         options={{
           tabBarIcon: Platform.OS === "ios"
             ? ({ focused }) => ({ type: "sfSymbol", name: focused ? "gearshape.fill" : "gearshape" })
             : { type: "image", source: androidIcons[2] },
-          headerRight: () => <FlyinMiataLogoLongSVG />,
-          unstable_headerRightItems: () => [{ type: "custom", element: <FlyinMiataLogoLongSVG />, hidesSharedBackground: true }],
         }}
       />
     </Tab.Navigator>
@@ -136,6 +136,7 @@ const Stack = createNativeStackNavigator();
 export function AppNavigator() {
 
   const { theme, colorTheme } = useColorTheme();
+  const insets = useSafeAreaInsets();
 
   const toastConfig: ToastConfig = {
     error: (props) => (
@@ -286,7 +287,15 @@ export function AppNavigator() {
         headerBackTitle: route.params?.backHumanReadable || route.params?.back,
       })}>
 
-        <Stack.Screen name="MainTabs" component={BottomTabs} options={{ headerShown: false }} />
+        <Stack.Screen
+          name="MainTabs"
+          component={BottomTabs}
+          options={({ route }) => ({
+            title: getFocusedRouteNameFromRoute(route) ?? "Home",
+            headerRight: () => <FlyinMiataLogoLongSVG />,
+            unstable_headerRightItems: () => [{ type: "custom", element: <FlyinMiataLogoLongSVG />, hidesSharedBackground: true }],
+          })}
+        />
         <Stack.Screen name="Theme" component={AppTheme} options={{ title: "App Theme" }} />
         <Stack.Screen name="Info" component={Information} options={{ title: "System Info" }} />
         <Stack.Screen name="TermsOfUse" component={TermsOfUse} options={{ title: "Terms of Use" }} />
@@ -305,7 +314,7 @@ export function AppNavigator() {
 
       </Stack.Navigator>
 
-      <Toast config={toastConfig} />
+      <Toast config={toastConfig} topOffset={insets.top + 8} />
     </>
   )
 }

@@ -2,7 +2,8 @@ import { Platform } from "react-native"
 import { useNavigation, useRoute } from "@react-navigation/native";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import { FieldGroup, Host, ListItem, RNHostView } from "@expo/ui";
-import { listRowBackground, scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
+import { font, foregroundStyle, listRowBackground, scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
+import { Image } from "@expo/ui/swift-ui";
 
 import { useColorTheme } from "../../hooks/useColorTheme";
 import { AboutFooter } from "../../Components";
@@ -19,6 +20,10 @@ export function Settings() {
   const rowColors = { containerColor: colorTheme.backgroundSecondaryColor };
   // ios wraps row icons itself, compose stretches them unless hosted
   const hostIcon = (icon: React.ReactElement) => Platform.OS === "android" ? <RNHostView matchContents>{icon}</RNHostView> : icon;
+  // ios gets the system disclosure chevron
+  const chevron = Platform.OS === "ios" ?
+    <Image systemName="chevron.right" modifiers={[font({ textStyle: "footnote", weight: "semibold" }), foregroundStyle({ type: "hierarchical", style: "tertiary" })]} />
+    : hostIcon(<IonIcons name="chevron-forward-outline" size={20} color={colorTheme.headerTextColor} />);
 
   return (
     <Host
@@ -38,7 +43,7 @@ export function Settings() {
                 //@ts-ignore
                 onPress={() => navigate.navigate(c.navigationName, { back: route.name })}
                 leading={hostIcon(<IonIcons name={c.pageSymbol as any} size={24} color={colorTheme.headerTextColor} />)}
-                trailing={hostIcon(<IonIcons name="chevron-forward-outline" size={20} color={colorTheme.headerTextColor} />)}
+                trailing={chevron}
                 modifiers={rowBackground}
                 colors={rowColors}
                 key={c.pageName}

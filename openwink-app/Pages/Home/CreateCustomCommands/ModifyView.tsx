@@ -8,7 +8,7 @@ import { useFocusEffect, usePreventRemove } from "@react-navigation/native";
 import DragList, { DragListRenderItemInfo } from 'react-native-draglist';
 import Toast from "react-native-toast-message";
 import { Button, Column, Host, Row, Text as NativeText } from "@expo/ui";
-import { controlSize, frame } from "@expo/ui/swift-ui/modifiers";
+import { buttonStyle, controlSize, foregroundStyle, frame } from "@expo/ui/swift-ui/modifiers";
 import { weight } from "@expo/ui/jetpack-compose/modifiers";
 import { Button as ComposeButton, FilledTonalButton } from "@expo/ui/jetpack-compose";
 
@@ -307,8 +307,9 @@ export function ModifyView({ type, commandName, onDiscard, onSave }: IModifyView
 
   // ios stretches with a flexible frame, compose with weight
   const fill = Platform.OS === "ios" ? [frame({ maxWidth: Infinity })] : [weight(1)];
-  const toolbarButton = Platform.OS === "ios" ? [controlSize("large")] : undefined;
-  const toolbarLabel = Platform.OS === "ios" ? [frame({ maxWidth: Infinity })] : undefined;
+  // ios uses prominent glass for the main action and regular glass with a readable label for the rest
+  const toolbarButton = (primary: boolean) => Platform.OS === "ios" ? [buttonStyle(primary ? "glassProminent" : "glass"), controlSize("large")] : undefined;
+  const toolbarLabel = (primary: boolean, off?: boolean) => Platform.OS === "ios" ? [frame({ maxWidth: Infinity }), foregroundStyle(off ? { type: "hierarchical", style: "tertiary" } : primary ? colorTheme.buttonTextColor : colorTheme.headerTextColor)] : undefined;
   // compose takes the button colours from the theme
   const toolbarColors = (primary: boolean) => ({
     containerColor: primary ? colorTheme.buttonColor : colorTheme.backgroundSecondaryColor,
@@ -474,11 +475,11 @@ export function ModifyView({ type, commandName, onDiscard, onSave }: IModifyView
                   <Column modifiers={fill}>
                     <Button
                       style={{ width: "100%" }}
-                      modifiers={toolbarButton}
+                      modifiers={toolbarButton(true)}
                       disabled={!canSave}
                       onPress={saveCommand}
                     >
-                      <NativeText modifiers={toolbarLabel}>Save</NativeText>
+                      <NativeText modifiers={toolbarLabel(true, !canSave)}>Save</NativeText>
                     </Button>
                   </Column>
 
@@ -486,11 +487,11 @@ export function ModifyView({ type, commandName, onDiscard, onSave }: IModifyView
                     <Button
                       variant="outlined"
                       style={{ width: "100%" }}
-                      modifiers={toolbarButton}
+                      modifiers={toolbarButton(false)}
                       disabled={!canUndo}
                       onPress={undo}
                     >
-                      <NativeText modifiers={toolbarLabel}>Undo</NativeText>
+                      <NativeText modifiers={toolbarLabel(false, !canUndo)}>Undo</NativeText>
                     </Button>
                   </Column>
 
@@ -498,10 +499,10 @@ export function ModifyView({ type, commandName, onDiscard, onSave }: IModifyView
                     <Button
                       variant="outlined"
                       style={{ width: "100%" }}
-                      modifiers={toolbarButton}
+                      modifiers={toolbarButton(false)}
                       onPress={() => setConfirmationVisible(true)}
                     >
-                      <NativeText modifiers={toolbarLabel}>Discard</NativeText>
+                      <NativeText modifiers={toolbarLabel(false)}>Discard</NativeText>
                     </Button>
                   </Column>
                 </>

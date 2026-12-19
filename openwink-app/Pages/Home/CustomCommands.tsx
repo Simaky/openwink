@@ -3,7 +3,8 @@ import { Platform, Pressable, View } from "react-native";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect } from "@react-navigation/native";
 import { FieldGroup, Host, ListItem, RNHostView, Switch, Text } from "@expo/ui";
-import { listRowBackground, scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
+import { buttonStyle, contentShape, foregroundStyle, imageScale, labelStyle, listRowBackground, scrollContentBackground, shapes, tint } from "@expo/ui/swift-ui/modifiers";
+import { Button as SwiftButton, HStack, Image, Spacer, Text as SwiftText } from "@expo/ui/swift-ui";
 
 import {
   CommandSequenceBottomSheet,
@@ -190,7 +191,33 @@ export function CustomCommands() {
 
             <FieldGroup.Section>
               {filteredCommands.length > 0 ?
-                filteredCommands.map((command) => (
+                filteredCommands.map((command) => Platform.OS === "ios" ? (
+                  // the row runs the command, the eye is its own native button so it fires alone
+                  <HStack spacing={20} modifiers={rowBackground} key={command.name}>
+                    <SwiftButton
+                      onPress={() => { if (!isPlayButtonDisabled(command)) handleCommandInteraction(command, getCommandAction(command)); }}
+                      modifiers={[buttonStyle("plain")]}
+                    >
+                      <HStack modifiers={[contentShape(shapes.rectangle())]}>
+                        <SwiftText modifiers={[foregroundStyle(getCommandTextColor(command))]}>{command.name}</SwiftText>
+                        <Spacer />
+                        <Image systemName={getPlayIconName(command) === "pause" ? "pause.fill" : "play.fill"} color={getCommandTextColor(command)} />
+                      </HStack>
+                    </SwiftButton>
+                    <SwiftButton
+                      label="Show Sequence"
+                      systemImage={command.name === displayedCommand?.name ? "eye.slash" : "eye"}
+                      onPress={() => {
+                        if (command.name === displayedCommand?.name) {
+                          setDisplayedCommand(null);
+                        } else {
+                          setDisplayedCommand(command);
+                        }
+                      }}
+                      modifiers={[labelStyle("iconOnly"), buttonStyle("borderless"), imageScale("large"), tint(colorTheme.headerTextColor)]}
+                    />
+                  </HStack>
+                ) : (
                   <ListItem
                     key={command.name}
                     onPress={() => { if (!isPlayButtonDisabled(command)) handleCommandInteraction(command, getCommandAction(command)); }}

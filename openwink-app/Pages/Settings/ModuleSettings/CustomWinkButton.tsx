@@ -3,7 +3,8 @@ import { Platform, Pressable, Text, View } from "react-native";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect, useNavigation, usePreventRemove } from "@react-navigation/native";
 import { FieldGroup, Host, ListItem, RNHostView, Row, Slider, Spacer, Switch, Text as NativeText } from "@expo/ui";
-import { listRowBackground, scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
+import { buttonStyle, contentShape, disabled, foregroundStyle, imageScale, labelStyle, listRowBackground, scrollContentBackground, shapes, tint } from "@expo/ui/swift-ui/modifiers";
+import { Button as SwiftButton, HStack, Spacer as SwiftSpacer, Text as SwiftText, VStack } from "@expo/ui/swift-ui";
 import { fillMaxWidth } from "@expo/ui/jetpack-compose/modifiers";
 
 import { CustomOEMButtonStore } from "../../../Storage";
@@ -249,7 +250,39 @@ export function CustomWinkButton() {
 
               {
                 actions.length > 0 ?
-                  actions.map((action) => (
+                  actions.map((action) => Platform.OS === "ios" ? (
+                    // the row edits, the x is its own native button so it fires alone
+                    <HStack
+                      spacing={20}
+                      modifiers={[listRowBackground(colorTheme.backgroundSecondaryColor), disabled(!isConnected || !oemCustomButtonEnabled)]}
+                      key={`${action.presses}-${action.customCommand ? action.customCommand.name : action.behaviorHumanReadable}`}
+                    >
+                      <SwiftButton
+                        onPress={() => {
+                          setModalType("edit");
+                          setAction(action);
+                          setModalVisible(true);
+                        }}
+                        modifiers={[buttonStyle("plain")]}
+                      >
+                        <HStack modifiers={[contentShape(shapes.rectangle())]}>
+                          <VStack alignment="leading" spacing={2}>
+                            <SwiftText>{countToEnglish[action.presses]}</SwiftText>
+                            <SwiftText modifiers={[foregroundStyle({ type: "hierarchical", style: "secondary" })]}>
+                              {action.customCommand ? (action.customCommand.name || "Deleted Command") : action.behaviorHumanReadable}
+                            </SwiftText>
+                          </VStack>
+                          <SwiftSpacer />
+                        </HStack>
+                      </SwiftButton>
+                      <SwiftButton
+                        label="Delete"
+                        systemImage="xmark"
+                        onPress={() => deleteButtonActionLocal(action)}
+                        modifiers={[labelStyle("iconOnly"), buttonStyle("borderless"), imageScale("large"), tint(colorTheme.headerTextColor)]}
+                      />
+                    </HStack>
+                  ) : (
                     <ListItem
                       key={`${action.presses}-${action.customCommand ? action.customCommand.name : action.behaviorHumanReadable}`}
                       onPress={(!isConnected || !oemCustomButtonEnabled) ? undefined : () => {

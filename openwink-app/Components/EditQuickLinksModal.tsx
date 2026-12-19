@@ -3,6 +3,8 @@ import DragList, { DragListRenderItemInfo } from "react-native-draglist";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { BottomSheet, Column, Host, RNHostView, Row, Spacer, Text as NativeText } from "@expo/ui";
+import { Button as SwiftButton, Text as SwiftText } from "@expo/ui/swift-ui";
+import { buttonBorderShape, buttonStyle, font, foregroundStyle } from "@expo/ui/swift-ui/modifiers";
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useColorTheme } from "../hooks/useColorTheme";
@@ -316,26 +318,40 @@ export function EditQuickLinksModal({
         isPresented={visible}
         onDismiss={() => visible && __saveLinksOnClose()}
         containerColor={Platform.OS === "android" ? colorTheme.backgroundSecondaryColor : undefined}
+        contentPadding={0}
       >
-        <Column spacing={15} style={{ paddingTop: Platform.OS === "ios" ? 8 : 0, paddingBottom: 24 }}>
-          <Row alignment="center">
-            <NativeText textStyle={{ fontSize: 22, fontWeight: "700", color: colorTheme.headerTextColor }}>
-              Edit Quick Links
-            </NativeText>
-            <Spacer flexible />
-            <RNHostView matchContents>
-              <Pressable
-                hitSlop={10}
-                onPress={__saveLinksOnClose}
-              >
-                {
-                  ({ pressed }) => (
-                    <IonIcons name="close-outline" size={25} color={pressed ? colorTheme.buttonColor : colorTheme.headerTextColor} />
-                  )
-                }
-              </Pressable>
-            </RNHostView>
-          </Row>
+        <Column
+          spacing={Platform.OS === "ios" ? 20 : 16}
+          style={{ paddingTop: Platform.OS === "ios" ? 20 : 0, paddingBottom: Platform.OS === "ios" ? 20 : 24, paddingHorizontal: Platform.OS === "ios" ? 20 : 24 }}
+        >
+          {
+            Platform.OS === "android" ?
+              <Row alignment="center">
+                <NativeText textStyle={{ fontSize: 22, fontWeight: "400", color: colorTheme.headerTextColor }}>
+                  Edit Quick Links
+                </NativeText>
+                <Spacer flexible />
+                <RNHostView matchContents>
+                  <Pressable
+                    hitSlop={10}
+                    onPress={__saveLinksOnClose}
+                  >
+                    {
+                      ({ pressed }) => (
+                        <IonIcons name="close-outline" size={25} color={pressed ? colorTheme.buttonColor : colorTheme.headerTextColor} />
+                      )
+                    }
+                  </Pressable>
+                </RNHostView>
+              </Row>
+              : <Row alignment="center">
+                <SwiftText modifiers={[font({ textStyle: "title2", weight: "bold" }), foregroundStyle(colorTheme.headerTextColor)]}>
+                  Edit Quick Links
+                </SwiftText>
+                <Spacer flexible />
+                <SwiftButton role="close" onPress={__saveLinksOnClose} modifiers={[buttonStyle("glass"), buttonBorderShape("circle")]} />
+              </Row>
+          }
 
           <RNHostView matchContents={{ vertical: true }}>
             <View style={{ width: "100%", rowGap: 15 }}>
@@ -402,11 +418,17 @@ export function EditQuickLinksModal({
           </RNHostView>
 
           <Row alignment="center">
-            <NativeText textStyle={{ fontSize: 12, color: colorTheme.textColor }}>
+            <NativeText
+              textStyle={Platform.OS === "android" ? { fontSize: 14, color: `${colorTheme.textColor}B3` } : undefined}
+              modifiers={Platform.OS === "ios" ? [font({ textStyle: "footnote" }), foregroundStyle({ type: "hierarchical", style: "secondary" })] : undefined}
+            >
               Changes are saved automatically
             </NativeText>
             <Spacer flexible />
-            <NativeText textStyle={{ fontSize: 12, color: colorTheme.disabledButtonColor }}>
+            <NativeText
+              textStyle={Platform.OS === "android" ? { fontSize: 14, color: `${colorTheme.textColor}B3` } : undefined}
+              modifiers={Platform.OS === "ios" ? [font({ textStyle: "footnote" }), foregroundStyle({ type: "hierarchical", style: "secondary" })] : undefined}
+            >
               {`${allLinks.filter(r => r.visible).length} of ${ROUTES.length} visible`}
             </NativeText>
           </Row>

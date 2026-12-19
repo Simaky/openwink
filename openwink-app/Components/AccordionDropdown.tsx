@@ -3,7 +3,7 @@ import { Platform, View } from "react-native";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import { Column, RNHostView, Row, Text } from "@expo/ui";
 import { DisclosureGroup } from "@expo/ui/swift-ui";
-import { listRowBackground } from "@expo/ui/swift-ui/modifiers";
+import { listRowBackground, tint } from "@expo/ui/swift-ui/modifiers";
 import { clickable, defaultMinSize, fillMaxWidth, weight } from "@expo/ui/jetpack-compose/modifiers";
 
 import { useColorTheme } from "../hooks/useColorTheme";
@@ -41,12 +41,14 @@ export function AccordionDropdown({
     <DisclosureGroup
       isExpanded={open}
       onIsExpandedChange={setOpen}
-      modifiers={[listRowBackground(colorTheme.backgroundSecondaryColor)]}
+      // the chevron takes the tint, which is too dark to read in most themes
+      modifiers={[listRowBackground(colorTheme.backgroundSecondaryColor), tint(colorTheme.headerTextColor)]}
     >
       <DisclosureGroup.Label>
         <Text>{headerText}</Text>
       </DisclosureGroup.Label>
-      {open ? content : <></>}
+      {/* always mounted so swiftui already knows the height when it animates open */}
+      {content}
     </DisclosureGroup>
   ) : (
     <Column>

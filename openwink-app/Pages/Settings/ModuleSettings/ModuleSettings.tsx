@@ -5,7 +5,8 @@ import IonIcons from "@expo/vector-icons/Ionicons";
 import Octicons from "@expo/vector-icons/Octicons";
 import Toast from "react-native-toast-message";
 import { FieldGroup, Host, ListItem, RNHostView, Switch, Text } from "@expo/ui";
-import { listRowBackground, scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
+import { font, foregroundStyle, listRowBackground, scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
+import { Image } from "@expo/ui/swift-ui";
 
 import {
   AutoConnectStore,
@@ -209,6 +210,10 @@ export function ModuleSettings() {
   const rowColors = { containerColor: colorTheme.backgroundSecondaryColor };
   // ios wraps row icons itself, compose stretches them unless hosted
   const hostIcon = (icon: React.ReactElement) => Platform.OS === "android" ? <RNHostView matchContents>{icon}</RNHostView> : icon;
+  // ios gets the system disclosure chevron
+  const chevron = Platform.OS === "ios" ?
+    <Image systemName="chevron.right" modifiers={[font({ textStyle: "footnote", weight: "semibold" }), foregroundStyle({ type: "hierarchical", style: "tertiary" })]} />
+    : hostIcon(<IonIcons name="chevron-forward-outline" size={20} color={colorTheme.headerTextColor} />);
 
   return (
     <>
@@ -257,7 +262,7 @@ export function ModuleSettings() {
                   onPress={() => navigate.navigate(val.navigationName, { back: route.name, backHumanReadable: "Module Settings" })}
                   key={val.pageName}
                   leading={hostIcon(<IonIcons name={val.pageSymbol as any} size={24} color={colorTheme.headerTextColor} />)}
-                  trailing={hostIcon(<IonIcons name="chevron-forward-outline" size={20} color={colorTheme.headerTextColor} />)}
+                  trailing={chevron}
                   modifiers={rowBackground}
                   colors={rowColors}
                 >

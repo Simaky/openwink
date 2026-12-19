@@ -13,7 +13,8 @@ import { File } from "expo-file-system";
 import RNHapticFeedback from "react-native-haptic-feedback";
 import Toast from "react-native-toast-message";
 import { FieldGroup, Host, ListItem, RNHostView } from "@expo/ui";
-import { listRowBackground, onLongPressGesture, scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
+import { buttonStyle, contentShape, foregroundStyle, imageScale, labelStyle, listRowBackground, onLongPressGesture, onTapGesture, scrollContentBackground, shapes, tint } from "@expo/ui/swift-ui/modifiers";
+import { Button as SwiftButton, HStack, Spacer, Text as SwiftText, VStack } from "@expo/ui/swift-ui";
 import { combinedClickable } from "@expo/ui/jetpack-compose/modifiers";
 
 export function SystemProfiles() {
@@ -264,11 +265,36 @@ export function SystemProfiles() {
                 (presets.length > 0) ?
                   filteredPresets.map((preset) => {
                     const editPreset = () => { setProfileNameForEdit(preset.name); setConfirmationModalOpen(true); RNHapticFeedback.trigger("longPress", { ignoreAndroidSystemSettings: false }); };
-                    return (
+                    return Platform.OS === "ios" ? (
+                      // tap and long press live on the text, share and delete are their own native buttons
+                      <HStack spacing={20} modifiers={rowBackground} key={`${preset.name}-${preset.createdAt}`}>
+                        <HStack modifiers={[contentShape(shapes.rectangle()), onTapGesture(() => setPresetToApply(preset.name)), onLongPressGesture(editPreset)]}>
+                          <VStack alignment="leading" spacing={2}>
+                            <SwiftText>{preset.name}</SwiftText>
+                            <SwiftText modifiers={[foregroundStyle({ type: "hierarchical", style: "secondary" })]}>
+                              {`Modified ${new Date(preset.updatedAt).toLocaleDateString()}`}
+                            </SwiftText>
+                          </VStack>
+                          <Spacer />
+                        </HStack>
+                        <SwiftButton
+                          label="Share"
+                          systemImage="square.and.arrow.up"
+                          onPress={() => { setProfileNameForExport(preset.name); setExportOptionsOpen(true); }}
+                          modifiers={[labelStyle("iconOnly"), buttonStyle("borderless"), imageScale("large"), tint(colorTheme.headerTextColor)]}
+                        />
+                        <SwiftButton
+                          label="Delete"
+                          systemImage="trash"
+                          role="destructive"
+                          onPress={() => { setProfileNameForEdit(preset.name); setDeleteConfirmationOpen(true) }}
+                          modifiers={[labelStyle("iconOnly"), buttonStyle("borderless"), imageScale("large"), tint(colorTheme.warning)]}
+                        />
+                      </HStack>
+                    ) : (
                       <ListItem
                         key={`${preset.name}-${preset.createdAt}`}
-                        // compose needs one modifier for both presses, swiftui adds the long press to the row button
-                        onPress={Platform.OS === "ios" ? () => setPresetToApply(preset.name) : undefined}
+                        // compose needs one modifier for both presses
                         supportingText={`Modified ${new Date(preset.updatedAt).toLocaleDateString()}`}
                         trailing={hostIcon(
                           <View style={{ flexDirection: "row", alignItems: "center", columnGap: 25 }}>
@@ -285,11 +311,7 @@ export function SystemProfiles() {
                             </Pressable>
                           </View>
                         )}
-                        modifiers={
-                          Platform.OS === "ios"
-                            ? [listRowBackground(colorTheme.backgroundSecondaryColor), onLongPressGesture(editPreset)]
-                            : [combinedClickable({ onClick: () => setPresetToApply(preset.name), onLongClick: editPreset })]
-                        }
+                        modifiers={[combinedClickable({ onClick: () => setPresetToApply(preset.name), onLongClick: editPreset })]}
                         colors={rowColors}
                       >
                         {preset.name}

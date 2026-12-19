@@ -11,11 +11,11 @@ import { AutoConnectStore } from "../Storage";
 import { compareVersions, getRunningAppVersion, sleep } from "../helper/Functions";
 import { useFocusEffect } from "@react-navigation/native";
 import Toast from "react-native-toast-message";
-import { BottomSheet, Button, Column, Host, RNHostView, Row, Text } from "@expo/ui";
-import { BasicAlertDialog, Button as ComposeButton, CircularProgressIndicator, FilledTonalButton, LinearProgressIndicator } from "@expo/ui/jetpack-compose";
+import { BottomSheet, Column, Host, RNHostView, Row, Text } from "@expo/ui";
+import { BasicAlertDialog, Button as ComposeButton, CircularProgressIndicator, FilledTonalButton, LinearProgressIndicator, Row as ComposeRow } from "@expo/ui/jetpack-compose";
 import { fillMaxWidth, size } from "@expo/ui/jetpack-compose/modifiers";
-import { ProgressView } from "@expo/ui/swift-ui";
-import { buttonStyle, controlSize, frame, interactiveDismissDisabled } from "@expo/ui/swift-ui/modifiers";
+import { Button, HStack, Image, ProgressView, ScrollView, Spacer, Text as SwiftText, VStack } from "@expo/ui/swift-ui";
+import { buttonBorderShape, buttonStyle, contentShape, controlSize, disabled, font, foregroundStyle, frame, interactiveDismissDisabled, multilineTextAlignment, padding, shapes } from "@expo/ui/swift-ui/modifiers";
 
 enum ModalState {
   DESCRIPTION,
@@ -128,7 +128,6 @@ export function ModuleUpdateModal({
   }, [visible]);
 
   const busy = modalState === ModalState.UPDATE || modalState === ModalState.WAITING;
-  const bodyText = { color: colorTheme.textColor, textAlign: "center" as const };
 
   const updateApp = async () => {
     if (onRequestAppUpdate) {
@@ -163,28 +162,28 @@ export function ModuleUpdateModal({
         </FilledTonalButton>
       }
     </Column>
-    : <Column spacing={8}>
+    : <VStack spacing={8}>
       <Button modifiers={[buttonStyle("glassProminent"), controlSize("large")]} onPress={onPrimary}>
-        <Text modifiers={[frame({ maxWidth: Infinity })]}>{primary}</Text>
+        <SwiftText modifiers={[font({ textStyle: "headline" }), foregroundStyle(colorTheme.buttonTextColor), frame({ maxWidth: Infinity })]}>{primary}</SwiftText>
       </Button>
       {
         notNow &&
-        <Button modifiers={[buttonStyle("glass"), controlSize("large")]} onPress={() => close(true)}>
-          <Text modifiers={[frame({ maxWidth: Infinity })]}>Not Now</Text>
+        <Button modifiers={[buttonStyle("plain")]} onPress={() => close(true)}>
+          <SwiftText modifiers={[foregroundStyle(colorTheme.headerTextColor), frame({ maxWidth: Infinity }), padding({ vertical: 12 }), contentShape(shapes.rectangle())]}>Not Now</SwiftText>
         </Button>
       }
-    </Column>;
+    </VStack>;
 
-  const chevron = (name: string, disabled: boolean, onPress: () => void) => (
+  const chevron = (name: string, disabledChevron: boolean, onPress: () => void) => Platform.OS === "android" ?
     <RNHostView matchContents>
-      <Pressable hitSlop={10} onPress={onPress} disabled={disabled}>
+      <Pressable hitSlop={10} onPress={onPress} disabled={disabledChevron}>
         {
           ({ pressed }) => (
             <IonIcons
               name={name as any}
               size={24}
               color={
-                disabled ?
+                disabledChevron ?
                   colorTheme.disabledButtonColor :
                   pressed ?
                     colorTheme.buttonColor :
@@ -193,87 +192,136 @@ export function ModuleUpdateModal({
         }
       </Pressable>
     </RNHostView>
-  );
+    : <Button onPress={onPress} modifiers={[buttonStyle("glass"), buttonBorderShape("circle"), disabled(disabledChevron)]}>
+      <Image systemName={name === "chevron-back-outline" ? "chevron.left" : "chevron.right"} size={17} color={colorTheme.headerTextColor} />
+    </Button>;
 
-  const warning = (text: string) => (
+  const warning = (text: string) => Platform.OS === "android" ?
     <Row spacing={5} alignment="center">
       <RNHostView matchContents>
         <IonIcons name="warning-outline" color={colorTheme.warning} size={15} />
       </RNHostView>
       <Text textStyle={{ color: colorTheme.warning, fontSize: 12 }}>{text}</Text>
     </Row>
-  );
+    : <HStack spacing={6}>
+      <Image systemName="exclamationmark.triangle.fill" size={13} color={colorTheme.warning} />
+      <SwiftText modifiers={[font({ textStyle: "footnote" }), foregroundStyle(colorTheme.warning)]}>{text}</SwiftText>
+    </HStack>;
 
   const spinner = Platform.OS === "android" ?
     <CircularProgressIndicator color={colorTheme.buttonColor} strokeWidth={3} modifiers={[size(24, 24)]} />
     : <ProgressView />;
 
+  // ios uses the system text styles, compose the m3 type scale
+  const title = (text: string) => Platform.OS === "android" ?
+    <Text textStyle={{ color: colorTheme.headerTextColor, fontSize: 24 }}>{text}</Text>
+    : <SwiftText modifiers={[font({ textStyle: "title2", weight: "bold" }), foregroundStyle(colorTheme.headerTextColor)]}>{text}</SwiftText>;
+
+  const secondary = (text: string) => Platform.OS === "android" ?
+    <Text textStyle={{ color: `${colorTheme.textColor}B3`, fontSize: 14 }}>{text}</Text>
+    : <SwiftText modifiers={[font({ textStyle: "subheadline" }), foregroundStyle({ type: "hierarchical", style: "secondary" })]}>{text}</SwiftText>;
+
+  const body = (text: string) => Platform.OS === "android" ?
+    <Text textStyle={{ color: colorTheme.textColor, fontSize: 14 }} numberOfLines={10}>{text}</Text>
+    : <SwiftText modifiers={[font({ textStyle: "body" }), foregroundStyle(colorTheme.textColor), multilineTextAlignment("leading"), frame({ maxWidth: Infinity, alignment: "leading" })]}>{text}</SwiftText>;
+
+  const header = (text: string, sub: string, onClose: (() => void) | null) => Platform.OS === "android" ?
+    <Column spacing={8} style={{ width: "100%" }}>
+      {title(text)}
+      {secondary(sub)}
+    </Column>
+    : <HStack alignment="top">
+      <VStack alignment="leading" spacing={4}>
+        <Image systemName="cpu" size={40} color={colorTheme.headerTextColor} />
+        {title(text)}
+        {secondary(sub)}
+      </VStack>
+      <Spacer />
+      {
+        onClose !== null &&
+        <Button role="close" onPress={onClose} modifiers={[buttonStyle("glass"), buttonBorderShape("circle")]} />
+      }
+    </HStack>;
+
+  const scroll = (children: React.ReactNode) => Platform.OS === "android" ?
+    <Column spacing={12} style={{ width: "100%" }}>{children}</Column>
+    : <ScrollView>
+      <VStack alignment="leading" spacing={12}>{children}</VStack>
+    </ScrollView>;
+
+  const paging = totalUpdateCount > 1 && (
+    Platform.OS === "android" ?
+      <Column spacing={8} style={{ width: "100%" }}>
+        <ComposeRow horizontalArrangement="spaceBetween" verticalAlignment="center" modifiers={[fillMaxWidth()]}>
+          {modalState === ModalState.DESCRIPTION && chevron("chevron-back-outline", displayIndex === 0, () => displayIndex > 0 ? setDisplayIndex(displayIndex - 1) : undefined)}
+          <Text textStyle={{ color: colorTheme.headerTextColor, fontSize: 14, fontWeight: "500" }}>
+            {`Update ${displayIndex + 1} / ${totalUpdateCount}`}
+          </Text>
+          {modalState === ModalState.DESCRIPTION && chevron("chevron-forward-outline", displayIndex === totalUpdateCount - 1, () => displayIndex < totalUpdateCount - 1 ? setDisplayIndex(displayIndex + 1) : undefined)}
+        </ComposeRow>
+        <Text textStyle={{ color: `${colorTheme.textColor}B3`, fontSize: 14 }}>
+          All updates are required and will be installed sequentially. The module will restart multiple times throughout the process.
+        </Text>
+      </Column>
+      : <VStack spacing={8}>
+        <HStack>
+          {modalState === ModalState.DESCRIPTION && chevron("chevron-back-outline", displayIndex === 0, () => displayIndex > 0 ? setDisplayIndex(displayIndex - 1) : undefined)}
+          <Spacer />
+          <SwiftText modifiers={[font({ textStyle: "footnote", weight: "semibold" }), foregroundStyle(colorTheme.textColor)]}>
+            {`Update ${displayIndex + 1} / ${totalUpdateCount}`}
+          </SwiftText>
+          <Spacer />
+          {modalState === ModalState.DESCRIPTION && chevron("chevron-forward-outline", displayIndex === totalUpdateCount - 1, () => displayIndex < totalUpdateCount - 1 ? setDisplayIndex(displayIndex + 1) : undefined)}
+        </HStack>
+        <SwiftText modifiers={[font({ textStyle: "footnote" }), foregroundStyle({ type: "hierarchical", style: "secondary" }), multilineTextAlignment("leading"), frame({ maxWidth: Infinity, alignment: "leading" })]}>
+          All updates are required and will be installed sequentially. The module will restart multiple times throughout the process.
+        </SwiftText>
+      </VStack>
+  );
+
   const content = updateData !== null && (
-    <Column spacing={16} alignment="center" style={{ width: "100%" }}>
+    <Column spacing={Platform.OS === "android" ? 16 : 20} style={{ width: "100%" }}>
       {
         modalState === ModalState.DESCRIPTION ? (
           <>
-            <Text textStyle={{ color: colorTheme.headerTextColor, fontSize: 20, fontWeight: "700" }}>
-              Update Module Firmware
-            </Text>
+            {header("Update Module Firmware", `Update v${updateData![displayIndex]?.version}`, () => close(true))}
 
-            <Row spacing={8} alignment="center">
-              {totalUpdateCount > 1 && chevron("chevron-back-outline", displayIndex === 0, () => displayIndex > 0 ? setDisplayIndex(displayIndex - 1) : undefined)}
+            {scroll(body(updateData![displayIndex]?.description))}
 
-              <Column spacing={6} alignment="center" style={{ width: totalUpdateCount > 1 ? "80%" : "100%" }}>
-                <Text textStyle={{ ...bodyText, fontSize: 16, fontWeight: "500" }}>
-                  {`Update v${updateData![displayIndex]?.version}`}
-                </Text>
-                <Text textStyle={{ ...bodyText, fontSize: 14 }} numberOfLines={10}>
-                  {updateData![displayIndex]?.description}
-                </Text>
-              </Column>
-
-              {totalUpdateCount > 1 && chevron("chevron-forward-outline", displayIndex === totalUpdateCount - 1, () => displayIndex < totalUpdateCount - 1 ? setDisplayIndex(displayIndex + 1) : undefined)}
-            </Row>
+            {paging}
 
             {actions(`Install Update${totalUpdateCount > 1 ? "s" : ""}`, () => __startUpdate(0), true)}
           </>
         ) : modalState === ModalState.WAITING ? (
           <>
-            <Text textStyle={{ color: colorTheme.headerTextColor, fontSize: 20, fontWeight: "700", textAlign: "center" }}>
-              Module Rebooting
-            </Text>
+            {header("Module Rebooting", `Update ${displayIndex + 1}/${totalUpdateCount} successfully installed.\nWaiting for module to reconnect.`, null)}
 
-            <Row spacing={15} alignment="center">
-              <Text textStyle={{ ...bodyText, fontSize: 16, fontWeight: "500" }}>
-                {isConnecting ? "Reconnecting to Module..." : isScanning ? "Scanning for Module..." : (isConnected || (!isConnected && !isConnecting && !isScanning)) ? "Disconnecting from Module..." : "Unknown State"}
-              </Text>
-              {spinner}
-            </Row>
+            {
+              scroll(
+                <Row spacing={12} alignment="center">
+                  {spinner}
+                  {body(isConnecting ? "Reconnecting to Module..." : isScanning ? "Scanning for Module..." : (isConnected || (!isConnected && !isConnecting && !isScanning)) ? "Disconnecting from Module..." : "Unknown State")}
+                </Row>
+              )
+            }
 
-            <Text textStyle={{ ...bodyText, fontSize: 14 }}>
-              {`Update ${displayIndex + 1}/${totalUpdateCount} successfully installed.\nWaiting for module to reconnect.`}
-            </Text>
+            {paging}
 
             {warning("Do not close the app while updates are in progress.")}
           </>
         ) : modalState === ModalState.ERROR_APP_VERSION ? (
           <>
-            <Text textStyle={{ color: colorTheme.headerTextColor, fontSize: 20, fontWeight: "700", textAlign: "center" }}>
-              App Out of Date
-            </Text>
+            {header("App Out of Date", `Upgrading Module Firmware\nv${firmwareVersion} → v${updateData![displayIndex].version}`, __requestClose)}
 
-            <Text textStyle={{ ...bodyText, fontSize: 16 }}>
-              {`Upgrading Module Firmware\nv${firmwareVersion} → v${updateData![displayIndex].version}`}
-            </Text>
+            {scroll(body(`App version v${updateData![displayIndex].app_version} is required before proceeding with updates.`))}
 
-            <Text textStyle={{ ...bodyText, fontSize: 14 }}>
-              {`App version v${updateData![displayIndex].app_version} is required before proceeding with updates.`}
-            </Text>
+            {paging}
 
             {actions("Update App", updateApp, false)}
           </>
         ) : (
           <>
-            <Text textStyle={{ color: colorTheme.textColor, fontSize: 16, fontWeight: "500" }}>
-              {`Updating Firmware... (${updateProgress}%)`}
-            </Text>
+            {header(`Updating Firmware... (${updateProgress}%)`, `(${updateSizeKB ? ((updateSizeKB * updateProgress) / 100).toFixed(2) : "Unknown "}KB/${updateSizeKB ? (updateSizeKB).toFixed(2) : "Unknown "}KB) – v${version}`, null)}
 
             {
               Platform.OS === "android" ?
@@ -286,30 +334,13 @@ export function ModuleUpdateModal({
                 : <ProgressView value={updateProgress / 100} />
             }
 
-            <Column spacing={4} alignment="center">
-              <Text textStyle={{ ...bodyText, fontSize: 14 }}>
-                {`(${updateSizeKB ? ((updateSizeKB * updateProgress) / 100).toFixed(2) : "Unknown "}KB/${updateSizeKB ? (updateSizeKB).toFixed(2) : "Unknown "}KB) – v${version}`}
-              </Text>
-              <Text textStyle={{ ...bodyText, fontSize: 14 }}>
-                {description}
-              </Text>
-            </Column>
+            {scroll(body(description))}
+
+            {paging}
 
             {warning("Do not disconnect while module updates are in progress.")}
           </>
         )
-      }
-
-      {
-        totalUpdateCount > 1 &&
-        <Column spacing={2} style={{ width: "100%" }}>
-          <Text textStyle={{ color: colorTheme.textColor, fontSize: 12, fontWeight: "300" }}>
-            {`Update ${displayIndex + 1} / ${totalUpdateCount}`}
-          </Text>
-          <Text textStyle={{ color: colorTheme.disabledButtonColor, fontSize: 12 }}>
-            All updates are required and will be installed sequentially. The module will restart multiple times throughout the process.
-          </Text>
-        </Column>
       }
     </Column>
   );
@@ -334,9 +365,11 @@ export function ModuleUpdateModal({
           : <BottomSheet
             isPresented={visible}
             onDismiss={() => visible && __requestClose()}
+            snapPoints={["half", "full"]}
+            contentPadding={0}
             modifiers={[interactiveDismissDisabled(busy)]}
           >
-            <Column style={{ paddingTop: 16, paddingBottom: 24 }}>
+            <Column style={{ paddingTop: 20, paddingBottom: 20, paddingHorizontal: 20 }}>
               {content}
             </Column>
           </BottomSheet>
