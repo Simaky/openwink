@@ -1,7 +1,7 @@
 import { Platform } from "react-native"
 import { FieldGroup, Host } from "@expo/ui";
 import { scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
-import { Column, LazyColumn, Text, useMaterialColors } from "@expo/ui/jetpack-compose";
+import { Column, LazyColumn, Text } from "@expo/ui/jetpack-compose";
 import { background, clip, fillMaxSize, fillMaxWidth, padding, Shapes } from "@expo/ui/jetpack-compose/modifiers";
 
 import { useColorTheme } from "../../hooks/useColorTheme";
@@ -11,7 +11,6 @@ import { TroubleshootingModules } from "./Troubleshooting/Modules";
 export function HowToUse() {
 
   const { colorTheme, themeName } = useColorTheme();
-  const materialColors = useMaterialColors({ colorScheme: themeName === "crystalWhite" ? "light" : "dark", seedColor: colorTheme.buttonColor });
 
   // compose rows are clipped containers so the accordion ripple fills the whole row shape
   return (
@@ -45,7 +44,7 @@ export function HowToUse() {
             modifiers={[fillMaxSize(), background(colorTheme.backgroundPrimaryColor)]}
           >
             <Column verticalArrangement={{ spacedBy: 4 }} modifiers={[fillMaxWidth()]}>
-              <Text color={materialColors.onSurfaceVariant} style={{ typography: "titleMedium" }} modifiers={[padding(16, 0, 16, 8)]}>App Usage</Text>
+              <Text color={colorTheme.textColor} style={{ typography: "titleMedium" }} modifiers={[padding(16, 0, 16, 8)]}>App Usage</Text>
               <Column verticalArrangement={{ spacedBy: 2 }} modifiers={[fillMaxWidth()]}>
                 {
                   AppUsageModules.map(({ Component, name }, i) => (
@@ -65,7 +64,7 @@ export function HowToUse() {
             </Column>
 
             <Column verticalArrangement={{ spacedBy: 4 }} modifiers={[fillMaxWidth()]}>
-              <Text color={materialColors.onSurfaceVariant} style={{ typography: "titleMedium" }} modifiers={[padding(16, 0, 16, 8)]}>Troubleshooting</Text>
+              <Text color={colorTheme.textColor} style={{ typography: "titleMedium" }} modifiers={[padding(16, 0, 16, 8)]}>Troubleshooting</Text>
               <Column verticalArrangement={{ spacedBy: 2 }} modifiers={[fillMaxWidth()]}>
                 {
                   TroubleshootingModules.map(({ Component, name }, i) => (

@@ -8,7 +8,6 @@ import { getFocusedRouteNameFromRoute } from '@react-navigation/native';
 import { Text } from "@react-navigation/elements";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { GlassView } from "expo-glass-effect";
-import { useMaterialColors } from "@expo/ui/jetpack-compose";
 import { useColorTheme } from "./hooks/useColorTheme";
 
 import {
@@ -140,9 +139,6 @@ export function AppNavigator() {
   const { theme, colorTheme, themeName } = useColorTheme();
   const insets = useSafeAreaInsets();
 
-  // compose snackbar colours on android, a glass banner on ios
-  const toastColors = useMaterialColors({ colorScheme: themeName === "crystalWhite" ? "light" : "dark", seedColor: colorTheme.buttonColor });
-
   const toastConfig: ToastConfig = {
     error: (props) => Platform.OS === "ios" ? (
       <GlassView glassEffectStyle="regular" colorScheme={themeName === "crystalWhite" ? "light" : "dark"} style={{ width: "92%", borderRadius: 26 }}>
@@ -158,11 +154,11 @@ export function AppNavigator() {
     ) : (
       <BaseToast
         {...props}
-        text1Style={{ fontSize: 14, fontWeight: "500", color: toastColors.inverseOnSurface }}
-        text2Style={{ fontSize: 14, color: toastColors.inverseOnSurface }}
+        text1Style={{ fontSize: 14, fontWeight: "500", color: colorTheme.backgroundPrimaryColor }}
+        text2Style={{ fontSize: 14, color: colorTheme.backgroundPrimaryColor }}
         text2NumberOfLines={4}
         contentContainerStyle={{ paddingHorizontal: 16 }}
-        style={{ width: "92%", height: "auto", paddingVertical: 6, borderLeftWidth: 0, borderRadius: 4, backgroundColor: toastColors.inverseSurface, elevation: 6 }}
+        style={{ width: "92%", height: "auto", paddingVertical: 6, borderLeftWidth: 0, borderRadius: 4, backgroundColor: colorTheme.headerTextColor, elevation: 6 }}
       />
     ),
     success: (props) => Platform.OS === "ios" ? (
@@ -179,11 +175,11 @@ export function AppNavigator() {
     ) : (
       <BaseToast
         {...props}
-        text1Style={{ fontSize: 14, fontWeight: "500", color: toastColors.inverseOnSurface }}
-        text2Style={{ fontSize: 14, color: toastColors.inverseOnSurface }}
+        text1Style={{ fontSize: 14, fontWeight: "500", color: colorTheme.backgroundPrimaryColor }}
+        text2Style={{ fontSize: 14, color: colorTheme.backgroundPrimaryColor }}
         text2NumberOfLines={4}
         contentContainerStyle={{ paddingHorizontal: 16 }}
-        style={{ width: "92%", height: "auto", paddingVertical: 6, borderLeftWidth: 0, borderRadius: 4, backgroundColor: toastColors.inverseSurface, elevation: 6 }}
+        style={{ width: "92%", height: "auto", paddingVertical: 6, borderLeftWidth: 0, borderRadius: 4, backgroundColor: colorTheme.headerTextColor, elevation: 6 }}
       />
     ),
     info: (props) => Platform.OS === "ios" ? (
@@ -200,11 +196,11 @@ export function AppNavigator() {
     ) : (
       <BaseToast
         {...props}
-        text1Style={{ fontSize: 14, fontWeight: "500", color: toastColors.inverseOnSurface }}
-        text2Style={{ fontSize: 14, color: toastColors.inverseOnSurface }}
+        text1Style={{ fontSize: 14, fontWeight: "500", color: colorTheme.backgroundPrimaryColor }}
+        text2Style={{ fontSize: 14, color: colorTheme.backgroundPrimaryColor }}
         text2NumberOfLines={4}
         contentContainerStyle={{ paddingHorizontal: 16 }}
-        style={{ width: "92%", height: "auto", paddingVertical: 6, borderLeftWidth: 0, borderRadius: 4, backgroundColor: toastColors.inverseSurface, elevation: 6 }}
+        style={{ width: "92%", height: "auto", paddingVertical: 6, borderLeftWidth: 0, borderRadius: 4, backgroundColor: colorTheme.headerTextColor, elevation: 6 }}
       />
     ),
     update: (props: ToastConfigParams<{
@@ -215,7 +211,7 @@ export function AppNavigator() {
         colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
         style={{
           borderRadius: Platform.OS === "ios" ? 26 : 4,
-          backgroundColor: Platform.OS === "ios" ? undefined : toastColors.inverseSurface,
+          backgroundColor: Platform.OS === "ios" ? undefined : colorTheme.headerTextColor,
           elevation: Platform.OS === "ios" ? 0 : 6,
           height: "auto",
           paddingVertical: 10,
@@ -229,7 +225,7 @@ export function AppNavigator() {
       >
         <Text style={{
           fontWeight: "500",
-          color: Platform.OS === "ios" ? colorTheme.headerTextColor : toastColors.inverseOnSurface,
+          color: Platform.OS === "ios" ? colorTheme.headerTextColor : colorTheme.backgroundPrimaryColor,
           fontSize: Platform.OS === "ios" ? 15 : 14
         }}>
           {props.text2}
@@ -248,7 +244,7 @@ export function AppNavigator() {
           >
             {
               ({ pressed }) => (
-                <Ionicons name="download-outline" size={20} color={pressed ? colorTheme.buttonColor : Platform.OS === "ios" ? colorTheme.textColor : toastColors.inversePrimary} />
+                <Ionicons name="download-outline" size={20} color={pressed ? colorTheme.buttonColor : Platform.OS === "ios" ? colorTheme.textColor : colorTheme.backgroundPrimaryColor} />
               )
             }
           </Pressable>
@@ -260,7 +256,7 @@ export function AppNavigator() {
           >
             {
               ({ pressed }) => (
-                <Ionicons name="close-outline" size={22} color={pressed ? colorTheme.buttonColor : Platform.OS === "ios" ? colorTheme.textColor : toastColors.inversePrimary} />
+                <Ionicons name="close-outline" size={22} color={pressed ? colorTheme.buttonColor : Platform.OS === "ios" ? colorTheme.textColor : colorTheme.backgroundPrimaryColor} />
               )
             }
           </Pressable>
