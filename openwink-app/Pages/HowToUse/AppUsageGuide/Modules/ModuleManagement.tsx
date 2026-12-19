@@ -1,4 +1,4 @@
-import { Text } from "react-native";
+import { Image, Platform, Text } from "react-native";
 import { AccordionDropdown } from "../../../../Components";
 import { ConfirmationPanelSVG, ModuleManagementSVG } from "../../../../Components/SVG";
 import { useColorTheme } from "../../../../hooks/useColorTheme";
@@ -22,7 +22,14 @@ export function ModuleManagement() {
             There are three major management settings located in "Module Settings": one non-destructive action and two permanent, non-reversible actions.
           </Text>
 
-          <ModuleManagementSVG />
+          {
+            Platform.OS === "android" ?
+              <Image
+                source={require("../../../../assets/help/android/ModuleManagement.png")}
+                style={{ width: "100%", height: undefined, aspectRatio: 720 / 476, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
+              />
+              : <ModuleManagementSVG />
+          }
 
           <Text
             style={{
@@ -58,7 +65,14 @@ export function ModuleManagement() {
           </Text>
 
 
-          <ConfirmationPanelSVG />
+          {
+            Platform.OS === "android" ?
+              <Image
+                source={require("../../../../assets/help/android/ConfirmationPanel.png")}
+                style={{ width: "100%", height: undefined, aspectRatio: 720 / 441, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
+              />
+              : <ConfirmationPanelSVG />
+          }
 
           <Text
             style={{

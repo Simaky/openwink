@@ -1,6 +1,8 @@
 import { Platform } from "react-native"
-import { FieldGroup, Host, ListItem } from "@expo/ui";
+import { FieldGroup, Host } from "@expo/ui";
 import { scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
+import { Column, LazyColumn, Text, useMaterialColors } from "@expo/ui/jetpack-compose";
+import { background, clip, fillMaxSize, fillMaxWidth, padding, Shapes } from "@expo/ui/jetpack-compose/modifiers";
 
 import { useColorTheme } from "../../hooks/useColorTheme";
 import { AppUsageModules } from "./AppUsageGuide/Modules";
@@ -9,32 +11,81 @@ import { TroubleshootingModules } from "./Troubleshooting/Modules";
 export function HowToUse() {
 
   const { colorTheme, themeName } = useColorTheme();
+  const materialColors = useMaterialColors({ colorScheme: themeName === "crystalWhite" ? "light" : "dark", seedColor: colorTheme.buttonColor });
 
-  // compose rows take the theme colour from a list item, swiftui rows from the modifier
-  const controlRow = (control: React.ReactElement, key: string) => Platform.OS === "android" ? <ListItem colors={{ containerColor: colorTheme.backgroundSecondaryColor }} key={key}>{control}</ListItem> : control;
-
+  // compose rows are clipped containers so the accordion ripple fills the whole row shape
   return (
     <Host
       style={{ flex: 1 }}
       colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
       seedColor={colorTheme.buttonColor}
     >
-      <FieldGroup
-        style={{ backgroundColor: colorTheme.backgroundPrimaryColor }}
-        modifiers={Platform.OS === "ios" ? [scrollContentBackground("hidden")] : undefined}
-      >
-        <FieldGroup.Section title="App Usage">
-          {
-            AppUsageModules.map(({ Component, name }) => controlRow(<Component key={name} />, name))
-          }
-        </FieldGroup.Section>
+      {
+        Platform.OS === "ios" ? (
+          <FieldGroup
+            style={{ backgroundColor: colorTheme.backgroundPrimaryColor }}
+            modifiers={[scrollContentBackground("hidden")]}
+          >
+            <FieldGroup.Section title="App Usage">
+              {
+                AppUsageModules.map(({ Component, name }) => <Component key={name} />)
+              }
+            </FieldGroup.Section>
 
-        <FieldGroup.Section title="Troubleshooting">
-          {
-            TroubleshootingModules.map(({ Component, name }) => controlRow(<Component key={name} />, name))
-          }
-        </FieldGroup.Section>
-      </FieldGroup>
+            <FieldGroup.Section title="Troubleshooting">
+              {
+                TroubleshootingModules.map(({ Component, name }) => <Component key={name} />)
+              }
+            </FieldGroup.Section>
+          </FieldGroup>
+        ) : (
+          <LazyColumn
+            verticalArrangement={{ spacedBy: 24 }}
+            contentPadding={{ start: 16, end: 16, top: 16, bottom: 16 }}
+            modifiers={[fillMaxSize(), background(colorTheme.backgroundPrimaryColor)]}
+          >
+            <Column verticalArrangement={{ spacedBy: 4 }} modifiers={[fillMaxWidth()]}>
+              <Text color={materialColors.onSurfaceVariant} style={{ typography: "titleMedium" }} modifiers={[padding(16, 0, 16, 8)]}>App Usage</Text>
+              <Column verticalArrangement={{ spacedBy: 2 }} modifiers={[fillMaxWidth()]}>
+                {
+                  AppUsageModules.map(({ Component, name }, i) => (
+                    <Column
+                      key={name}
+                      modifiers={[
+                        fillMaxWidth(),
+                        clip(Shapes.RoundedCorner({ topStart: i === 0 ? 20 : 4, topEnd: i === 0 ? 20 : 4, bottomStart: i === AppUsageModules.length - 1 ? 20 : 4, bottomEnd: i === AppUsageModules.length - 1 ? 20 : 4 })),
+                        background(colorTheme.backgroundSecondaryColor),
+                      ]}
+                    >
+                      <Component />
+                    </Column>
+                  ))
+                }
+              </Column>
+            </Column>
+
+            <Column verticalArrangement={{ spacedBy: 4 }} modifiers={[fillMaxWidth()]}>
+              <Text color={materialColors.onSurfaceVariant} style={{ typography: "titleMedium" }} modifiers={[padding(16, 0, 16, 8)]}>Troubleshooting</Text>
+              <Column verticalArrangement={{ spacedBy: 2 }} modifiers={[fillMaxWidth()]}>
+                {
+                  TroubleshootingModules.map(({ Component, name }, i) => (
+                    <Column
+                      key={name}
+                      modifiers={[
+                        fillMaxWidth(),
+                        clip(Shapes.RoundedCorner({ topStart: i === 0 ? 20 : 4, topEnd: i === 0 ? 20 : 4, bottomStart: i === TroubleshootingModules.length - 1 ? 20 : 4, bottomEnd: i === TroubleshootingModules.length - 1 ? 20 : 4 })),
+                        background(colorTheme.backgroundSecondaryColor),
+                      ]}
+                    >
+                      <Component />
+                    </Column>
+                  ))
+                }
+              </Column>
+            </Column>
+          </LazyColumn>
+        )
+      }
     </Host>
   );
 }

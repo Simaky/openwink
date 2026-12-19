@@ -1,5 +1,5 @@
 
-import { FlatList, Modal, Platform, Pressable, Text, TextInput, View } from "react-native";
+import { FlatList, ImageSourcePropType, Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
@@ -7,10 +7,11 @@ import IonIcons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect, usePreventRemove } from "@react-navigation/native";
 import DragList, { DragListRenderItemInfo } from 'react-native-draglist';
 import Toast from "react-native-toast-message";
-import { Button, Column, Host, Row, Text as NativeText } from "@expo/ui";
-import { buttonStyle, controlSize, foregroundStyle, frame } from "@expo/ui/swift-ui/modifiers";
+import { Button, Column, Host, Row, Text as NativeText, TextInput, useNativeState } from "@expo/ui";
+import { buttonStyle, controlSize, foregroundStyle, frame, imageScale, labelStyle, tint } from "@expo/ui/swift-ui/modifiers";
 import { weight } from "@expo/ui/jetpack-compose/modifiers";
-import { Button as ComposeButton, FilledTonalButton } from "@expo/ui/jetpack-compose";
+import { Button as ComposeButton, FilledTonalButton, Icon, IconButton } from "@expo/ui/jetpack-compose";
+import { Button as SwiftButton } from "@expo/ui/swift-ui";
 
 
 import { useColorTheme } from "../../../hooks/useColorTheme";
@@ -61,12 +62,21 @@ export function ModifyView({ type, commandName, onDiscard, onSave }: IModifyView
 
   const [addComponentInitialValue, setAddComponentInitialValue] = useState(null as { delay?: number; action?: DefaultCommandValue } | null);
   const [editIndex, setEditIndex] = useState(0);
+  const [androidIcon, setAndroidIcon] = useState(null as ImageSourcePropType | null);
+  // native field keeps its own text, set it when the name changes from outside
+  const nameState = useNativeState("");
+
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    IonIcons.getImageSource("close", 24, colorTheme.headerTextColor).then((icon) => setAndroidIcon(icon as ImageSourcePropType));
+  }, []);
 
   useFocusEffect(useCallback(() => {
     const cmd = CustomCommandStore.get(commandName);
     if (cmd !== null) {
       setCommand(cmd);
       setCommandName(cmd.name);
+      nameState.value = cmd.name;
       setUndoLog([cmd]);
     } else setUndoLog([]);
   }, [commandName]));
@@ -74,6 +84,7 @@ export function ModifyView({ type, commandName, onDiscard, onSave }: IModifyView
   const discardChanges = () => {
     setCommand({ name: "", command: [] });
     setCommandName("");
+    nameState.value = "";
     setUndoLog([]);
     onDiscard();
   }
@@ -158,30 +169,33 @@ export function ModifyView({ type, commandName, onDiscard, onSave }: IModifyView
         <Fragment
           key={`${item.transmitValue}-${item.delay}-${itemIndex}`}>
 
+          {/* same shape as the native list rows, grouped with the add row below */}
           <View style={{
             display: "flex",
             flexDirection: "row",
             width: "100%",
             alignItems: "center",
             justifyContent: "space-between",
-            paddingVertical: 2,
-            paddingHorizontal: 16,
-            borderStyle: "solid",
-            borderColor: isActive ? colorTheme.buttonColor : colorTheme.backgroundSecondaryColor,
-            backgroundColor: colorTheme.backgroundSecondaryColor,
-            borderWidth: 1.75,
-            borderRadius: 16,
-            height: 56,
+            paddingLeft: 16,
+            paddingRight: 4,
+            backgroundColor: isActive ? colorTheme.dropdownColor : colorTheme.backgroundSecondaryColor,
+            borderTopLeftRadius: itemIndex === 0 ? (Platform.OS === "ios" ? 26 : 20) : (Platform.OS === "ios" ? 0 : 4),
+            borderTopRightRadius: itemIndex === 0 ? (Platform.OS === "ios" ? 26 : 20) : (Platform.OS === "ios" ? 0 : 4),
+            borderBottomLeftRadius: Platform.OS === "ios" ? 0 : 4,
+            borderBottomRightRadius: Platform.OS === "ios" ? 0 : 4,
+            borderTopWidth: Platform.OS === "ios" && itemIndex > 0 ? StyleSheet.hairlineWidth : 0,
+            borderColor: `${colorTheme.textColor}26`,
+            height: Platform.OS === "ios" ? 52 : 56,
           }}
           >
             {/* Up down re-order button */}
             <View style={{
+              flex: 1,
+              alignSelf: "stretch",
               display: "flex",
               flexDirection: "row",
               alignItems: "center",
-              justifyContent: "center",
               columnGap: 15,
-              paddingVertical: 3,
             }}>
               {
                 (command.command?.length ?? 0) > 1 ?
@@ -201,7 +215,8 @@ export function ModifyView({ type, commandName, onDiscard, onSave }: IModifyView
               }
 
               <Pressable
-                hitSlop={10}
+                style={{ flex: 1, alignSelf: "stretch", justifyContent: "center" }}
+                android_ripple={{ color: `${colorTheme.textColor}1F` }}
                 onPress={() => {
                   setEditIndex(itemIndex!);
                   setAddComponentInitialValue({ action: item.transmitValue, delay: item.delay });
@@ -210,9 +225,8 @@ export function ModifyView({ type, commandName, onDiscard, onSave }: IModifyView
               >
                 {({ pressed }) => (
                   <Text style={{
-                    color: pressed ? colorTheme.buttonColor : colorTheme.headerTextColor,
-                    fontSize: 18,
-                    fontFamily: "IBMPlexSans_500Medium"
+                    color: pressed && Platform.OS === "ios" ? colorTheme.buttonColor : colorTheme.headerTextColor,
+                    fontSize: Platform.OS === "ios" ? 17 : 16,
                   }}>
                     {
                       item.delay ? `${item.delay} ms Delay` : DefaultCommandValueEnglish[item.transmitValue! - 1]
@@ -222,18 +236,33 @@ export function ModifyView({ type, commandName, onDiscard, onSave }: IModifyView
               </Pressable>
             </View>
 
-            <Pressable
-              onPress={() => handleCommandChange({ removeCommand: itemIndex! })}
+            <Host
+              matchContents
+              colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
+              seedColor={colorTheme.buttonColor}
             >
-              {({ pressed }) => (
-                <IonIcons name="close" color={pressed ? colorTheme.buttonColor : colorTheme.headerTextColor} size={24} />
-              )}
-            </Pressable>
+              {
+                Platform.OS === "ios" ? (
+                  <SwiftButton
+                    label="Remove"
+                    systemImage="xmark"
+                    onPress={() => handleCommandChange({ removeCommand: itemIndex! })}
+                    modifiers={[labelStyle("iconOnly"), buttonStyle("borderless"), imageScale("large"), tint(colorTheme.headerTextColor)]}
+                  />
+                ) : (
+                  androidIcon ?
+                    <IconButton onClick={() => handleCommandChange({ removeCommand: itemIndex! })}>
+                      <Icon source={androidIcon} tint={colorTheme.headerTextColor} size={24} />
+                    </IconButton>
+                    : <></>
+                )
+              }
+            </Host>
 
           </View>
         </Fragment>
       )
-    }, [command, colorTheme]
+    }, [command, colorTheme, androidIcon]
   )
 
   const handleCommandChange = (changeData: CommandChangeData) => {
@@ -277,6 +306,7 @@ export function ModifyView({ type, commandName, onDiscard, onSave }: IModifyView
 
     setUndoLog((old) => old.slice(0, -1));
     setCommandName(lastCommandState.name);
+    nameState.value = lastCommandState.name;
     setCommand(lastCommandState);
   }
 
@@ -324,13 +354,11 @@ export function ModifyView({ type, commandName, onDiscard, onSave }: IModifyView
       {/* MAIN Modify VIEW */}
 
       <View style={{
-        width: "60%",
+        width: "100%",
         display: "flex",
         flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        rowGap: 10,
-        marginVertical: 10,
+        rowGap: 8,
+        marginTop: 10,
       }}>
 
         <TooltipHeader
@@ -340,30 +368,29 @@ export function ModifyView({ type, commandName, onDiscard, onSave }: IModifyView
             </Text>
           }
           tooltipTitle="Command Name"
+          titleStyle={{ marginLeft: 16 }}
         />
-        <TextInput
-          style={{
-            width: "100%",
-            fontSize: 18,
-            backgroundColor: colorTheme.backgroundSecondaryColor,
-            paddingVertical: 7,
-            paddingHorizontal: 1,
-            borderRadius: 100,
-            color: colorTheme.textColor,
-            fontFamily: "IBMPlexSans_400Regular",
-            textAlign: "center",
-          }}
-          onEndEditing={() => {
-            if (cmdName !== command.name) {
-              handleCommandChange({ name: cmdName });
-            }
-          }}
-          value={cmdName}
-          maxLength={16}
-          onChangeText={(text) => { setCommandName(text); }}
-          placeholder="Enter command name..."
-          placeholderTextColor={colorTheme.disabledButtonColor}
-        />
+        <Host
+          matchContents={{ vertical: true }}
+          style={{ width: "100%" }}
+          colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
+          seedColor={colorTheme.buttonColor}
+        >
+          <TextInput
+            value={nameState}
+            onBlur={() => {
+              if (cmdName !== command.name) {
+                handleCommandChange({ name: cmdName });
+              }
+            }}
+            maxLength={16}
+            onChangeText={(text) => { setCommandName(text); }}
+            placeholder="Enter command name..."
+            placeholderTextColor={colorTheme.disabledButtonColor}
+            textStyle={{ color: colorTheme.textColor }}
+            style={{ width: "100%", backgroundColor: colorTheme.backgroundSecondaryColor, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14 }}
+          />
+        </Host>
 
       </View>
 
@@ -375,6 +402,7 @@ export function ModifyView({ type, commandName, onDiscard, onSave }: IModifyView
           </Text>
         }
         tooltipTitle="Command Components"
+        titleStyle={{ marginLeft: 16 }}
       />
 
 
@@ -388,7 +416,7 @@ export function ModifyView({ type, commandName, onDiscard, onSave }: IModifyView
             flexDirection: "column",
             alignItems: "center",
             justifyContent: "flex-start",
-            rowGap: 12,
+            rowGap: Platform.OS === "ios" ? 0 : 2,
             paddingBottom: 85 + insets.bottom,
           }}
 
@@ -398,39 +426,36 @@ export function ModifyView({ type, commandName, onDiscard, onSave }: IModifyView
             <Pressable
               disabled={(command.command?.length ?? 0) >= MAX_CUSTOM_CMD_SEQUENCE_LENGTH}
               onPress={() => { setAddComponentInitialValue(null); setAddComponentVisible(true); }}
+              android_ripple={{ color: `${colorTheme.textColor}1F` }}
               style={({ pressed }) => ({
                 display: "flex",
                 width: "100%",
                 flexDirection: "row",
                 alignItems: "center",
                 justifyContent: "space-between",
-                paddingVertical: 8,
-                paddingHorizontal: 12,
                 paddingLeft: 16,
-                height: 56,
-                borderStyle: "dashed",
-                borderColor: (command.command?.length ?? 0) >= MAX_CUSTOM_CMD_SEQUENCE_LENGTH ? colorTheme.disabledButtonColor : pressed ? colorTheme.buttonColor : colorTheme.headerTextColor,
-                borderWidth: 1.75,
-                borderRadius: 16,
+                paddingRight: 16,
+                height: Platform.OS === "ios" ? 52 : 56,
+                overflow: "hidden",
+                backgroundColor: pressed && Platform.OS === "ios" ? colorTheme.dropdownColor : colorTheme.backgroundSecondaryColor,
+                borderTopLeftRadius: (command.command?.length ?? 0) > 0 ? (Platform.OS === "ios" ? 0 : 4) : (Platform.OS === "ios" ? 26 : 20),
+                borderTopRightRadius: (command.command?.length ?? 0) > 0 ? (Platform.OS === "ios" ? 0 : 4) : (Platform.OS === "ios" ? 26 : 20),
+                borderBottomLeftRadius: Platform.OS === "ios" ? 26 : 20,
+                borderBottomRightRadius: Platform.OS === "ios" ? 26 : 20,
+                borderTopWidth: Platform.OS === "ios" && (command.command?.length ?? 0) > 0 ? StyleSheet.hairlineWidth : 0,
+                borderColor: `${colorTheme.textColor}26`,
               })}
-              hitSlop={10}
               key={"custom-command-add"}
             >
-              {
-                ({ pressed }) =>
-                  <>
-                    <Text
-                      style={{
-                        color: (command.command?.length ?? 0) >= MAX_CUSTOM_CMD_SEQUENCE_LENGTH ? colorTheme.disabledButtonColor : pressed ? colorTheme.buttonColor : colorTheme.headerTextColor,
-                        fontSize: 18,
-                        fontFamily: "IBMPlexSans_500Medium"
-                      }}
-                    >
-                      Add Component
-                    </Text>
-                    <IonIcons name="add" color={(command.command?.length ?? 0) >= MAX_CUSTOM_CMD_SEQUENCE_LENGTH ? colorTheme.disabledButtonColor : pressed ? colorTheme.buttonColor : colorTheme.headerTextColor} size={28} />
-                  </>
-              }
+              <Text
+                style={{
+                  color: (command.command?.length ?? 0) >= MAX_CUSTOM_CMD_SEQUENCE_LENGTH ? colorTheme.disabledButtonColor : colorTheme.headerTextColor,
+                  fontSize: Platform.OS === "ios" ? 17 : 16,
+                }}
+              >
+                Add Component
+              </Text>
+              <IonIcons name="add" color={(command.command?.length ?? 0) >= MAX_CUSTOM_CMD_SEQUENCE_LENGTH ? colorTheme.disabledButtonColor : colorTheme.headerTextColor} size={24} />
             </Pressable>
           }
           data={command.command ?? []}

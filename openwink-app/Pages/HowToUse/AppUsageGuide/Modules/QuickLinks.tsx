@@ -1,4 +1,4 @@
-import { Text } from "react-native";
+import { Image, Platform, Text } from "react-native";
 import { QuickLinksSVG } from "../../../../Components/SVG";
 import { AccordionDropdown } from "../../../../Components";
 import { useColorTheme } from "../../../../hooks/useColorTheme";
@@ -21,7 +21,14 @@ export function QuickLinks() {
           >
             The "Quick Links" section allows you to customize which module settings you would prefer to have displayed on the home screen for ease of access.
           </Text>
-          <QuickLinksSVG />
+          {
+            Platform.OS === "android" ?
+              <Image
+                source={require("../../../../assets/help/android/QuickLinks.png")}
+                style={{ width: "100%", height: undefined, aspectRatio: 720 / 960, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
+              />
+              : <QuickLinksSVG />
+          }
 
           <Text
             style={{

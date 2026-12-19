@@ -37,7 +37,6 @@ const TERMS_SECTIONS: { title: string; body: string; showPrivacyLink?: boolean }
 export function TermsOfUse() {
 
   const { colorTheme, themeName } = useColorTheme();
-  const linkColor = themeName === "crystalWhite" ? "#1d4ed8" : "#99c3ff";
 
   const rowBackground = Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor)] : undefined;
   // compose rows take the theme colour from a list item, swiftui rows from the modifier
@@ -75,8 +74,9 @@ export function TermsOfUse() {
                         <Text
                           onPress={() => Linking.openURL(PRIVACY_POLICY_URL)}
                           style={{
-                            color: linkColor,
+                            color: colorTheme.headerTextColor,
                             textDecorationLine: "underline",
+                            fontWeight: "500",
                           }}
                         >
                           Privacy Policy

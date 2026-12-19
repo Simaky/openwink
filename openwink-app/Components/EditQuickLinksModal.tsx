@@ -1,10 +1,11 @@
-import { Text, View, Pressable, Platform } from "react-native";
+import { Text, View, Pressable, Platform, ImageSourcePropType } from "react-native";
 import DragList, { DragListRenderItemInfo } from "react-native-draglist";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { BottomSheet, Column, Host, RNHostView, Row, Spacer, Text as NativeText } from "@expo/ui";
 import { Button as SwiftButton, Text as SwiftText } from "@expo/ui/swift-ui";
-import { buttonBorderShape, buttonStyle, font, foregroundStyle } from "@expo/ui/swift-ui/modifiers";
+import { buttonBorderShape, buttonStyle, controlSize, font, foregroundStyle, labelStyle, tint } from "@expo/ui/swift-ui/modifiers";
+import { Icon, IconButton } from "@expo/ui/jetpack-compose";
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useColorTheme } from "../hooks/useColorTheme";
@@ -158,6 +159,17 @@ export function EditQuickLinksModal({
 
   const [allLinks, setAllLinks] = useState([] as RouteType[]);
   const [filteredLinks, setFilteredLinks] = useState([] as RouteType[]);
+  const [androidIcons, setAndroidIcons] = useState([] as ImageSourcePropType[]);
+
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    Promise.all([
+      IonIcons.getImageSource("close-outline", 25, colorTheme.headerTextColor),
+      IonIcons.getImageSource("eye-outline", 19, colorTheme.textColor),
+      IonIcons.getImageSource("eye-off-outline", 19, colorTheme.textColor),
+      IonIcons.getImageSource("refresh-outline", 24, colorTheme.textColor),
+    ]).then((icons) => setAndroidIcons(icons as ImageSourcePropType[]));
+  }, []);
 
   const onRoutesChange = (
     data: Action,
@@ -293,20 +305,32 @@ export function EditQuickLinksModal({
             </View>
           </View>
 
-          <Pressable
-            hitSlop={20}
-            onPress={() => onRoutesChange({ type: "toggle", link: item })}
+          <Host
+            matchContents
+            colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
+            seedColor={colorTheme.buttonColor}
           >
             {
-              ({ pressed }) => (
-                <IonIcons color={pressed ? colorTheme.buttonColor : colorTheme.textColor} size={19} style={{ marginRight: 5, }} name={item.visible ? "eye-outline" : "eye-off-outline"} />
+              Platform.OS === "ios" ? (
+                <SwiftButton
+                  label={item.visible ? "Hide" : "Show"}
+                  systemImage={item.visible ? "eye" : "eye.slash"}
+                  onPress={() => onRoutesChange({ type: "toggle", link: item })}
+                  modifiers={[labelStyle("iconOnly"), buttonStyle("borderless"), tint(colorTheme.textColor)]}
+                />
+              ) : (
+                androidIcons.length > 2 ?
+                  <IconButton onClick={() => onRoutesChange({ type: "toggle", link: item })}>
+                    <Icon source={item.visible ? androidIcons[1] : androidIcons[2]} tint={colorTheme.textColor} size={19} />
+                  </IconButton>
+                  : <></>
               )
             }
-          </Pressable>
+          </Host>
         </View>
       )
 
-    }, []);
+    }, [androidIcons, colorTheme]);
 
   return (
     <Host
@@ -331,18 +355,12 @@ export function EditQuickLinksModal({
                   Edit Quick Links
                 </NativeText>
                 <Spacer flexible />
-                <RNHostView matchContents>
-                  <Pressable
-                    hitSlop={10}
-                    onPress={__saveLinksOnClose}
-                  >
-                    {
-                      ({ pressed }) => (
-                        <IonIcons name="close-outline" size={25} color={pressed ? colorTheme.buttonColor : colorTheme.headerTextColor} />
-                      )
-                    }
-                  </Pressable>
-                </RNHostView>
+                {
+                  androidIcons.length > 0 &&
+                  <IconButton onClick={__saveLinksOnClose}>
+                    <Icon source={androidIcons[0]} tint={colorTheme.headerTextColor} size={25} />
+                  </IconButton>
+                }
               </Row>
               : <Row alignment="center">
                 <SwiftText modifiers={[font({ textStyle: "title2", weight: "bold" }), foregroundStyle(colorTheme.headerTextColor)]}>
@@ -364,26 +382,28 @@ export function EditQuickLinksModal({
                   width: "100%",
                 }}
               >
-                <Pressable
-                  hitSlop={10}
-                  onPress={resetToDefault}
+                <Host
+                  matchContents
+                  colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
+                  seedColor={colorTheme.buttonColor}
                 >
                   {
-                    ({ pressed }) =>
-                      <View style={{
-                        alignItems: "center",
-                      }}>
-                        <IonIcons name="refresh-outline" color={pressed ? colorTheme.buttonColor : colorTheme.textColor} size={25} />
-                        <Text style={{
-                          marginTop: -2,
-                          fontSize: 10,
-                          color: pressed ? colorTheme.buttonColor : colorTheme.textColor,
-                        }}>
-                          Reset
-                        </Text>
-                      </View>
+                    Platform.OS === "ios" ? (
+                      <SwiftButton
+                        label="Reset"
+                        systemImage="arrow.counterclockwise"
+                        onPress={resetToDefault}
+                        modifiers={[labelStyle("iconOnly"), buttonStyle("glass"), buttonBorderShape("circle"), controlSize("large"), tint(colorTheme.textColor)]}
+                      />
+                    ) : (
+                      androidIcons.length > 3 ?
+                        <IconButton onClick={resetToDefault}>
+                          <Icon source={androidIcons[3]} tint={colorTheme.textColor} size={24} />
+                        </IconButton>
+                        : <></>
+                    )
                   }
-                </Pressable>
+                </Host>
                 <SearchBarFilter
                   useFilters={false}
                   filterables={allLinks}

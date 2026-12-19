@@ -1,4 +1,4 @@
-import { Text, View } from "react-native";
+import { Image, Platform, Text, View } from "react-native";
 import { DefaultCommandsButtonSVG, DefaultCommandsSVG } from "../../../../Components/SVG";
 import { AccordionDropdown } from "../../../../Components";
 import { useColorTheme } from "../../../../hooks/useColorTheme";
@@ -22,8 +22,22 @@ export function DefaultCommands() {
           >
             To send a wink command to the Module, once connected, navigate to the "Default Commands" page.
           </Text>
-          <DefaultCommandsButtonSVG />
-          <DefaultCommandsSVG />
+          {
+            Platform.OS === "android" ?
+              <Image
+                source={require("../../../../assets/help/android/DefaultCommandsButton.png")}
+                style={{ width: "100%", height: undefined, aspectRatio: 720 / 106, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
+              />
+              : <DefaultCommandsButtonSVG />
+          }
+          {
+            Platform.OS === "android" ?
+              <Image
+                source={require("../../../../assets/help/android/DefaultCommands.png")}
+                style={{ width: "100%", height: undefined, aspectRatio: 720 / 966, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
+              />
+              : <DefaultCommandsSVG />
+          }
           <Text
             style={{
               color: `${colorTheme.headerTextColor}99`,

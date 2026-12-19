@@ -1,4 +1,4 @@
-import { Linking, Platform, Pressable } from "react-native";
+import { ImageSourcePropType, Linking, Platform } from "react-native";
 import { useColorTheme } from "../hooks/useColorTheme";
 import { ANDROID_STORE_URL, IOS_STORE_URL } from "../helper/Constants";
 import { useBleMonitor } from "../Providers/BleMonitorProvider";
@@ -12,7 +12,7 @@ import { compareVersions, getRunningAppVersion, sleep } from "../helper/Function
 import { useFocusEffect } from "@react-navigation/native";
 import Toast from "react-native-toast-message";
 import { BottomSheet, Column, Host, RNHostView, Row, Text } from "@expo/ui";
-import { BasicAlertDialog, Button as ComposeButton, CircularProgressIndicator, FilledTonalButton, LinearProgressIndicator, Row as ComposeRow } from "@expo/ui/jetpack-compose";
+import { BasicAlertDialog, Button as ComposeButton, CircularProgressIndicator, FilledTonalButton, Icon, IconButton, LinearProgressIndicator, Row as ComposeRow } from "@expo/ui/jetpack-compose";
 import { fillMaxWidth, size } from "@expo/ui/jetpack-compose/modifiers";
 import { Button, HStack, Image, ProgressView, ScrollView, Spacer, Text as SwiftText, VStack } from "@expo/ui/swift-ui";
 import { buttonBorderShape, buttonStyle, contentShape, controlSize, disabled, font, foregroundStyle, frame, interactiveDismissDisabled, multilineTextAlignment, padding, shapes } from "@expo/ui/swift-ui/modifiers";
@@ -48,6 +48,15 @@ export function ModuleUpdateModal({
   const [displayIndex, setDisplayIndex] = useState(0);
   const [updateData, setUpdateData] = useState(updateInfo as UpdateData[] | null);
   const [waitingForDisconnect, setWaitingForDisconnect] = useState(false);
+  const [androidIcons, setAndroidIcons] = useState([] as ImageSourcePropType[]);
+
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    Promise.all([
+      IonIcons.getImageSource("chevron-back-outline", 24, colorTheme.textColor),
+      IonIcons.getImageSource("chevron-forward-outline", 24, colorTheme.textColor),
+    ]).then((icons) => setAndroidIcons(icons as ImageSourcePropType[]));
+  }, []);
 
   const updateSizeKB = updateData !== null && updateData.length > 0 ? updateData[displayIndex].size / 1000 : 0;
   const version = updateData !== null && updateData.length > 0 ? updateData[displayIndex].version : "";
@@ -141,123 +150,26 @@ export function ModuleUpdateModal({
     close(false);
   }
 
-  // compose takes the button colours from the theme, ios keeps glass
-  const actions = (primary: string, onPrimary: () => void, notNow: boolean) => Platform.OS === "android" ?
-    <Column spacing={8} style={{ width: "100%" }}>
-      <ComposeButton
-        modifiers={[fillMaxWidth()]}
-        onClick={onPrimary}
-        colors={{ containerColor: colorTheme.buttonColor, contentColor: colorTheme.buttonTextColor }}
-      >
-        <Text>{primary}</Text>
-      </ComposeButton>
-      {
-        notNow &&
-        <FilledTonalButton
-          modifiers={[fillMaxWidth()]}
-          onClick={() => close(true)}
-          colors={{ containerColor: colorTheme.backgroundPrimaryColor, contentColor: colorTheme.headerTextColor }}
-        >
-          <Text>Not Now</Text>
-        </FilledTonalButton>
-      }
-    </Column>
-    : <VStack spacing={8}>
-      <Button modifiers={[buttonStyle("glassProminent"), controlSize("large")]} onPress={onPrimary}>
-        <SwiftText modifiers={[font({ textStyle: "headline" }), foregroundStyle(colorTheme.buttonTextColor), frame({ maxWidth: Infinity })]}>{primary}</SwiftText>
-      </Button>
-      {
-        notNow &&
-        <Button modifiers={[buttonStyle("plain")]} onPress={() => close(true)}>
-          <SwiftText modifiers={[foregroundStyle(colorTheme.headerTextColor), frame({ maxWidth: Infinity }), padding({ vertical: 12 }), contentShape(shapes.rectangle())]}>Not Now</SwiftText>
-        </Button>
-      }
-    </VStack>;
-
-  const chevron = (name: string, disabledChevron: boolean, onPress: () => void) => Platform.OS === "android" ?
-    <RNHostView matchContents>
-      <Pressable hitSlop={10} onPress={onPress} disabled={disabledChevron}>
-        {
-          ({ pressed }) => (
-            <IonIcons
-              name={name as any}
-              size={24}
-              color={
-                disabledChevron ?
-                  colorTheme.disabledButtonColor :
-                  pressed ?
-                    colorTheme.buttonColor :
-                    colorTheme.textColor} />
-          )
-        }
-      </Pressable>
-    </RNHostView>
-    : <Button onPress={onPress} modifiers={[buttonStyle("glass"), buttonBorderShape("circle"), disabled(disabledChevron)]}>
-      <Image systemName={name === "chevron-back-outline" ? "chevron.left" : "chevron.right"} size={17} color={colorTheme.headerTextColor} />
-    </Button>;
-
-  const warning = (text: string) => Platform.OS === "android" ?
-    <Row spacing={5} alignment="center">
-      <RNHostView matchContents>
-        <IonIcons name="warning-outline" color={colorTheme.warning} size={15} />
-      </RNHostView>
-      <Text textStyle={{ color: colorTheme.warning, fontSize: 12 }}>{text}</Text>
-    </Row>
-    : <HStack spacing={6}>
-      <Image systemName="exclamationmark.triangle.fill" size={13} color={colorTheme.warning} />
-      <SwiftText modifiers={[font({ textStyle: "footnote" }), foregroundStyle(colorTheme.warning)]}>{text}</SwiftText>
-    </HStack>;
-
-  const spinner = Platform.OS === "android" ?
-    <CircularProgressIndicator color={colorTheme.buttonColor} strokeWidth={3} modifiers={[size(24, 24)]} />
-    : <ProgressView />;
-
-  // ios uses the system text styles, compose the m3 type scale
-  const title = (text: string) => Platform.OS === "android" ?
-    <Text textStyle={{ color: colorTheme.headerTextColor, fontSize: 24 }}>{text}</Text>
-    : <SwiftText modifiers={[font({ textStyle: "title2", weight: "bold" }), foregroundStyle(colorTheme.headerTextColor)]}>{text}</SwiftText>;
-
-  const secondary = (text: string) => Platform.OS === "android" ?
-    <Text textStyle={{ color: `${colorTheme.textColor}B3`, fontSize: 14 }}>{text}</Text>
-    : <SwiftText modifiers={[font({ textStyle: "subheadline" }), foregroundStyle({ type: "hierarchical", style: "secondary" })]}>{text}</SwiftText>;
-
-  const body = (text: string) => Platform.OS === "android" ?
-    <Text textStyle={{ color: colorTheme.textColor, fontSize: 14 }} numberOfLines={10}>{text}</Text>
-    : <SwiftText modifiers={[font({ textStyle: "body" }), foregroundStyle(colorTheme.textColor), multilineTextAlignment("leading"), frame({ maxWidth: Infinity, alignment: "leading" })]}>{text}</SwiftText>;
-
-  const header = (text: string, sub: string, onClose: (() => void) | null) => Platform.OS === "android" ?
-    <Column spacing={8} style={{ width: "100%" }}>
-      {title(text)}
-      {secondary(sub)}
-    </Column>
-    : <HStack alignment="top">
-      <VStack alignment="leading" spacing={4}>
-        <Image systemName="cpu" size={40} color={colorTheme.headerTextColor} />
-        {title(text)}
-        {secondary(sub)}
-      </VStack>
-      <Spacer />
-      {
-        onClose !== null &&
-        <Button role="close" onPress={onClose} modifiers={[buttonStyle("glass"), buttonBorderShape("circle")]} />
-      }
-    </HStack>;
-
-  const scroll = (children: React.ReactNode) => Platform.OS === "android" ?
-    <Column spacing={12} style={{ width: "100%" }}>{children}</Column>
-    : <ScrollView>
-      <VStack alignment="leading" spacing={12}>{children}</VStack>
-    </ScrollView>;
-
+  // compose pages with icon buttons, ios with glass chevrons
   const paging = totalUpdateCount > 1 && (
     Platform.OS === "android" ?
       <Column spacing={8} style={{ width: "100%" }}>
         <ComposeRow horizontalArrangement="spaceBetween" verticalAlignment="center" modifiers={[fillMaxWidth()]}>
-          {modalState === ModalState.DESCRIPTION && chevron("chevron-back-outline", displayIndex === 0, () => displayIndex > 0 ? setDisplayIndex(displayIndex - 1) : undefined)}
+          {
+            modalState === ModalState.DESCRIPTION && androidIcons.length > 1 &&
+            <IconButton enabled={displayIndex !== 0} onClick={() => displayIndex > 0 ? setDisplayIndex(displayIndex - 1) : undefined}>
+              <Icon source={androidIcons[0]} tint={displayIndex === 0 ? colorTheme.disabledButtonColor : colorTheme.textColor} size={24} />
+            </IconButton>
+          }
           <Text textStyle={{ color: colorTheme.headerTextColor, fontSize: 14, fontWeight: "500" }}>
             {`Update ${displayIndex + 1} / ${totalUpdateCount}`}
           </Text>
-          {modalState === ModalState.DESCRIPTION && chevron("chevron-forward-outline", displayIndex === totalUpdateCount - 1, () => displayIndex < totalUpdateCount - 1 ? setDisplayIndex(displayIndex + 1) : undefined)}
+          {
+            modalState === ModalState.DESCRIPTION && androidIcons.length > 1 &&
+            <IconButton enabled={displayIndex !== totalUpdateCount - 1} onClick={() => displayIndex < totalUpdateCount - 1 ? setDisplayIndex(displayIndex + 1) : undefined}>
+              <Icon source={androidIcons[1]} tint={displayIndex === totalUpdateCount - 1 ? colorTheme.disabledButtonColor : colorTheme.textColor} size={24} />
+            </IconButton>
+          }
         </ComposeRow>
         <Text textStyle={{ color: `${colorTheme.textColor}B3`, fontSize: 14 }}>
           All updates are required and will be installed sequentially. The module will restart multiple times throughout the process.
@@ -265,13 +177,23 @@ export function ModuleUpdateModal({
       </Column>
       : <VStack spacing={8}>
         <HStack>
-          {modalState === ModalState.DESCRIPTION && chevron("chevron-back-outline", displayIndex === 0, () => displayIndex > 0 ? setDisplayIndex(displayIndex - 1) : undefined)}
+          {
+            modalState === ModalState.DESCRIPTION &&
+            <Button onPress={() => displayIndex > 0 ? setDisplayIndex(displayIndex - 1) : undefined} modifiers={[buttonStyle("glass"), buttonBorderShape("circle"), disabled(displayIndex === 0)]}>
+              <Image systemName="chevron.left" size={17} color={colorTheme.headerTextColor} />
+            </Button>
+          }
           <Spacer />
           <SwiftText modifiers={[font({ textStyle: "footnote", weight: "semibold" }), foregroundStyle(colorTheme.textColor)]}>
             {`Update ${displayIndex + 1} / ${totalUpdateCount}`}
           </SwiftText>
           <Spacer />
-          {modalState === ModalState.DESCRIPTION && chevron("chevron-forward-outline", displayIndex === totalUpdateCount - 1, () => displayIndex < totalUpdateCount - 1 ? setDisplayIndex(displayIndex + 1) : undefined)}
+          {
+            modalState === ModalState.DESCRIPTION &&
+            <Button onPress={() => displayIndex < totalUpdateCount - 1 ? setDisplayIndex(displayIndex + 1) : undefined} modifiers={[buttonStyle("glass"), buttonBorderShape("circle"), disabled(displayIndex === totalUpdateCount - 1)]}>
+              <Image systemName="chevron.right" size={17} color={colorTheme.headerTextColor} />
+            </Button>
+          }
         </HStack>
         <SwiftText modifiers={[font({ textStyle: "footnote" }), foregroundStyle({ type: "hierarchical", style: "secondary" }), multilineTextAlignment("leading"), frame({ maxWidth: Infinity, alignment: "leading" })]}>
           All updates are required and will be installed sequentially. The module will restart multiple times throughout the process.
@@ -279,70 +201,236 @@ export function ModuleUpdateModal({
       </VStack>
   );
 
+  // ios uses the system text styles and glass, compose the m3 type scale and theme button colours
   const content = updateData !== null && (
-    <Column spacing={Platform.OS === "android" ? 16 : 20} style={{ width: "100%" }}>
-      {
-        modalState === ModalState.DESCRIPTION ? (
-          <>
-            {header("Update Module Firmware", `Update v${updateData![displayIndex]?.version}`, () => close(true))}
+    Platform.OS === "android" ? (
+      <Column spacing={16} style={{ width: "100%" }}>
+        {
+          modalState === ModalState.DESCRIPTION ? (
+            <>
+              <Column spacing={8} style={{ width: "100%" }}>
+                <Text textStyle={{ color: colorTheme.headerTextColor, fontSize: 24 }}>Update Module Firmware</Text>
+                <Text textStyle={{ color: `${colorTheme.textColor}B3`, fontSize: 14 }}>{`Update v${updateData![displayIndex]?.version}`}</Text>
+              </Column>
 
-            {scroll(body(updateData![displayIndex]?.description))}
+              <Column spacing={12} style={{ width: "100%" }}>
+                <Text textStyle={{ color: colorTheme.textColor, fontSize: 14 }} numberOfLines={10}>{updateData![displayIndex]?.description}</Text>
+              </Column>
 
-            {paging}
+              {paging}
 
-            {actions(`Install Update${totalUpdateCount > 1 ? "s" : ""}`, () => __startUpdate(0), true)}
-          </>
-        ) : modalState === ModalState.WAITING ? (
-          <>
-            {header("Module Rebooting", `Update ${displayIndex + 1}/${totalUpdateCount} successfully installed.\nWaiting for module to reconnect.`, null)}
-
-            {
-              scroll(
-                <Row spacing={12} alignment="center">
-                  {spinner}
-                  {body(isConnecting ? "Reconnecting to Module..." : isScanning ? "Scanning for Module..." : (isConnected || (!isConnected && !isConnecting && !isScanning)) ? "Disconnecting from Module..." : "Unknown State")}
-                </Row>
-              )
-            }
-
-            {paging}
-
-            {warning("Do not close the app while updates are in progress.")}
-          </>
-        ) : modalState === ModalState.ERROR_APP_VERSION ? (
-          <>
-            {header("App Out of Date", `Upgrading Module Firmware\nv${firmwareVersion} → v${updateData![displayIndex].version}`, __requestClose)}
-
-            {scroll(body(`App version v${updateData![displayIndex].app_version} is required before proceeding with updates.`))}
-
-            {paging}
-
-            {actions("Update App", updateApp, false)}
-          </>
-        ) : (
-          <>
-            {header(`Updating Firmware... (${updateProgress}%)`, `(${updateSizeKB ? ((updateSizeKB * updateProgress) / 100).toFixed(2) : "Unknown "}KB/${updateSizeKB ? (updateSizeKB).toFixed(2) : "Unknown "}KB) – v${version}`, null)}
-
-            {
-              Platform.OS === "android" ?
-                <LinearProgressIndicator
-                  progress={updateProgress / 100}
-                  color={colorTheme.buttonColor}
-                  trackColor={`${colorTheme.disabledButtonColor}80`}
+              <Column spacing={8} style={{ width: "100%" }}>
+                <ComposeButton
                   modifiers={[fillMaxWidth()]}
-                />
-                : <ProgressView value={updateProgress / 100} />
-            }
+                  onClick={() => __startUpdate(0)}
+                  colors={{ containerColor: colorTheme.buttonColor, contentColor: colorTheme.buttonTextColor }}
+                >
+                  <Text>{`Install Update${totalUpdateCount > 1 ? "s" : ""}`}</Text>
+                </ComposeButton>
+                <FilledTonalButton
+                  modifiers={[fillMaxWidth()]}
+                  onClick={() => close(true)}
+                  colors={{ containerColor: colorTheme.backgroundPrimaryColor, contentColor: colorTheme.headerTextColor }}
+                >
+                  <Text>Not Now</Text>
+                </FilledTonalButton>
+              </Column>
+            </>
+          ) : modalState === ModalState.WAITING ? (
+            <>
+              <Column spacing={8} style={{ width: "100%" }}>
+                <Text textStyle={{ color: colorTheme.headerTextColor, fontSize: 24 }}>Module Rebooting</Text>
+                <Text textStyle={{ color: `${colorTheme.textColor}B3`, fontSize: 14 }}>{`Update ${displayIndex + 1}/${totalUpdateCount} successfully installed.\nWaiting for module to reconnect.`}</Text>
+              </Column>
 
-            {scroll(body(description))}
+              <Column spacing={12} style={{ width: "100%" }}>
+                <Row spacing={12} alignment="center">
+                  <CircularProgressIndicator color={colorTheme.buttonColor} strokeWidth={3} modifiers={[size(24, 24)]} />
+                  <Text textStyle={{ color: colorTheme.textColor, fontSize: 14 }} numberOfLines={10}>
+                    {isConnecting ? "Reconnecting to Module..." : isScanning ? "Scanning for Module..." : (isConnected || (!isConnected && !isConnecting && !isScanning)) ? "Disconnecting from Module..." : "Unknown State"}
+                  </Text>
+                </Row>
+              </Column>
 
-            {paging}
+              {paging}
 
-            {warning("Do not disconnect while module updates are in progress.")}
-          </>
-        )
-      }
-    </Column>
+              <Row spacing={5} alignment="center">
+                <RNHostView matchContents>
+                  <IonIcons name="warning-outline" color={colorTheme.warning} size={15} />
+                </RNHostView>
+                <Text textStyle={{ color: colorTheme.warning, fontSize: 12 }}>Do not close the app while updates are in progress.</Text>
+              </Row>
+            </>
+          ) : modalState === ModalState.ERROR_APP_VERSION ? (
+            <>
+              <Column spacing={8} style={{ width: "100%" }}>
+                <Text textStyle={{ color: colorTheme.headerTextColor, fontSize: 24 }}>App Out of Date</Text>
+                <Text textStyle={{ color: `${colorTheme.textColor}B3`, fontSize: 14 }}>{`Upgrading Module Firmware\nv${firmwareVersion} → v${updateData![displayIndex].version}`}</Text>
+              </Column>
+
+              <Column spacing={12} style={{ width: "100%" }}>
+                <Text textStyle={{ color: colorTheme.textColor, fontSize: 14 }} numberOfLines={10}>{`App version v${updateData![displayIndex].app_version} is required before proceeding with updates.`}</Text>
+              </Column>
+
+              {paging}
+
+              <Column spacing={8} style={{ width: "100%" }}>
+                <ComposeButton
+                  modifiers={[fillMaxWidth()]}
+                  onClick={updateApp}
+                  colors={{ containerColor: colorTheme.buttonColor, contentColor: colorTheme.buttonTextColor }}
+                >
+                  <Text>Update App</Text>
+                </ComposeButton>
+              </Column>
+            </>
+          ) : (
+            <>
+              <Column spacing={8} style={{ width: "100%" }}>
+                <Text textStyle={{ color: colorTheme.headerTextColor, fontSize: 24 }}>{`Updating Firmware... (${updateProgress}%)`}</Text>
+                <Text textStyle={{ color: `${colorTheme.textColor}B3`, fontSize: 14 }}>{`(${updateSizeKB ? ((updateSizeKB * updateProgress) / 100).toFixed(2) : "Unknown "}KB/${updateSizeKB ? (updateSizeKB).toFixed(2) : "Unknown "}KB) – v${version}`}</Text>
+              </Column>
+
+              <LinearProgressIndicator
+                progress={updateProgress / 100}
+                color={colorTheme.buttonColor}
+                trackColor={`${colorTheme.disabledButtonColor}80`}
+                modifiers={[fillMaxWidth()]}
+              />
+
+              <Column spacing={12} style={{ width: "100%" }}>
+                <Text textStyle={{ color: colorTheme.textColor, fontSize: 14 }} numberOfLines={10}>{description}</Text>
+              </Column>
+
+              {paging}
+
+              <Row spacing={5} alignment="center">
+                <RNHostView matchContents>
+                  <IonIcons name="warning-outline" color={colorTheme.warning} size={15} />
+                </RNHostView>
+                <Text textStyle={{ color: colorTheme.warning, fontSize: 12 }}>Do not disconnect while module updates are in progress.</Text>
+              </Row>
+            </>
+          )
+        }
+      </Column>
+    ) : (
+      <Column spacing={20} style={{ width: "100%" }}>
+        {
+          modalState === ModalState.DESCRIPTION ? (
+            <>
+              <HStack alignment="top">
+                <VStack alignment="leading" spacing={4}>
+                  <Image systemName="cpu" size={40} color={colorTheme.headerTextColor} />
+                  <SwiftText modifiers={[font({ textStyle: "title2", weight: "bold" }), foregroundStyle(colorTheme.headerTextColor)]}>Update Module Firmware</SwiftText>
+                  <SwiftText modifiers={[font({ textStyle: "subheadline" }), foregroundStyle({ type: "hierarchical", style: "secondary" })]}>{`Update v${updateData![displayIndex]?.version}`}</SwiftText>
+                </VStack>
+                <Spacer />
+                <Button role="close" onPress={() => close(true)} modifiers={[buttonStyle("glass"), buttonBorderShape("circle")]} />
+              </HStack>
+
+              <ScrollView>
+                <VStack alignment="leading" spacing={12}>
+                  <SwiftText modifiers={[font({ textStyle: "body" }), foregroundStyle(colorTheme.textColor), multilineTextAlignment("leading"), frame({ maxWidth: Infinity, alignment: "leading" })]}>{updateData![displayIndex]?.description}</SwiftText>
+                </VStack>
+              </ScrollView>
+
+              {paging}
+
+              <VStack spacing={8}>
+                <Button modifiers={[buttonStyle("glassProminent"), controlSize("large")]} onPress={() => __startUpdate(0)}>
+                  <SwiftText modifiers={[font({ textStyle: "headline" }), foregroundStyle(colorTheme.buttonTextColor), frame({ maxWidth: Infinity })]}>{`Install Update${totalUpdateCount > 1 ? "s" : ""}`}</SwiftText>
+                </Button>
+                <Button modifiers={[buttonStyle("plain")]} onPress={() => close(true)}>
+                  <SwiftText modifiers={[foregroundStyle(colorTheme.headerTextColor), frame({ maxWidth: Infinity }), padding({ vertical: 12 }), contentShape(shapes.rectangle())]}>Not Now</SwiftText>
+                </Button>
+              </VStack>
+            </>
+          ) : modalState === ModalState.WAITING ? (
+            <>
+              <HStack alignment="top">
+                <VStack alignment="leading" spacing={4}>
+                  <Image systemName="cpu" size={40} color={colorTheme.headerTextColor} />
+                  <SwiftText modifiers={[font({ textStyle: "title2", weight: "bold" }), foregroundStyle(colorTheme.headerTextColor)]}>Module Rebooting</SwiftText>
+                  <SwiftText modifiers={[font({ textStyle: "subheadline" }), foregroundStyle({ type: "hierarchical", style: "secondary" })]}>{`Update ${displayIndex + 1}/${totalUpdateCount} successfully installed.\nWaiting for module to reconnect.`}</SwiftText>
+                </VStack>
+                <Spacer />
+              </HStack>
+
+              <ScrollView>
+                <VStack alignment="leading" spacing={12}>
+                  <Row spacing={12} alignment="center">
+                    <ProgressView />
+                    <SwiftText modifiers={[font({ textStyle: "body" }), foregroundStyle(colorTheme.textColor), multilineTextAlignment("leading"), frame({ maxWidth: Infinity, alignment: "leading" })]}>
+                      {isConnecting ? "Reconnecting to Module..." : isScanning ? "Scanning for Module..." : (isConnected || (!isConnected && !isConnecting && !isScanning)) ? "Disconnecting from Module..." : "Unknown State"}
+                    </SwiftText>
+                  </Row>
+                </VStack>
+              </ScrollView>
+
+              {paging}
+
+              <HStack spacing={6}>
+                <Image systemName="exclamationmark.triangle.fill" size={13} color={colorTheme.warning} />
+                <SwiftText modifiers={[font({ textStyle: "footnote" }), foregroundStyle(colorTheme.warning)]}>Do not close the app while updates are in progress.</SwiftText>
+              </HStack>
+            </>
+          ) : modalState === ModalState.ERROR_APP_VERSION ? (
+            <>
+              <HStack alignment="top">
+                <VStack alignment="leading" spacing={4}>
+                  <Image systemName="cpu" size={40} color={colorTheme.headerTextColor} />
+                  <SwiftText modifiers={[font({ textStyle: "title2", weight: "bold" }), foregroundStyle(colorTheme.headerTextColor)]}>App Out of Date</SwiftText>
+                  <SwiftText modifiers={[font({ textStyle: "subheadline" }), foregroundStyle({ type: "hierarchical", style: "secondary" })]}>{`Upgrading Module Firmware\nv${firmwareVersion} → v${updateData![displayIndex].version}`}</SwiftText>
+                </VStack>
+                <Spacer />
+                <Button role="close" onPress={__requestClose} modifiers={[buttonStyle("glass"), buttonBorderShape("circle")]} />
+              </HStack>
+
+              <ScrollView>
+                <VStack alignment="leading" spacing={12}>
+                  <SwiftText modifiers={[font({ textStyle: "body" }), foregroundStyle(colorTheme.textColor), multilineTextAlignment("leading"), frame({ maxWidth: Infinity, alignment: "leading" })]}>{`App version v${updateData![displayIndex].app_version} is required before proceeding with updates.`}</SwiftText>
+                </VStack>
+              </ScrollView>
+
+              {paging}
+
+              <VStack spacing={8}>
+                <Button modifiers={[buttonStyle("glassProminent"), controlSize("large")]} onPress={updateApp}>
+                  <SwiftText modifiers={[font({ textStyle: "headline" }), foregroundStyle(colorTheme.buttonTextColor), frame({ maxWidth: Infinity })]}>Update App</SwiftText>
+                </Button>
+              </VStack>
+            </>
+          ) : (
+            <>
+              <HStack alignment="top">
+                <VStack alignment="leading" spacing={4}>
+                  <Image systemName="cpu" size={40} color={colorTheme.headerTextColor} />
+                  <SwiftText modifiers={[font({ textStyle: "title2", weight: "bold" }), foregroundStyle(colorTheme.headerTextColor)]}>{`Updating Firmware... (${updateProgress}%)`}</SwiftText>
+                  <SwiftText modifiers={[font({ textStyle: "subheadline" }), foregroundStyle({ type: "hierarchical", style: "secondary" })]}>{`(${updateSizeKB ? ((updateSizeKB * updateProgress) / 100).toFixed(2) : "Unknown "}KB/${updateSizeKB ? (updateSizeKB).toFixed(2) : "Unknown "}KB) – v${version}`}</SwiftText>
+                </VStack>
+                <Spacer />
+              </HStack>
+
+              <ProgressView value={updateProgress / 100} />
+
+              <ScrollView>
+                <VStack alignment="leading" spacing={12}>
+                  <SwiftText modifiers={[font({ textStyle: "body" }), foregroundStyle(colorTheme.textColor), multilineTextAlignment("leading"), frame({ maxWidth: Infinity, alignment: "leading" })]}>{description}</SwiftText>
+                </VStack>
+              </ScrollView>
+
+              {paging}
+
+              <HStack spacing={6}>
+                <Image systemName="exclamationmark.triangle.fill" size={13} color={colorTheme.warning} />
+                <SwiftText modifiers={[font({ textStyle: "footnote" }), foregroundStyle(colorTheme.warning)]}>Do not disconnect while module updates are in progress.</SwiftText>
+              </HStack>
+            </>
+          )
+        }
+      </Column>
+    )
   );
 
   return (

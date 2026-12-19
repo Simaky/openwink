@@ -1,21 +1,21 @@
 import { ConfirmationModal, ExportModal, SearchBarFilter, TooltipHeader, ExportSettingOptions } from "../../../Components";
 import { useColorTheme } from "../../../hooks/useColorTheme";
 import { useNavigation } from "@react-navigation/native";
-import { Platform, Pressable, Text, View } from "react-native";
+import { ImageSourcePropType, Platform, Text, View } from "react-native";
 import { useCallback, useEffect, useState } from "react";
 import { SettingsPreset, SettingsPresetsStore } from "../../../Storage/SettingsPresetsStore";
 import IonIcons from "@expo/vector-icons/Ionicons";
-import AntDesign from "@expo/vector-icons/AntDesign";
 import { CreatePresetModal } from "./CreatePresetModal";
 import { ApplyConfirmationModal } from "./ApplyConfirmationModal";
 import * as DocumentPicker from "expo-document-picker";
 import { File } from "expo-file-system";
 import RNHapticFeedback from "react-native-haptic-feedback";
 import Toast from "react-native-toast-message";
-import { FieldGroup, Host, ListItem, RNHostView } from "@expo/ui";
-import { buttonStyle, contentShape, foregroundStyle, imageScale, labelStyle, listRowBackground, onLongPressGesture, onTapGesture, scrollContentBackground, shapes, tint } from "@expo/ui/swift-ui/modifiers";
+import { FieldGroup, Host, ListItem } from "@expo/ui";
+import { buttonBorderShape, buttonStyle, contentShape, controlSize, foregroundStyle, imageScale, labelStyle, listRowBackground, onLongPressGesture, onTapGesture, scrollContentBackground, shapes, tint } from "@expo/ui/swift-ui/modifiers";
 import { Button as SwiftButton, HStack, Spacer, Text as SwiftText, VStack } from "@expo/ui/swift-ui";
 import { combinedClickable } from "@expo/ui/jetpack-compose/modifiers";
+import { Icon, IconButton, Row as ComposeRow } from "@expo/ui/jetpack-compose";
 
 export function SystemProfiles() {
   const { theme, colorTheme, themeName } = useColorTheme();
@@ -32,6 +32,7 @@ export function SystemProfiles() {
   const [importConfirmModalOpen, setImportConfirmModalOpen] = useState(false);
 
   const [presetToApply, setPresetToApply] = useState<string | null>(null);
+  const [androidIcons, setAndroidIcons] = useState([] as ImageSourcePropType[]);
   const applyModalOpen = presetToApply !== null;
 
   const navigation = useNavigation();
@@ -175,10 +176,18 @@ export function SystemProfiles() {
     fetchProfiles();
   }, []);
 
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    Promise.all([
+      IonIcons.getImageSource("add", 24, colorTheme.headerTextColor),
+      IonIcons.getImageSource("download-outline", 24, colorTheme.headerTextColor),
+      IonIcons.getImageSource("share-social-outline", 20, colorTheme.headerTextColor),
+      IonIcons.getImageSource("close", 20, colorTheme.headerTextColor),
+    ]).then((icons) => setAndroidIcons(icons as ImageSourcePropType[]));
+  }, []);
+
   const rowBackground = Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor)] : undefined;
   const rowColors = { containerColor: colorTheme.backgroundSecondaryColor };
-  // ios wraps row icons itself, compose stretches them unless hosted
-  const hostIcon = (icon: React.ReactElement) => Platform.OS === "android" ? <RNHostView matchContents>{icon}</RNHostView> : icon;
 
 
   return (
@@ -186,6 +195,7 @@ export function SystemProfiles() {
       <View style={theme.container}>
         <TooltipHeader
           tooltipTitle="System Profiles"
+          titleStyle={{ marginLeft: 32 }}
           tooltipContent={
             <Text style={theme.tooltipContainerText}>
               Presets save your settings and device pairing, making it easy to switch between multiple cars or settings setups.
@@ -194,7 +204,7 @@ export function SystemProfiles() {
         />
 
         <View style={{
-          width: "85%",
+          width: "100%",
           display: "flex",
           flexDirection: "row",
           alignItems: "center",
@@ -203,15 +213,28 @@ export function SystemProfiles() {
           columnGap: 10
         }}>
 
-          <Pressable
-            hitSlop={10}
-            onPress={() => setConfirmationModalOpen(true)}
+          <Host
+            matchContents
+            colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
+            seedColor={colorTheme.buttonColor}
           >
             {
-              ({ pressed }) =>
-                <IonIcons name="add" size={27} color={pressed ? colorTheme.buttonColor : colorTheme.headerTextColor} />
+              Platform.OS === "ios" ? (
+                <SwiftButton
+                  label="Create Profile"
+                  systemImage="plus"
+                  onPress={() => setConfirmationModalOpen(true)}
+                  modifiers={[labelStyle("iconOnly"), buttonStyle("glass"), buttonBorderShape("circle"), controlSize("large"), tint(colorTheme.headerTextColor)]}
+                />
+              ) : (
+                androidIcons.length > 0 ?
+                  <IconButton onClick={() => setConfirmationModalOpen(true)}>
+                    <Icon source={androidIcons[0]} tint={colorTheme.headerTextColor} size={24} />
+                  </IconButton>
+                  : <></>
+              )
             }
-          </Pressable>
+          </Host>
 
           <SearchBarFilter
             filterables={presets}
@@ -224,30 +247,28 @@ export function SystemProfiles() {
             }}
           />
 
-          <Pressable
-            hitSlop={10}
-            style={{
-              alignItems: "center",
-              justifyContent: "center",
-              columnGap: 13,
-            }}
-            onPress={() => importSettings()}
+          <Host
+            matchContents
+            colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
+            seedColor={colorTheme.buttonColor}
           >
             {
-              ({ pressed }) => (
-                <>
-                  <AntDesign name="download" color={pressed ? colorTheme.buttonColor : colorTheme.textColor} size={19} />
-                  <Text style={{
-                    color: pressed ? colorTheme.buttonColor : colorTheme.textColor,
-                    fontFamily: "IBMPlexSans_500Medium",
-                    fontSize: 8,
-                  }}>
-                    Import
-                  </Text>
-                </>
+              Platform.OS === "ios" ? (
+                <SwiftButton
+                  label="Import"
+                  systemImage="square.and.arrow.down"
+                  onPress={() => importSettings()}
+                  modifiers={[labelStyle("iconOnly"), buttonStyle("glass"), buttonBorderShape("circle"), controlSize("large"), tint(colorTheme.headerTextColor)]}
+                />
+              ) : (
+                androidIcons.length > 1 ?
+                  <IconButton onClick={() => importSettings()}>
+                    <Icon source={androidIcons[1]} tint={colorTheme.headerTextColor} size={24} />
+                  </IconButton>
+                  : <></>
               )
             }
-          </Pressable>
+          </Host>
         </View>
 
 
@@ -296,21 +317,16 @@ export function SystemProfiles() {
                         key={`${preset.name}-${preset.createdAt}`}
                         // compose needs one modifier for both presses
                         supportingText={`Modified ${new Date(preset.updatedAt).toLocaleDateString()}`}
-                        trailing={hostIcon(
-                          <View style={{ flexDirection: "row", alignItems: "center", columnGap: 25 }}>
-                            <Pressable hitSlop={15} onPress={() => { setProfileNameForExport(preset.name); setExportOptionsOpen(true); }}>
-                              {({ pressed }) => (
-                                <IonIcons name="share-social-outline" color={pressed ? colorTheme.buttonColor : colorTheme.headerTextColor} size={20} />
-                              )}
-                            </Pressable>
-
-                            <Pressable hitSlop={10} onPress={() => { setProfileNameForEdit(preset.name); setDeleteConfirmationOpen(true) }}>
-                              {({ pressed }) => (
-                                <IonIcons name="close" color={pressed ? colorTheme.buttonColor : colorTheme.headerTextColor} size={20} />
-                              )}
-                            </Pressable>
-                          </View>
-                        )}
+                        trailing={androidIcons.length > 3 &&
+                          <ComposeRow>
+                            <IconButton onClick={() => { setProfileNameForExport(preset.name); setExportOptionsOpen(true); }}>
+                              <Icon source={androidIcons[2]} tint={colorTheme.headerTextColor} size={20} />
+                            </IconButton>
+                            <IconButton onClick={() => { setProfileNameForEdit(preset.name); setDeleteConfirmationOpen(true) }}>
+                              <Icon source={androidIcons[3]} tint={colorTheme.headerTextColor} size={20} />
+                            </IconButton>
+                          </ComposeRow>
+                        }
                         modifiers={[combinedClickable({ onClick: () => setPresetToApply(preset.name), onLongClick: editPreset })]}
                         colors={rowColors}
                       >

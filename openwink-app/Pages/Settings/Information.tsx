@@ -1,12 +1,14 @@
-import { useCallback, useMemo, useState } from "react";
-import { Platform, Text, View } from "react-native";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ImageSourcePropType, Platform, Text, View } from "react-native";
 import { Pressable as Press } from "react-native";
 import { Pressable } from "react-native-gesture-handler";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import * as Application from "expo-application";
 import { FieldGroup, Host, ListItem, RNHostView } from "@expo/ui";
-import { listRowBackground, scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
+import { buttonStyle, imageScale, labelStyle, listRowBackground, scrollContentBackground, tint } from "@expo/ui/swift-ui/modifiers";
+import { Button as SwiftButton } from "@expo/ui/swift-ui";
+import { Icon, IconButton } from "@expo/ui/jetpack-compose";
 
 import { getDevicePasskey, getRunningAppVersion } from "../../helper/Functions";
 import { CommandSequenceBottomSheet, ConfirmationModal } from "../../Components";
@@ -118,6 +120,12 @@ export function Information() {
   const buttonActions = useMemo(() => rawButtonActions.sort((a, b) => a.presses - b.presses), [rawButtonActions]);
 
   const [customCommands, setCustomCommands] = useState([] as CommandOutput[]);
+  const [ellipsisIcon, setEllipsisIcon] = useState(null as ImageSourcePropType | null);
+
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    IonIcons.getImageSource("ellipsis-horizontal", 25, colorTheme.textColor).then((icon) => setEllipsisIcon(icon as ImageSourcePropType));
+  }, []);
 
   useFocusEffect(useCallback(() => {
     const actions = CustomOEMButtonStore.getAll();
@@ -287,16 +295,18 @@ export function Information() {
                           : "Unknown Error"
                       }
                       trailing={
-                        command.command ? hostIcon(
-                          <Press
-                            onPressOut={() => { setDisplayedCommand(command); }}
-                            hitSlop={5}
-                          >
-                            {
-                              ({ pressed }) =>
-                                <IonIcons name="ellipsis-horizontal" color={pressed ? colorTheme.buttonColor : colorTheme.textColor} size={25} />
-                            }
-                          </Press>
+                        command.command ? (
+                          Platform.OS === "ios" ?
+                            <SwiftButton
+                              label="Show Sequence"
+                              systemImage="ellipsis"
+                              onPress={() => { setDisplayedCommand(command); }}
+                              modifiers={[labelStyle("iconOnly"), buttonStyle("borderless"), imageScale("large"), tint(colorTheme.textColor)]}
+                            />
+                            : ellipsisIcon &&
+                            <IconButton onClick={() => { setDisplayedCommand(command); }}>
+                              <Icon source={ellipsisIcon} tint={colorTheme.textColor} size={25} />
+                            </IconButton>
                         ) : undefined
                       }
                       modifiers={rowBackground}

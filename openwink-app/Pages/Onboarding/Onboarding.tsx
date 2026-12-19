@@ -73,7 +73,7 @@ export function Onboarding({
 
 
         <MilestoneProgressBar
-          barHeight={3}
+          barHeight={4}
           currentColor={colorTheme.headerTextColor}
           incompleteColor={`${colorTheme.headerTextColor}50`}
           currentIndex={state.index}

@@ -223,7 +223,6 @@ export function Debugger() {
                   }
                   tooltipTitle="Debug Session"
                   titleStyle={sectionTitle}
-                  iconStyle={{ marginTop: 0 }}
                 />
               </RNHostView>
             </FieldGroup.SectionHeader>
@@ -250,7 +249,6 @@ export function Debugger() {
                   }
                   tooltipTitle="Log Verbosity"
                   titleStyle={sectionTitle}
-                  iconStyle={{ marginTop: 0 }}
                 />
               </RNHostView>
             </FieldGroup.SectionHeader>
@@ -324,7 +322,7 @@ export function Debugger() {
         backgroundColor: colorTheme.debugViewColor,
         marginHorizontal: 16,
         flex: 1,
-        borderRadius: 10,
+        borderRadius: 20,
         flexDirection: "column",
         alignItems: "center",
         padding: 10,
@@ -344,15 +342,15 @@ export function Debugger() {
           }}>
             <Text style={{
               color: colorTheme.headerTextColor,
-              fontSize: 17,
-              fontFamily: "IBMPlexSans_700Bold",
+              fontSize: 16,
+              fontFamily: "IBMPlexSans_500Medium",
             }}>
               Debug Logs
             </Text>
             <Text style={{
               color: colorTheme.disabledButtonColor,
               fontSize: 13,
-              fontFamily: "IBMPlexSans_500Medium",
+              fontFamily: "IBMPlexSans_400Regular",
               marginTop: 2,
             }}>
               ({filteredLogs.length})

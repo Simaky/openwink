@@ -101,11 +101,11 @@ export function Connection() {
             If you are still unable to connect to the module, you are able to contact us{" "}
             <Text
               style={{
-                color: "#99c3ff",
+                color: colorTheme.headerTextColor,
                 fontWeight: "500",
                 textAlign: "right",
                 textDecorationLine: "underline",
-                textDecorationColor: "#99c3ff",
+                textDecorationColor: colorTheme.headerTextColor,
               }}
               onPress={() => { }}
             >
@@ -114,11 +114,11 @@ export function Connection() {
             , or submit a detailed issue report{" "}
             <Text
               style={{
-                color: "#99c3ff",
+                color: colorTheme.headerTextColor,
                 fontWeight: "500",
                 textAlign: "right",
                 textDecorationLine: "underline",
-                textDecorationColor: "#99c3ff",
+                textDecorationColor: colorTheme.headerTextColor,
               }}
               onPress={() => Linking.openURL("https://github.com/seasaltsaige/openwink/issues/new")}
             >

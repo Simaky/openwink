@@ -136,7 +136,6 @@ export function AuxButtons() {
                     }
                     tooltipTitle="Auxiliary Buttons"
                     titleStyle={{ fontSize: 16, fontFamily: "IBMPlexSans_500Medium" }}
-                    iconStyle={{ marginTop: 0 }}
                   />
                 </RNHostView>
               </FieldGroup.SectionHeader>

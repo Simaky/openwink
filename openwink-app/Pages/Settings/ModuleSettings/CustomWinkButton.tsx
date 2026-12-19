@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import { Platform, Pressable, Text, View } from "react-native";
+import { ImageSourcePropType, Platform, Text, View } from "react-native";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect, useNavigation, usePreventRemove } from "@react-navigation/native";
 import { FieldGroup, Host, ListItem, RNHostView, Row, Slider, Spacer, Switch, Text as NativeText } from "@expo/ui";
 import { buttonStyle, contentShape, disabled, foregroundStyle, imageScale, labelStyle, listRowBackground, scrollContentBackground, shapes, tint } from "@expo/ui/swift-ui/modifiers";
 import { Button as SwiftButton, HStack, Spacer as SwiftSpacer, Text as SwiftText, VStack } from "@expo/ui/swift-ui";
 import { fillMaxWidth } from "@expo/ui/jetpack-compose/modifiers";
+import { Icon, IconButton } from "@expo/ui/jetpack-compose";
 
 import { CustomOEMButtonStore } from "../../../Storage";
 import { CustomButtonAction, Presses } from "../../../helper/Types";
@@ -58,6 +59,13 @@ export function CustomWinkButton() {
   useEffect(() => {
     setMin(Math.min(MAX, buttonDelay));
   }, [buttonDelay]);
+
+  const [androidIcon, setAndroidIcon] = useState(null as ImageSourcePropType | null);
+
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    IonIcons.getImageSource("close", 21, colorTheme.textColor).then((icon) => setAndroidIcon(icon as ImageSourcePropType));
+  }, []);
 
   const { isConnected } = useBleConnection();
   // const isConnected = true;
@@ -175,7 +183,6 @@ export function CustomWinkButton() {
                     }
                     tooltipTitle="Headlights Bypass"
                     titleStyle={sectionTitle}
-                    iconStyle={{ marginTop: 0 }}
                   />
                 </RNHostView>
               </FieldGroup.SectionHeader>
@@ -203,7 +210,6 @@ export function CustomWinkButton() {
                     }
                     tooltipTitle="Press Interval"
                     titleStyle={sectionTitle}
-                    iconStyle={{ marginTop: 0 }}
                   />
                 </RNHostView>
               </FieldGroup.SectionHeader>
@@ -243,7 +249,6 @@ export function CustomWinkButton() {
                     }
                     tooltipTitle="Button Actions"
                     titleStyle={sectionTitle}
-                    iconStyle={{ marginTop: 0 }}
                   />
                 </RNHostView>
               </FieldGroup.SectionHeader>
@@ -291,26 +296,18 @@ export function CustomWinkButton() {
                         setModalVisible(true);
                       }}
                       supportingText={action.customCommand ? (action.customCommand.name || "Deleted Command") : action.behaviorHumanReadable}
-                      trailing={hostIcon(
-                        <Pressable
-                          disabled={(!isConnected || !oemCustomButtonEnabled)}
-                          onPress={() => deleteButtonActionLocal(action)}
-                          hitSlop={10}
+                      trailing={androidIcon &&
+                        <IconButton
+                          enabled={isConnected && oemCustomButtonEnabled}
+                          onClick={() => deleteButtonActionLocal(action)}
                         >
-                          {
-                            ({ pressed }) => (
-                              <IonIcons
-                                color={(!isConnected || !oemCustomButtonEnabled) ?
-                                  colorTheme.disabledButtonColor :
-                                  pressed ?
-                                    colorTheme.buttonColor :
-                                    colorTheme.textColor}
-                                name="close" size={21}
-                              />
-                            )
-                          }
-                        </Pressable>
-                      )}
+                          <Icon
+                            source={androidIcon}
+                            tint={(!isConnected || !oemCustomButtonEnabled) ? colorTheme.disabledButtonColor : colorTheme.textColor}
+                            size={21}
+                          />
+                        </IconButton>
+                      }
                       modifiers={rowBackground}
                       colors={rowColors}
                     >

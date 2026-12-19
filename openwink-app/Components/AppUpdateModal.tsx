@@ -104,153 +104,204 @@ export function AppUpdateModal({
 
   const busy = modalState === ModalState.UPDATE || updateStatus === UPDATE_STATUS.INSTALLING;
 
-  // ios uses the system text styles, compose the m3 type scale
-  const title = (text: string) => Platform.OS === "android" ?
-    <Text textStyle={{ color: colorTheme.headerTextColor, fontSize: 24 }}>{text}</Text>
-    : <SwiftText modifiers={[font({ textStyle: "title2", weight: "bold" }), foregroundStyle(colorTheme.headerTextColor)]}>{text}</SwiftText>;
-
-  const secondary = (text: string) => Platform.OS === "android" ?
-    <Text textStyle={{ color: `${colorTheme.textColor}B3`, fontSize: 14 }}>{text}</Text>
-    : <SwiftText modifiers={[font({ textStyle: "subheadline" }), foregroundStyle({ type: "hierarchical", style: "secondary" })]}>{text}</SwiftText>;
-
-  const body = (text: string) => Platform.OS === "android" ?
-    <Text textStyle={{ color: colorTheme.textColor, fontSize: 14 }} numberOfLines={10}>{text}</Text>
-    : <SwiftText modifiers={[font({ textStyle: "body" }), foregroundStyle(colorTheme.textColor), multilineTextAlignment("leading"), frame({ maxWidth: Infinity, alignment: "leading" })]}>{text}</SwiftText>;
-
-  const header = (text: string, sub: string, onClose: (() => void) | null) => Platform.OS === "android" ?
-    <Column spacing={8} style={{ width: "100%" }}>
-      {title(text)}
-      {secondary(sub)}
-    </Column>
-    : <HStack alignment="top">
-      <VStack alignment="leading" spacing={4}>
-        <Image systemName="arrow.down.app.fill" size={40} color={colorTheme.headerTextColor} />
-        {title(text)}
-        {secondary(sub)}
-      </VStack>
-      <Spacer />
-      {
-        onClose !== null &&
-        <Button role="close" onPress={onClose} modifiers={[buttonStyle("glass"), buttonBorderShape("circle")]} />
-      }
-    </HStack>;
-
-  const scroll = (children: React.ReactNode) => Platform.OS === "android" ?
-    <Column spacing={12} style={{ width: "100%" }}>{children}</Column>
-    : <ScrollView>
-      <VStack alignment="leading" spacing={12}>{children}</VStack>
-    </ScrollView>;
-
-  // compose takes the button colours from the theme, ios keeps glass
-  const actions = (primary: string | null, onPrimary: () => void, onNotNow: () => void) => Platform.OS === "android" ?
-    <Column spacing={8} style={{ width: "100%" }}>
-      {
-        primary !== null &&
-        <ComposeButton
-          modifiers={[fillMaxWidth()]}
-          onClick={onPrimary}
-          colors={{ containerColor: colorTheme.buttonColor, contentColor: colorTheme.buttonTextColor }}
-        >
-          <Text>{primary}</Text>
-        </ComposeButton>
-      }
-      <FilledTonalButton
-        modifiers={[fillMaxWidth()]}
-        onClick={onNotNow}
-        colors={{ containerColor: colorTheme.backgroundPrimaryColor, contentColor: colorTheme.headerTextColor }}
-      >
-        <Text>Not Now</Text>
-      </FilledTonalButton>
-    </Column>
-    : <VStack spacing={8}>
-      {
-        primary !== null &&
-        <Button modifiers={[buttonStyle("glassProminent"), controlSize("large")]} onPress={onPrimary}>
-          <SwiftText modifiers={[font({ textStyle: "headline" }), foregroundStyle(colorTheme.buttonTextColor), frame({ maxWidth: Infinity })]}>{primary}</SwiftText>
-        </Button>
-      }
-      <Button modifiers={[buttonStyle("plain")]} onPress={onNotNow}>
-        <SwiftText modifiers={[foregroundStyle(colorTheme.headerTextColor), frame({ maxWidth: Infinity }), padding({ vertical: 12 }), contentShape(shapes.rectangle())]}>Not Now</SwiftText>
-      </Button>
-    </VStack>;
-
-  const warning = (text: string) => Platform.OS === "android" ?
-    <Row spacing={5} alignment="center">
-      <RNHostView matchContents>
-        <IonIcons
-          name="warning-outline"
-          color={colorTheme.warning}
-          size={15}
-        />
-      </RNHostView>
-      <Text textStyle={{ color: colorTheme.warning, fontSize: 12 }}>
-        {text}
-      </Text>
-    </Row>
-    : <HStack spacing={6}>
-      <Image systemName="exclamationmark.triangle.fill" size={13} color={colorTheme.warning} />
-      <SwiftText modifiers={[font({ textStyle: "footnote" }), foregroundStyle(colorTheme.warning)]}>{text}</SwiftText>
-    </HStack>;
-
+  // ios uses the system text styles and glass, compose the m3 type scale and theme button colours
   const content = updateInfo !== null && (
-    <Column spacing={Platform.OS === "android" ? 16 : 20} style={{ width: "100%" }}>
-      {
-        modalState === ModalState.DESCRIPTION ? (
-          <>
-            {header("Update OpenWink App", `Update v${updateInfo.version}`, () => close(true))}
+    Platform.OS === "android" ? (
+      <Column spacing={16} style={{ width: "100%" }}>
+        {
+          modalState === ModalState.DESCRIPTION ? (
+            <>
+              <Column spacing={8} style={{ width: "100%" }}>
+                <Text textStyle={{ color: colorTheme.headerTextColor, fontSize: 24 }}>Update OpenWink App</Text>
+                <Text textStyle={{ color: `${colorTheme.textColor}B3`, fontSize: 14 }}>{`Update v${updateInfo.version}`}</Text>
+              </Column>
 
-            {scroll(body(updateInfo.description))}
+              <Column spacing={12} style={{ width: "100%" }}>
+                <Text textStyle={{ color: colorTheme.textColor, fontSize: 14 }} numberOfLines={10}>{updateInfo.description}</Text>
+              </Column>
 
-            {
-              actions(
-                updateInfo.requiresStoreUpdate
-                  ? Platform.OS === "ios"
-                    ? "Open App Store"
-                    : "Open Play Store"
-                  : "Install Update",
-                __startUpdate,
-                () => close(true),
-              )
-            }
-          </>
-        ) : modalState === ModalState.ERROR_FIRMWARE_VERSION ? (
-          <>
-            {header("Module Firmware Out of Date", `Upgrading OpenWink App\nv${currentAppVersion} → v${updateInfo.version}`, () => close(false))}
+              <Column spacing={8} style={{ width: "100%" }}>
+                <ComposeButton
+                  modifiers={[fillMaxWidth()]}
+                  onClick={__startUpdate}
+                  colors={{ containerColor: colorTheme.buttonColor, contentColor: colorTheme.buttonTextColor }}
+                >
+                  <Text>{updateInfo.requiresStoreUpdate ? "Open Play Store" : "Install Update"}</Text>
+                </ComposeButton>
+                <FilledTonalButton
+                  modifiers={[fillMaxWidth()]}
+                  onClick={() => close(true)}
+                  colors={{ containerColor: colorTheme.backgroundPrimaryColor, contentColor: colorTheme.headerTextColor }}
+                >
+                  <Text>Not Now</Text>
+                </FilledTonalButton>
+              </Column>
+            </>
+          ) : modalState === ModalState.ERROR_FIRMWARE_VERSION ? (
+            <>
+              <Column spacing={8} style={{ width: "100%" }}>
+                <Text textStyle={{ color: colorTheme.headerTextColor, fontSize: 24 }}>Module Firmware Out of Date</Text>
+                <Text textStyle={{ color: `${colorTheme.textColor}B3`, fontSize: 14 }}>{`Upgrading OpenWink App\nv${currentAppVersion} → v${updateInfo.version}`}</Text>
+              </Column>
 
-            {
-              scroll(body(`Module firmware v${updateInfo.minFirmwareVersion} is required before proceeding with this app update.${knownFirmwareVersion
-                ? ` (Current: v${knownFirmwareVersion})`
-                : " Please connect to your module and update its firmware first."}`))
-            }
+              <Column spacing={12} style={{ width: "100%" }}>
+                <Text textStyle={{ color: colorTheme.textColor, fontSize: 14 }} numberOfLines={10}>
+                  {`Module firmware v${updateInfo.minFirmwareVersion} is required before proceeding with this app update.${knownFirmwareVersion
+                    ? ` (Current: v${knownFirmwareVersion})`
+                    : " Please connect to your module and update its firmware first."}`}
+                </Text>
+              </Column>
 
-            {
-              actions(
-                onRequestModuleUpdate ? "Update Module" : null,
-                () => {
-                  close(false);
-                  onRequestModuleUpdate?.();
-                },
-                () => close(false),
-              )
-            }
-          </>
-        ) : (
-          <>
-            {header("Installing App Update...", `v${currentAppVersion} → v${updateInfo.version}`, null)}
+              <Column spacing={8} style={{ width: "100%" }}>
+                {
+                  onRequestModuleUpdate &&
+                  <ComposeButton
+                    modifiers={[fillMaxWidth()]}
+                    onClick={() => {
+                      close(false);
+                      onRequestModuleUpdate?.();
+                    }}
+                    colors={{ containerColor: colorTheme.buttonColor, contentColor: colorTheme.buttonTextColor }}
+                  >
+                    <Text>Update Module</Text>
+                  </ComposeButton>
+                }
+                <FilledTonalButton
+                  modifiers={[fillMaxWidth()]}
+                  onClick={() => close(false)}
+                  colors={{ containerColor: colorTheme.backgroundPrimaryColor, contentColor: colorTheme.headerTextColor }}
+                >
+                  <Text>Not Now</Text>
+                </FilledTonalButton>
+              </Column>
+            </>
+          ) : (
+            <>
+              <Column spacing={8} style={{ width: "100%" }}>
+                <Text textStyle={{ color: colorTheme.headerTextColor, fontSize: 24 }}>Installing App Update...</Text>
+                <Text textStyle={{ color: `${colorTheme.textColor}B3`, fontSize: 14 }}>{`v${currentAppVersion} → v${updateInfo.version}`}</Text>
+              </Column>
 
-            {
-              Platform.OS === "android" ?
-                <CircularProgressIndicator color={colorTheme.buttonColor} strokeWidth={3} modifiers={[size(24, 24)]} />
-                : <ProgressView />
-            }
+              <CircularProgressIndicator color={colorTheme.buttonColor} strokeWidth={3} modifiers={[size(24, 24)]} />
 
-            {scroll(body(updateInfo.description))}
+              <Column spacing={12} style={{ width: "100%" }}>
+                <Text textStyle={{ color: colorTheme.textColor, fontSize: 14 }} numberOfLines={10}>{updateInfo.description}</Text>
+              </Column>
 
-            {warning("The app will automatically restart once the update finishes.")}
-          </>
-        )
-      }
-    </Column>
+              <Row spacing={5} alignment="center">
+                <RNHostView matchContents>
+                  <IonIcons
+                    name="warning-outline"
+                    color={colorTheme.warning}
+                    size={15}
+                  />
+                </RNHostView>
+                <Text textStyle={{ color: colorTheme.warning, fontSize: 12 }}>
+                  The app will automatically restart once the update finishes.
+                </Text>
+              </Row>
+            </>
+          )
+        }
+      </Column>
+    ) : (
+      <Column spacing={20} style={{ width: "100%" }}>
+        {
+          modalState === ModalState.DESCRIPTION ? (
+            <>
+              <HStack alignment="top">
+                <VStack alignment="leading" spacing={4}>
+                  <Image systemName="arrow.down.app.fill" size={40} color={colorTheme.headerTextColor} />
+                  <SwiftText modifiers={[font({ textStyle: "title2", weight: "bold" }), foregroundStyle(colorTheme.headerTextColor)]}>Update OpenWink App</SwiftText>
+                  <SwiftText modifiers={[font({ textStyle: "subheadline" }), foregroundStyle({ type: "hierarchical", style: "secondary" })]}>{`Update v${updateInfo.version}`}</SwiftText>
+                </VStack>
+                <Spacer />
+                <Button role="close" onPress={() => close(true)} modifiers={[buttonStyle("glass"), buttonBorderShape("circle")]} />
+              </HStack>
+
+              <ScrollView>
+                <VStack alignment="leading" spacing={12}>
+                  <SwiftText modifiers={[font({ textStyle: "body" }), foregroundStyle(colorTheme.textColor), multilineTextAlignment("leading"), frame({ maxWidth: Infinity, alignment: "leading" })]}>{updateInfo.description}</SwiftText>
+                </VStack>
+              </ScrollView>
+
+              <VStack spacing={8}>
+                <Button modifiers={[buttonStyle("glassProminent"), controlSize("large")]} onPress={__startUpdate}>
+                  <SwiftText modifiers={[font({ textStyle: "headline" }), foregroundStyle(colorTheme.buttonTextColor), frame({ maxWidth: Infinity })]}>{updateInfo.requiresStoreUpdate ? "Open App Store" : "Install Update"}</SwiftText>
+                </Button>
+                <Button modifiers={[buttonStyle("plain")]} onPress={() => close(true)}>
+                  <SwiftText modifiers={[foregroundStyle(colorTheme.headerTextColor), frame({ maxWidth: Infinity }), padding({ vertical: 12 }), contentShape(shapes.rectangle())]}>Not Now</SwiftText>
+                </Button>
+              </VStack>
+            </>
+          ) : modalState === ModalState.ERROR_FIRMWARE_VERSION ? (
+            <>
+              <HStack alignment="top">
+                <VStack alignment="leading" spacing={4}>
+                  <Image systemName="arrow.down.app.fill" size={40} color={colorTheme.headerTextColor} />
+                  <SwiftText modifiers={[font({ textStyle: "title2", weight: "bold" }), foregroundStyle(colorTheme.headerTextColor)]}>Module Firmware Out of Date</SwiftText>
+                  <SwiftText modifiers={[font({ textStyle: "subheadline" }), foregroundStyle({ type: "hierarchical", style: "secondary" })]}>{`Upgrading OpenWink App\nv${currentAppVersion} → v${updateInfo.version}`}</SwiftText>
+                </VStack>
+                <Spacer />
+                <Button role="close" onPress={() => close(false)} modifiers={[buttonStyle("glass"), buttonBorderShape("circle")]} />
+              </HStack>
+
+              <ScrollView>
+                <VStack alignment="leading" spacing={12}>
+                  <SwiftText modifiers={[font({ textStyle: "body" }), foregroundStyle(colorTheme.textColor), multilineTextAlignment("leading"), frame({ maxWidth: Infinity, alignment: "leading" })]}>
+                    {`Module firmware v${updateInfo.minFirmwareVersion} is required before proceeding with this app update.${knownFirmwareVersion
+                      ? ` (Current: v${knownFirmwareVersion})`
+                      : " Please connect to your module and update its firmware first."}`}
+                  </SwiftText>
+                </VStack>
+              </ScrollView>
+
+              <VStack spacing={8}>
+                {
+                  onRequestModuleUpdate &&
+                  <Button
+                    modifiers={[buttonStyle("glassProminent"), controlSize("large")]}
+                    onPress={() => {
+                      close(false);
+                      onRequestModuleUpdate?.();
+                    }}
+                  >
+                    <SwiftText modifiers={[font({ textStyle: "headline" }), foregroundStyle(colorTheme.buttonTextColor), frame({ maxWidth: Infinity })]}>Update Module</SwiftText>
+                  </Button>
+                }
+                <Button modifiers={[buttonStyle("plain")]} onPress={() => close(false)}>
+                  <SwiftText modifiers={[foregroundStyle(colorTheme.headerTextColor), frame({ maxWidth: Infinity }), padding({ vertical: 12 }), contentShape(shapes.rectangle())]}>Not Now</SwiftText>
+                </Button>
+              </VStack>
+            </>
+          ) : (
+            <>
+              <HStack alignment="top">
+                <VStack alignment="leading" spacing={4}>
+                  <Image systemName="arrow.down.app.fill" size={40} color={colorTheme.headerTextColor} />
+                  <SwiftText modifiers={[font({ textStyle: "title2", weight: "bold" }), foregroundStyle(colorTheme.headerTextColor)]}>Installing App Update...</SwiftText>
+                  <SwiftText modifiers={[font({ textStyle: "subheadline" }), foregroundStyle({ type: "hierarchical", style: "secondary" })]}>{`v${currentAppVersion} → v${updateInfo.version}`}</SwiftText>
+                </VStack>
+                <Spacer />
+              </HStack>
+
+              <ProgressView />
+
+              <ScrollView>
+                <VStack alignment="leading" spacing={12}>
+                  <SwiftText modifiers={[font({ textStyle: "body" }), foregroundStyle(colorTheme.textColor), multilineTextAlignment("leading"), frame({ maxWidth: Infinity, alignment: "leading" })]}>{updateInfo.description}</SwiftText>
+                </VStack>
+              </ScrollView>
+
+              <HStack spacing={6}>
+                <Image systemName="exclamationmark.triangle.fill" size={13} color={colorTheme.warning} />
+                <SwiftText modifiers={[font({ textStyle: "footnote" }), foregroundStyle(colorTheme.warning)]}>The app will automatically restart once the update finishes.</SwiftText>
+              </HStack>
+            </>
+          )
+        }
+      </Column>
+    )
   );
 
   return (

@@ -163,6 +163,7 @@ export function SleepyEyeSettings() {
             </>
           }
           tooltipTitle="Headlight Position"
+          titleStyle={{ marginLeft: 16 }}
         />
 
         <View
@@ -239,7 +240,7 @@ export function SleepyEyeSettings() {
                   }]
                 }]}
                 content={
-                  <>
+                  <View>
                     <Text
                       style={theme.tooltipContainerText}
                     >
@@ -335,7 +336,7 @@ export function SleepyEyeSettings() {
                         )}
                       </Pressable>
                     </View>
-                  </>
+                  </View>
                 }
                 closeOnBackgroundInteraction={false}
                 closeOnContentInteraction={false}
@@ -436,7 +437,7 @@ export function SleepyEyeSettings() {
                 }]
               }]}
               content={
-                <>
+                <View>
                   <Text
                     style={theme.tooltipContainerText}
                   >
@@ -505,7 +506,7 @@ export function SleepyEyeSettings() {
                       )}
                     </Pressable>
                   </View>
-                </>
+                </View>
               }
               closeOnBackgroundInteraction={false}
               closeOnContentInteraction={false}
@@ -672,7 +673,7 @@ export function SleepyEyeSettings() {
             }]}
 
             content={
-              <>
+              <View>
                 <Text
                   style={theme.tooltipContainerText}
                 >
@@ -741,7 +742,7 @@ export function SleepyEyeSettings() {
                     )}
                   </Pressable>
                 </View>
-              </>
+              </View>
             }
             placement="bottom"
             closeOnBackgroundInteraction={false}
@@ -802,7 +803,6 @@ export function SleepyEyeSettings() {
                     }
                     tooltipTitle="Quick Presets"
                     titleStyle={{ fontSize: 16, fontFamily: "IBMPlexSans_500Medium" }}
-                    iconStyle={{ marginTop: 0 }}
                   />
                 </RNHostView>
               </FieldGroup.SectionHeader>

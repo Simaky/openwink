@@ -1,4 +1,4 @@
-import { Text } from "react-native";
+import { Image, Platform, Text } from "react-native";
 import { AccordionDropdown } from "../../../../Components";
 import { useColorTheme } from "../../../../hooks/useColorTheme";
 import { AppThemeSVG } from "../../../../Components/SVG";
@@ -22,7 +22,14 @@ export function Theme() {
             Navigate to the Settings page, then press on the button labeled "Application Theme" as shown.
           </Text>
 
-          <AppThemeSVG />
+          {
+            Platform.OS === "android" ?
+              <Image
+                source={require("../../../../assets/help/android/AppTheme.png")}
+                style={{ width: "100%", height: undefined, aspectRatio: 720 / 106, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
+              />
+              : <AppThemeSVG />
+          }
 
           <Text
             style={{

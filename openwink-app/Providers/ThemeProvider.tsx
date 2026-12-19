@@ -461,13 +461,13 @@ function createThemeStyles(themeColors: ThemeColors, insets: EdgeInsets) {
       display: "flex",
       flexDirection: "row",
       alignItems: "center",
-      justifyContent: "space-evenly",
-      columnGap: 10,
+      alignSelf: "flex-start",
+      columnGap: 6,
     },
     tooltipText: {
       color: themeColors.headerTextColor,
-      fontFamily: "IBMPlexSans_700Bold",
-      fontSize: 22,
+      fontFamily: "IBMPlexSans_500Medium",
+      fontSize: 16,
     },
     rangeSliderButtonsView: {
       display: "flex",

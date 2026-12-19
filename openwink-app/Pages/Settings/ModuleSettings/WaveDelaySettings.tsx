@@ -144,7 +144,6 @@ export function WaveDelaySettings() {
                   }
                   tooltipTitle="Delay Percentage"
                   titleStyle={sectionTitle}
-                  iconStyle={{ marginTop: 0 }}
                 />
               </RNHostView>
             </FieldGroup.SectionHeader>
@@ -193,7 +192,6 @@ export function WaveDelaySettings() {
                   }
                   tooltipTitle="Delay Presets"
                   titleStyle={sectionTitle}
-                  iconStyle={{ marginTop: 0 }}
                 />
               </RNHostView>
             </FieldGroup.SectionHeader>

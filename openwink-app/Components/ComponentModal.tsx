@@ -2,9 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Platform, Pressable, TextInput, View } from "react-native";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import { BottomSheet, Button, Column, FieldGroup, Host, ListItem, RNHostView, Text } from "@expo/ui";
-import { Button as ComposeButton, FilledTonalButton, SegmentedButton, SingleChoiceSegmentedButtonRow } from "@expo/ui/jetpack-compose";
+import { Button as ComposeButton, FilledTonalButton, RadioButton, SegmentedButton, SingleChoiceSegmentedButtonRow } from "@expo/ui/jetpack-compose";
 import { fillMaxWidth } from "@expo/ui/jetpack-compose/modifiers";
-import { Button as SwiftButton, HStack, Picker, Spacer, Text as SwiftText } from "@expo/ui/swift-ui";
+import { Button as SwiftButton, HStack, Image, Picker, Spacer, Text as SwiftText } from "@expo/ui/swift-ui";
 import { buttonBorderShape, buttonStyle, contentShape, controlSize, font, foregroundStyle, frame, listRowBackground, padding, pickerStyle, scrollContentBackground, shapes, tag } from "@expo/ui/swift-ui/modifiers";
 
 import { buttonBehaviorMap, buttonBehaviorMapReversed, DefaultCommandValue, DefaultCommandValueEnglish, MAX_CUSTOM_CMD_DELAY_MS } from "../helper/Constants";
@@ -86,9 +86,6 @@ export function ComponentModal({
   }
 
   const canSubmit = selectedCommand !== null || delay > 0;
-
-  // ios wraps row icons itself, compose stretches them unless hosted
-  const hostIcon = (icon: React.ReactElement) => Platform.OS === "android" ? <RNHostView matchContents>{icon}</RNHostView> : icon;
 
   return (
     <Host
@@ -182,9 +179,15 @@ export function ComponentModal({
                       <ListItem
                         key={action}
                         onPress={() => { setSelectedCommand(action); setDelay(0); }}
-                        trailing={hostIcon(
-                          <IonIcons name={action === selectedCommand ? "radio-button-on-outline" : "radio-button-off-outline"} color={action === selectedCommand ? colorTheme.headerTextColor : colorTheme.disabledButtonColor} size={22} />
-                        )}
+                        trailing={
+                          Platform.OS === "android" ?
+                            <RadioButton
+                              selected={action === selectedCommand}
+                              onClick={() => { setSelectedCommand(action); setDelay(0); }}
+                              colors={{ selectedColor: colorTheme.headerTextColor, unselectedColor: colorTheme.disabledButtonColor }}
+                            />
+                            : action === selectedCommand ? <Image systemName="checkmark" color={colorTheme.headerTextColor} /> : undefined
+                        }
                         modifiers={Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor)] : undefined}
                         colors={{ containerColor: colorTheme.backgroundSecondaryColor }}
                       >

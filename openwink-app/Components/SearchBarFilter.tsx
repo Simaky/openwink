@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import { Platform, Pressable, View } from "react-native";
-import { TextInput } from "react-native-gesture-handler";
+import { ImageSourcePropType, Platform } from "react-native";
 import IonIcons from "@expo/vector-icons/Ionicons";
-import Octicons from "@react-native-vector-icons/octicons";
 import { BottomSheet, Checkbox, Column, FieldGroup, Host, ListItem, Switch, Text } from "@expo/ui";
-import { Button as SwiftButton, HStack, Spacer, Text as SwiftText } from "@expo/ui/swift-ui";
-import { buttonBorderShape, buttonStyle, font, foregroundStyle, listRowBackground, padding, scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
+import { Button as SwiftButton, HStack, Image, Spacer, Text as SwiftText, TextField } from "@expo/ui/swift-ui";
+import { buttonBorderShape, buttonStyle, controlSize, font, foregroundStyle, glassEffect, labelStyle, listRowBackground, padding, scrollContentBackground, tint } from "@expo/ui/swift-ui/modifiers";
+import { DockedSearchBar, Icon, IconButton, Text as ComposeText } from "@expo/ui/jetpack-compose";
+import { fillMaxWidth } from "@expo/ui/jetpack-compose/modifiers";
 
 import { useColorTheme } from "../hooks/useColorTheme";
 
@@ -85,6 +85,15 @@ export function SearchBarFilter<
   const [__filters, __setFilters] = useState([] as (T[number])[]);
   const [__fitlerText, __setFilterText] = useState("");
   const [filterType, setFilterType] = useState("narrow" as "narrow" | "inclusive");
+  const [androidIcons, setAndroidIcons] = useState([] as ImageSourcePropType[]);
+
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    Promise.all([
+      IonIcons.getImageSource("search", 24, colorTheme.textColor),
+      IonIcons.getImageSource("options-outline", 24, colorTheme.headerTextColor),
+    ]).then((icons) => setAndroidIcons(icons as ImageSourcePropType[]));
+  }, []);
 
   const createFilteredItems = () => {
     const fitleredByName: K = [] as any;
@@ -139,34 +148,60 @@ export function SearchBarFilter<
 
   return (
     <>
-      <View style={{ position: "relative", width: "80%" }}>
-        <TextInput
-          style={{
-            height: 40,
-            backgroundColor: backgroundColor ? backgroundColor : colorTheme.backgroundSecondaryColor,
-            paddingHorizontal: 40,
-            paddingRight: 10,
-            borderRadius: 100,
-            fontFamily: "IBMPlexSans_400Regular",
-            color: colorTheme.textColor,
-          }}
-          onChangeText={__onFilterTextChange}
-          placeholderTextColor={colorTheme.disabledButtonColor}
-          placeholder={placeholderText}
-        />
-        <IonIcons name="search" size={20} color={colorTheme.textColor} style={{ position: "absolute", left: 12, top: 10, }} />
-      </View>
+      <Host
+        matchContents={{ vertical: true }}
+        style={{ width: "80%", flexShrink: 1 }}
+        colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
+        seedColor={colorTheme.buttonColor}
+      >
+        {
+          Platform.OS === "ios" ? (
+            <HStack
+              spacing={8}
+              modifiers={[padding({ horizontal: 14, vertical: 10 }), glassEffect({ glass: { variant: "regular", interactive: true, tint: backgroundColor }, shape: "capsule" })]}
+            >
+              <Image systemName="magnifyingglass" modifiers={[foregroundStyle({ type: "hierarchical", style: "secondary" })]} />
+              <TextField placeholder={placeholderText} onTextChange={__onFilterTextChange} />
+            </HStack>
+          ) : (
+            <DockedSearchBar key={androidIcons.length} onQueryChange={__onFilterTextChange} modifiers={[fillMaxWidth()]}>
+              <DockedSearchBar.Placeholder>
+                <ComposeText>{placeholderText}</ComposeText>
+              </DockedSearchBar.Placeholder>
+              {
+                androidIcons.length > 0 &&
+                <DockedSearchBar.LeadingIcon>
+                  <Icon source={androidIcons[0]} size={24} />
+                </DockedSearchBar.LeadingIcon>
+              }
+            </DockedSearchBar>
+          )
+        }
+      </Host>
       {
         useFilters ?
-          <Pressable
-            hitSlop={10}
-            onPress={() => setFiltersOpen(true)}
+          <Host
+            matchContents
+            colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
+            seedColor={colorTheme.buttonColor}
           >
             {
-              ({ pressed }) =>
-                <Octicons name="sliders" size={23} color={pressed ? colorTheme.buttonColor : colorTheme.textColor} />
+              Platform.OS === "ios" ? (
+                <SwiftButton
+                  label={filterTitleText}
+                  systemImage="line.3.horizontal.decrease"
+                  onPress={() => setFiltersOpen(true)}
+                  modifiers={[labelStyle("iconOnly"), buttonStyle("glass"), buttonBorderShape("circle"), controlSize("large"), tint(colorTheme.headerTextColor)]}
+                />
+              ) : (
+                androidIcons.length > 1 ?
+                  <IconButton onClick={() => setFiltersOpen(true)}>
+                    <Icon source={androidIcons[1]} tint={colorTheme.headerTextColor} size={24} />
+                  </IconButton>
+                  : <></>
+              )
             }
-          </Pressable>
+          </Host>
           : <></>
       }
 

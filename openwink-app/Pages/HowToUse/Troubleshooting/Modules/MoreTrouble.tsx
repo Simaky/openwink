@@ -1,9 +1,12 @@
-import { Linking, Pressable, Text, View } from "react-native";
+import { Linking, Platform, Text } from "react-native";
+import { Host } from "@expo/ui";
+import { Button as SwiftButton, Text as SwiftText, VStack } from "@expo/ui/swift-ui";
+import { buttonStyle, controlSize, foregroundStyle, frame } from "@expo/ui/swift-ui/modifiers";
+import { Button as ComposeButton, FilledTonalButton, FlowRow, Text as ComposeText } from "@expo/ui/jetpack-compose";
 import { AccordionDropdown } from "../../../../Components";
 import { useColorTheme } from "../../../../hooks/useColorTheme";
-import IonIcons from "@expo/vector-icons/Ionicons";
 export function MoreTrouble() {
-  const { colorTheme } = useColorTheme();
+  const { colorTheme, themeName } = useColorTheme();
   return (
     <AccordionDropdown
       headerText="Still Having Trouble?"
@@ -21,82 +24,49 @@ export function MoreTrouble() {
           </Text>
 
 
-          <View
-            style={{
-              width: "100%",
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "space-evenly",
-              flexWrap: "wrap",
-              rowGap: 10,
-            }}
+          <Host
+            matchContents={{ vertical: true }}
+            style={{ width: "100%" }}
+            colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
+            seedColor={colorTheme.buttonColor}
           >
-
-            <Pressable
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "center",
-                columnGap: 10,
-              }}
-              onPress={() => {
-                // TBA
-              }}
-            >
-              {({ pressed }) => (
-                <>
-                  <Text
-                    style={{
-                      color: pressed ? colorTheme.buttonColor : colorTheme.headerTextColor,
-                      fontWeight: "500",
-                      fontSize: 17,
+            {
+              Platform.OS === "ios" ? (
+                <VStack spacing={8}>
+                  <SwiftButton
+                    modifiers={[buttonStyle("glass"), controlSize("large")]}
+                    onPress={() => {
+                      // TBA
                     }}
                   >
-                    Contact Us
-                  </Text>
-
-                  <IonIcons
-                    name="arrow-forward-outline"
-                    size={18}
-                    color={pressed ? colorTheme.buttonColor : colorTheme.headerTextColor}
-                    style={{ marginTop: 4, }}
-                  />
-                </>
-              )}
-            </Pressable>
-
-            <Pressable
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "center",
-                columnGap: 10,
-              }}
-              onPress={() => Linking.openURL("https://github.com/seasaltsaige/openwink/issues/new")}
-            >
-              {({ pressed }) => (
-                <>
-                  <Text
-                    style={{
-                      color: pressed ? colorTheme.buttonColor : colorTheme.headerTextColor,
-                      fontWeight: "500",
-                      fontSize: 17,
+                    <SwiftText modifiers={[foregroundStyle(colorTheme.headerTextColor), frame({ maxWidth: Infinity })]}>Contact Us</SwiftText>
+                  </SwiftButton>
+                  <SwiftButton
+                    modifiers={[buttonStyle("glassProminent"), controlSize("large")]}
+                    onPress={() => Linking.openURL("https://github.com/seasaltsaige/openwink/issues/new")}
+                  >
+                    <SwiftText modifiers={[foregroundStyle(colorTheme.buttonTextColor), frame({ maxWidth: Infinity })]}>Submit an Issue</SwiftText>
+                  </SwiftButton>
+                </VStack>
+              ) : (
+                <FlowRow horizontalArrangement={{ spacedBy: 8 }} verticalArrangement={{ spacedBy: 8 }}>
+                  <FilledTonalButton
+                    onClick={() => {
+                      // TBA
                     }}
                   >
-                    Submit an Issue
-                  </Text>
-
-                  <IonIcons
-                    name="arrow-forward-outline"
-                    size={18}
-                    color={pressed ? colorTheme.buttonColor : colorTheme.headerTextColor}
-                    style={{ marginTop: 4, }}
-                  />
-                </>
-              )}
-            </Pressable>
-
-          </View>
+                    <ComposeText>Contact Us</ComposeText>
+                  </FilledTonalButton>
+                  <ComposeButton
+                    onClick={() => Linking.openURL("https://github.com/seasaltsaige/openwink/issues/new")}
+                    colors={{ containerColor: colorTheme.buttonColor, contentColor: colorTheme.buttonTextColor }}
+                  >
+                    <ComposeText>Submit an Issue</ComposeText>
+                  </ComposeButton>
+                </FlowRow>
+              )
+            }
+          </Host>
 
         </>
       }

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Platform, Pressable, Text, TextStyle, View } from "react-native";
+import { ImageSourcePropType, Platform, Text, TextStyle, View } from "react-native";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import { Column, Host, RNHostView, Text as NativeText } from "@expo/ui";
-import { TooltipBox, TooltipBoxRef } from "@expo/ui/jetpack-compose";
-import { Popover } from "@expo/ui/swift-ui";
+import { Icon, IconButton, TooltipBox, TooltipBoxRef } from "@expo/ui/jetpack-compose";
+import { Button, Popover } from "@expo/ui/swift-ui";
+import { buttonStyle, imageScale, labelStyle, tint } from "@expo/ui/swift-ui/modifiers";
 
 import { useColorTheme } from "../hooks/useColorTheme";
 interface ITooltipHeaderProps {
@@ -15,7 +16,6 @@ interface ITooltipHeaderProps {
     tooltipOpen: boolean;
     setTooltipOpen: React.Dispatch<React.SetStateAction<boolean>>;
   }
-  iconStyle?: TextStyle
 }
 
 export function TooltipHeader({
@@ -23,12 +23,12 @@ export function TooltipHeader({
   tooltipTitle,
   parentControl,
   titleStyle,
-  iconStyle,
 }: ITooltipHeaderProps) {
   const { theme, colorTheme, themeName } = useColorTheme();
   const [tooltipOpen, setTooltipOpen] = useState(false);
   const tooltipRef = useRef<TooltipBoxRef>(null);
   const [tooltipKey, setTooltipKey] = useState(0);
+  const [androidIcon, setAndroidIcon] = useState(null as ImageSourcePropType | null);
 
   const isOpen = parentControl ? parentControl.tooltipOpen : tooltipOpen;
   const setOpen = parentControl ? parentControl.setTooltipOpen : setTooltipOpen;
@@ -38,18 +38,10 @@ export function TooltipHeader({
     if (Platform.OS === "android" && !isOpen) setTooltipKey((key) => key + 1);
   }, [isOpen]);
 
-  const icon = (
-    <Pressable
-      hitSlop={20}
-      onPress={() => { setOpen(true); tooltipRef.current?.show(); }}
-    >
-      {
-        ({ pressed }) => (
-          <IonIcons style={[{ marginTop: 6 }, iconStyle]} color={pressed ? colorTheme.buttonColor : colorTheme.headerTextColor} size={24} name="help-circle-outline" />
-        )
-      }
-    </Pressable>
-  );
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    IonIcons.getImageSource("information-circle-outline", 24, colorTheme.headerTextColor).then((icon) => setAndroidIcon(icon as ImageSourcePropType));
+  }, []);
 
   const content = (
     <View style={{ width: 240, padding: Platform.OS === "ios" ? 12 : 0 }}>
@@ -77,14 +69,21 @@ export function TooltipHeader({
           Platform.OS === "ios" ?
             <Popover isPresented={isOpen} onIsPresentedChange={setOpen} arrowEdge="top">
               <Popover.Trigger>
-                <RNHostView matchContents>{icon}</RNHostView>
+                <Button
+                  label="Info"
+                  systemImage="info.circle"
+                  onPress={() => setOpen(true)}
+                  modifiers={[labelStyle("iconOnly"), buttonStyle("borderless"), imageScale("large"), tint(colorTheme.headerTextColor)]}
+                />
               </Popover.Trigger>
               <Popover.Content>
                 <RNHostView matchContents>{content}</RNHostView>
               </Popover.Content>
             </Popover>
             : <TooltipBox ref={tooltipRef} key={tooltipKey} isPersistent>
-              <RNHostView matchContents>{icon}</RNHostView>
+              <IconButton onClick={() => { setOpen(true); tooltipRef.current?.show(); }}>
+                {androidIcon ? <Icon source={androidIcon} tint={colorTheme.headerTextColor} size={24} /> : <></>}
+              </IconButton>
               <TooltipBox.RichTooltip
                 containerColor={colorTheme.backgroundSecondaryColor}
                 contentColor={colorTheme.textColor}

@@ -7,6 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getFocusedRouteNameFromRoute } from '@react-navigation/native';
 import { Text } from "@react-navigation/elements";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { GlassView } from "expo-glass-effect";
+import { useMaterialColors } from "@expo/ui/jetpack-compose";
 import { useColorTheme } from "./hooks/useColorTheme";
 
 import {
@@ -135,101 +137,100 @@ const Stack = createNativeStackNavigator();
 
 export function AppNavigator() {
 
-  const { theme, colorTheme } = useColorTheme();
+  const { theme, colorTheme, themeName } = useColorTheme();
   const insets = useSafeAreaInsets();
 
+  // compose snackbar colours on android, a glass banner on ios
+  const toastColors = useMaterialColors({ colorScheme: themeName === "crystalWhite" ? "light" : "dark", seedColor: colorTheme.buttonColor });
+
   const toastConfig: ToastConfig = {
-    error: (props) => (
+    error: (props) => Platform.OS === "ios" ? (
+      <GlassView glassEffectStyle="regular" colorScheme={themeName === "crystalWhite" ? "light" : "dark"} style={{ width: "92%", borderRadius: 26 }}>
+        <BaseToast
+          {...props}
+          renderLeadingIcon={() => <Ionicons name="close-circle" size={24} color={colorTheme.warning} style={{ alignSelf: "center", marginLeft: 16 }} />}
+          text1Style={{ fontSize: 15, fontWeight: "600", color: colorTheme.headerTextColor }}
+          text2Style={{ fontSize: 13, color: colorTheme.textColor }}
+          text2NumberOfLines={4}
+          style={{ width: "100%", height: "auto", paddingVertical: 10, borderLeftWidth: 0, backgroundColor: "transparent", shadowOpacity: 0, elevation: 0 }}
+        />
+      </GlassView>
+    ) : (
       <BaseToast
         {...props}
-        text1Style={{
-          fontFamily: "IBMPlexSans_700Bold",
-          color: colorTheme.headerTextColor,
-          fontSize: 17
-        }}
-        text2Style={{
-          fontFamily: "IBMPlexSans_500Medium",
-          color: colorTheme.textColor,
-          fontSize: 13,
-        }}
+        text1Style={{ fontSize: 14, fontWeight: "500", color: toastColors.inverseOnSurface }}
+        text2Style={{ fontSize: 14, color: toastColors.inverseOnSurface }}
         text2NumberOfLines={4}
-        style={{
-          borderLeftColor: "red",
-          height: "auto",
-          paddingVertical: 10,
-          backgroundColor: colorTheme.backgroundSecondaryColor,
-        }}
+        contentContainerStyle={{ paddingHorizontal: 16 }}
+        style={{ width: "92%", height: "auto", paddingVertical: 6, borderLeftWidth: 0, borderRadius: 4, backgroundColor: toastColors.inverseSurface, elevation: 6 }}
       />
     ),
-    success: (props) => (
+    success: (props) => Platform.OS === "ios" ? (
+      <GlassView glassEffectStyle="regular" colorScheme={themeName === "crystalWhite" ? "light" : "dark"} style={{ width: "92%", borderRadius: 26 }}>
+        <BaseToast
+          {...props}
+          renderLeadingIcon={() => <Ionicons name="checkmark-circle" size={24} color={"#367024"} style={{ alignSelf: "center", marginLeft: 16 }} />}
+          text1Style={{ fontSize: 15, fontWeight: "600", color: colorTheme.headerTextColor }}
+          text2Style={{ fontSize: 13, color: colorTheme.textColor }}
+          text2NumberOfLines={4}
+          style={{ width: "100%", height: "auto", paddingVertical: 10, borderLeftWidth: 0, backgroundColor: "transparent", shadowOpacity: 0, elevation: 0 }}
+        />
+      </GlassView>
+    ) : (
       <BaseToast
         {...props}
-        text1Style={{
-          fontFamily: "IBMPlexSans_700Bold",
-          color: colorTheme.headerTextColor,
-          fontSize: 17
-        }}
-        text2Style={{
-          fontFamily: "IBMPlexSans_500Medium",
-          color: colorTheme.textColor,
-          fontSize: 13,
-        }}
+        text1Style={{ fontSize: 14, fontWeight: "500", color: toastColors.inverseOnSurface }}
+        text2Style={{ fontSize: 14, color: toastColors.inverseOnSurface }}
         text2NumberOfLines={4}
-        style={{
-          borderLeftColor: "green",
-          height: "auto",
-          paddingVertical: 10,
-          backgroundColor: colorTheme.backgroundSecondaryColor,
-        }}
+        contentContainerStyle={{ paddingHorizontal: 16 }}
+        style={{ width: "92%", height: "auto", paddingVertical: 6, borderLeftWidth: 0, borderRadius: 4, backgroundColor: toastColors.inverseSurface, elevation: 6 }}
       />
     ),
-    info: (props) => (
+    info: (props) => Platform.OS === "ios" ? (
+      <GlassView glassEffectStyle="regular" colorScheme={themeName === "crystalWhite" ? "light" : "dark"} style={{ width: "92%", borderRadius: 26 }}>
+        <BaseToast
+          {...props}
+          renderLeadingIcon={() => <Ionicons name="information-circle" size={24} color={colorTheme.headerTextColor} style={{ alignSelf: "center", marginLeft: 16 }} />}
+          text1Style={{ fontSize: 15, fontWeight: "600", color: colorTheme.headerTextColor }}
+          text2Style={{ fontSize: 13, color: colorTheme.textColor }}
+          text2NumberOfLines={4}
+          style={{ width: "100%", height: "auto", paddingVertical: 10, borderLeftWidth: 0, backgroundColor: "transparent", shadowOpacity: 0, elevation: 0 }}
+        />
+      </GlassView>
+    ) : (
       <BaseToast
         {...props}
-        text1Style={{
-          fontFamily: "IBMPlexSans_700Bold",
-          color: colorTheme.headerTextColor,
-          fontSize: 17
-        }}
-        text2Style={{
-          fontFamily: "IBMPlexSans_500Medium",
-          color: colorTheme.textColor,
-          fontSize: 13,
-        }}
+        text1Style={{ fontSize: 14, fontWeight: "500", color: toastColors.inverseOnSurface }}
+        text2Style={{ fontSize: 14, color: toastColors.inverseOnSurface }}
         text2NumberOfLines={4}
-        style={{
-          height: "auto",
-          paddingVertical: 10,
-          backgroundColor: colorTheme.backgroundSecondaryColor,
-        }}
+        contentContainerStyle={{ paddingHorizontal: 16 }}
+        style={{ width: "92%", height: "auto", paddingVertical: 6, borderLeftWidth: 0, borderRadius: 4, backgroundColor: toastColors.inverseSurface, elevation: 6 }}
       />
     ),
     update: (props: ToastConfigParams<{
       downloadAction: () => void;
     }>) => (
-      <View
+      <GlassView
+        glassEffectStyle={Platform.OS === "ios" ? "regular" : "none"}
+        colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
         style={{
-          borderLeftColor: "#43A5BE",
-          borderRightColor: colorTheme.backgroundSecondaryColor,
-          borderBottomColor: colorTheme.backgroundSecondaryColor,
-          borderTopColor: colorTheme.backgroundSecondaryColor,
-          borderWidth: 3,
-          borderRadius: 5,
-          backgroundColor: colorTheme.backgroundSecondaryColor,
+          borderRadius: Platform.OS === "ios" ? 26 : 4,
+          backgroundColor: Platform.OS === "ios" ? undefined : toastColors.inverseSurface,
+          elevation: Platform.OS === "ios" ? 0 : 6,
           height: "auto",
           paddingVertical: 10,
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "space-between",
-          width: "75%",
+          width: "92%",
           // columnGap: 20,
-          paddingHorizontal: 10
+          paddingHorizontal: 16
         }}
       >
         <Text style={{
-          fontFamily: "IBMPlexSans_500Medium",
-          color: colorTheme.headerTextColor,
-          fontSize: 14
+          fontWeight: "500",
+          color: Platform.OS === "ios" ? colorTheme.headerTextColor : toastColors.inverseOnSurface,
+          fontSize: Platform.OS === "ios" ? 15 : 14
         }}>
           {props.text2}
         </Text>
@@ -247,7 +248,7 @@ export function AppNavigator() {
           >
             {
               ({ pressed }) => (
-                <Ionicons name="download-outline" size={20} color={pressed ? colorTheme.buttonColor : colorTheme.textColor} />
+                <Ionicons name="download-outline" size={20} color={pressed ? colorTheme.buttonColor : Platform.OS === "ios" ? colorTheme.textColor : toastColors.inversePrimary} />
               )
             }
           </Pressable>
@@ -259,13 +260,13 @@ export function AppNavigator() {
           >
             {
               ({ pressed }) => (
-                <Ionicons name="close-outline" size={22} color={pressed ? colorTheme.buttonColor : colorTheme.textColor} />
+                <Ionicons name="close-outline" size={22} color={pressed ? colorTheme.buttonColor : Platform.OS === "ios" ? colorTheme.textColor : toastColors.inversePrimary} />
               )
             }
           </Pressable>
 
         </View>
-      </View>
+      </GlassView>
     )
   }
 
@@ -292,6 +293,11 @@ export function AppNavigator() {
           component={BottomTabs}
           options={({ route }) => ({
             title: getFocusedRouteNameFromRoute(route) ?? "Home",
+            headerLargeTitleEnabled: true,
+            // opaque, a translucent bar minimizes on scroll on ios 27 and the title disappears
+            headerTransparent: false,
+            headerLargeStyle: { backgroundColor: colorTheme.backgroundPrimaryColor },
+            headerLargeTitleShadowVisible: false,
             headerRight: () => <FlyinMiataLogoLongSVG />,
             unstable_headerRightItems: () => [{ type: "custom", element: <FlyinMiataLogoLongSVG />, hidesSharedBackground: true }],
           })}
@@ -314,7 +320,12 @@ export function AppNavigator() {
 
       </Stack.Navigator>
 
-      <Toast config={toastConfig} topOffset={insets.top + 8} />
+      <Toast
+        config={toastConfig}
+        position={Platform.OS === "ios" ? "top" : "bottom"}
+        topOffset={insets.top + 8}
+        bottomOffset={insets.bottom + 96}
+      />
     </>
   )
 }

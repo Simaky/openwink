@@ -101,8 +101,9 @@ export function AboutFooter({ }) {
                 >
                   {
                     ({ pressed }) => <Text style={[theme.infoFooterText, {
-                      color: "#99c3ff",
-                      textDecorationLine: pressed ? "underline" : "none"
+                      color: pressed ? colorTheme.buttonColor : colorTheme.headerTextColor,
+                      textDecorationLine: "underline",
+                      fontWeight: "500"
                     }]}>
                       @pyroxenes
                     </Text>
@@ -127,8 +128,9 @@ export function AboutFooter({ }) {
                 >
                   {
                     ({ pressed }) => <Text style={[theme.infoFooterText, {
-                      color: "#99c3ff",
-                      textDecorationLine: pressed ? "underline" : "none"
+                      color: pressed ? colorTheme.buttonColor : colorTheme.headerTextColor,
+                      textDecorationLine: "underline",
+                      fontWeight: "500"
                     }]}>
                       @seasaltsaige
                     </Text>

@@ -1,10 +1,11 @@
-import { useCallback, useState } from "react";
-import { Platform, Pressable, View } from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import { ImageSourcePropType, Platform, View } from "react-native";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect } from "@react-navigation/native";
 import { FieldGroup, Host, ListItem, RNHostView, Switch, Text } from "@expo/ui";
 import { buttonStyle, contentShape, foregroundStyle, imageScale, labelStyle, listRowBackground, scrollContentBackground, shapes, tint } from "@expo/ui/swift-ui/modifiers";
 import { Button as SwiftButton, HStack, Image, Spacer, Text as SwiftText } from "@expo/ui/swift-ui";
+import { Icon, IconButton, Row as ComposeRow } from "@expo/ui/jetpack-compose";
 
 import {
   CommandSequenceBottomSheet,
@@ -46,6 +47,17 @@ export function CustomCommands() {
 
 
   const [commandLoop, setCommandLoop] = useState(false);
+  const [androidIcons, setAndroidIcons] = useState([] as ImageSourcePropType[]);
+
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    Promise.all([
+      IonIcons.getImageSource("play", 23, colorTheme.headerTextColor),
+      IonIcons.getImageSource("pause", 23, colorTheme.headerTextColor),
+      IonIcons.getImageSource("eye-outline", 23, colorTheme.headerTextColor),
+      IonIcons.getImageSource("eye-off-outline", 23, colorTheme.headerTextColor),
+    ]).then((icons) => setAndroidIcons(icons as ImageSourcePropType[]));
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
@@ -221,47 +233,30 @@ export function CustomCommands() {
                   <ListItem
                     key={command.name}
                     onPress={() => { if (!isPlayButtonDisabled(command)) handleCommandInteraction(command, getCommandAction(command)); }}
-                    trailing={hostIcon(
-                      <View
-                        style={{
-                          flexDirection: "row",
-                          alignItems: "center",
-                          columnGap: 25,
-                        }}
-                      >
-                        <IonIcons
-                          name={getPlayIconName(command)}
+                    trailing={androidIcons.length > 3 &&
+                      <ComposeRow verticalAlignment="center">
+                        <Icon
+                          source={getPlayIconName(command) === "pause" ? androidIcons[1] : androidIcons[0]}
+                          tint={getCommandTextColor(command)}
                           size={23}
-                          color={getCommandTextColor(command)}
                         />
-                        <Pressable
-                          onPress={() => {
+                        <IconButton
+                          onClick={() => {
                             if (command.name === displayedCommand?.name) {
                               setDisplayedCommand(null);
                             } else {
                               setDisplayedCommand(command);
                             }
                           }}
-                          hitSlop={10}
                         >
-                          {({ pressed }) => (
-                            <IonIcons
-                              name={
-                                command.name === displayedCommand?.name ?
-                                  "eye-off-outline"
-                                  : "eye-outline"
-                              }
-                              size={23}
-                              color={
-                                pressed ?
-                                  colorTheme.buttonColor
-                                  : colorTheme.headerTextColor
-                              }
-                            />
-                          )}
-                        </Pressable>
-                      </View>
-                    )}
+                          <Icon
+                            source={command.name === displayedCommand?.name ? androidIcons[3] : androidIcons[2]}
+                            tint={colorTheme.headerTextColor}
+                            size={23}
+                          />
+                        </IconButton>
+                      </ComposeRow>
+                    }
                     modifiers={rowBackground}
                     colors={rowColors}
                   >
