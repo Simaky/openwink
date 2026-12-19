@@ -1,4 +1,4 @@
-import { Text } from "react-native";
+import { Image, Platform, Text } from "react-native";
 import { FirmwareInstallingSVG, InstallFirmwareButtonSVG } from "../../../../Components/SVG";
 import { AccordionDropdown } from "../../../../Components";
 import { useColorTheme } from "../../../../hooks/useColorTheme";
@@ -14,7 +14,6 @@ export function Firmware() {
           <Text
             style={{
               color: `${colorTheme.headerTextColor}99`,
-              fontFamily: "IBMPlexSans_400Regular",
               width: "100%",
               textAlign: "left",
               fontSize: 15,
@@ -22,11 +21,17 @@ export function Firmware() {
           >
             When a firmware update is available, in the "Updates" section on the Home screen, the firmware section will display as follows.
           </Text>
-          <InstallFirmwareButtonSVG />
+          {
+            Platform.OS === "android" ?
+              <Image
+                source={require("../../../../assets/help/android/InstallFirmwareButton.png")}
+                style={{ width: "100%", height: undefined, aspectRatio: 720 / 104, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
+              />
+              : <InstallFirmwareButtonSVG />
+          }
           <Text
             style={{
               color: `${colorTheme.headerTextColor}99`,
-              fontFamily: "IBMPlexSans_400Regular",
               width: "100%",
               textAlign: "left",
               fontSize: 15,
@@ -34,12 +39,18 @@ export function Firmware() {
           >
             Pressing on the button will initiate the update process, and the following modal will display.
           </Text>
-          <FirmwareInstallingSVG />
+          {
+            Platform.OS === "android" ?
+              <Image
+                source={require("../../../../assets/help/android/FirmwareInstalling.png")}
+                style={{ width: "100%", height: undefined, aspectRatio: 720 / 637, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
+              />
+              : <FirmwareInstallingSVG />
+          }
 
           <Text
             style={{
               color: `${colorTheme.headerTextColor}99`,
-              fontFamily: "IBMPlexSans_400Regular",
               width: "100%",
               textAlign: "left",
               fontSize: 15,
@@ -52,7 +63,6 @@ export function Firmware() {
           <Text
             style={{
               color: `${colorTheme.headerTextColor}99`,
-              fontFamily: "IBMPlexSans_400Regular",
               width: "100%",
               textAlign: "left",
               fontSize: 13,

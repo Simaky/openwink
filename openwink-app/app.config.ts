@@ -1,4 +1,4 @@
-import { ConfigContext, ExpoConfig } from '@expo/config';
+import { ConfigContext, ExpoConfig } from 'expo/config';
 import dotenv from 'dotenv';
 
 require('ts-node/register/transpile-only');
@@ -33,12 +33,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   orientation: "portrait",
   icon: "./assets/icon_british_racing_green.png",
   userInterfaceStyle: "automatic",
-  newArchEnabled: true,
-  splash: {
-    image: "./assets/splash_transparent.png",
-    resizeMode: "contain",
-    backgroundColor: "#004d26",
-  },
   ios: {
     supportsTablet: false,
     bundleIdentifier: variant === "development" ? "com.seasaltsaige.openwink.dev" : "com.seasaltsaige.openwink",
@@ -68,17 +62,27 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ],
     "expo-font",
     [
+      "expo-splash-screen",
+      {
+        image: "./assets/splash_transparent.png",
+        resizeMode: "contain",
+        backgroundColor: "#004d26",
+        imageWidth: 200,
+        enableFullScreenImage_legacy: true
+      }
+    ],
+    [
       "expo-build-properties",
       {
         android: {
-          compileSdkVersion: 36,
+          compileSdkVersion: 37,
           targetSdkVersion: 36,
           enableMinifyInReleaseBuilds: true,
           enableShrinkResourcesInReleaseBuilds: true,
           useLegacyPackaging: variant !== "production"
         },
         ios: {
-          deploymentTarget: "15.1"
+          deploymentTarget: "16.4"
         }
       }
     ],

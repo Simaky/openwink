@@ -1,52 +1,65 @@
-import { ScrollView, View } from "react-native"
+import { Platform } from "react-native"
 import { useNavigation, useRoute } from "@react-navigation/native";
+import IonIcons from "@expo/vector-icons/Ionicons";
+import { FieldGroup, Host, ListItem, RNHostView } from "@expo/ui";
+import { font, foregroundStyle, listRowBackground, scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
+import { Image } from "@expo/ui/swift-ui";
 
 import { useColorTheme } from "../../hooks/useColorTheme";
-import { AboutFooter, LongButton, MainHeader } from "../../Components";
+import { AboutFooter } from "../../Components";
 import { SETTINGS_DATA } from "../../helper/Constants";
 
 export function Settings() {
 
-  const { theme } = useColorTheme();
+  const { colorTheme, themeName } = useColorTheme();
 
   const navigate = useNavigation();
   const route = useRoute();
 
-  return (
-    <View style={theme.tabContainer}>
-      <MainHeader text="Settings" logo />
+  const rowBackground = Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor)] : undefined;
+  const rowColors = { containerColor: colorTheme.backgroundSecondaryColor };
+  // ios wraps row icons itself, compose stretches them unless hosted
+  const hostIcon = (icon: React.ReactElement) => Platform.OS === "android" ? <RNHostView matchContents>{icon}</RNHostView> : icon;
+  // ios gets the system disclosure chevron
+  const chevron = Platform.OS === "ios" ?
+    <Image systemName="chevron.right" modifiers={[font({ textStyle: "footnote", weight: "semibold" }), foregroundStyle({ type: "hierarchical", style: "tertiary" })]} />
+    : hostIcon(<IonIcons name="chevron-forward-outline" size={20} color={colorTheme.headerTextColor} />);
 
-      <ScrollView
-        style={{ width: "100%", flex: 1 }}
-        contentContainerStyle={{
-          alignItems: "center",
-          paddingBottom: 95,
-        }}
-        showsVerticalScrollIndicator={false}
+  return (
+    <Host
+      style={{ flex: 1 }}
+      colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
+      seedColor={colorTheme.buttonColor}
+    >
+      <FieldGroup
+        style={{ backgroundColor: colorTheme.backgroundPrimaryColor }}
+        modifiers={Platform.OS === "ios" ? [scrollContentBackground("hidden")] : undefined}
       >
-        <View style={theme.homeScreenButtonsContainer}>
+        <FieldGroup.Section>
 
           {
-            SETTINGS_DATA.map((c, i) => (
-              <LongButton
+            SETTINGS_DATA.map((c) => (
+              <ListItem
                 //@ts-ignore
                 onPress={() => navigate.navigate(c.navigationName, { back: route.name })}
-                icons={{
-                  names: [c.pageSymbol as any, "chevron-forward-outline"],
-                  size: [25, 20],
-                }}
-                text={c.pageName}
+                leading={hostIcon(<IonIcons name={c.pageSymbol as any} size={24} color={colorTheme.headerTextColor} />)}
+                trailing={chevron}
+                modifiers={rowBackground}
+                colors={rowColors}
                 key={c.pageName}
-              />
+              >
+                {c.pageName}
+              </ListItem>
             ))
           }
-        </View>
 
-
-      </ScrollView>
-
-      <AboutFooter />
-
-    </View>
+          <FieldGroup.SectionFooter>
+            <RNHostView matchContents={{ vertical: true }}>
+              <AboutFooter />
+            </RNHostView>
+          </FieldGroup.SectionFooter>
+        </FieldGroup.Section>
+      </FieldGroup>
+    </Host>
   );
 }

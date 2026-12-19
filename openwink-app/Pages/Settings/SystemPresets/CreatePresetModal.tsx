@@ -1,9 +1,13 @@
 import { useEffect, useState } from "react";
 import { useColorTheme } from "../../../hooks/useColorTheme";
 import { SettingsPresetsStore } from "../../../Storage/SettingsPresetsStore";
-import { Modal, Pressable, Text, TextInput, View } from "react-native";
-import { ModalBlurBackground } from "../../../Components";
+import { Platform } from "react-native";
 import Toast from "react-native-toast-message";
+import { BottomSheet, Button, Column, Host, Text, TextInput } from "@expo/ui";
+import { Button as ComposeButton, FilledTonalButton } from "@expo/ui/jetpack-compose";
+import { fillMaxWidth } from "@expo/ui/jetpack-compose/modifiers";
+import { buttonBorderShape, buttonStyle, contentShape, controlSize, font, foregroundStyle, frame, padding, shapes } from "@expo/ui/swift-ui/modifiers";
+import { Button as SwiftButton, HStack, Spacer, Text as SwiftText, VStack } from "@expo/ui/swift-ui";
 
 interface ICreatePresetModalInterface {
   close: () => void;
@@ -12,7 +16,7 @@ interface ICreatePresetModalInterface {
 }
 export const CreatePresetModal = (props: ICreatePresetModalInterface) => {
 
-  const { colorTheme } = useColorTheme();
+  const { colorTheme, themeName } = useColorTheme();
 
   const [presetName, setPresetName] = useState("");
   const presetExists = SettingsPresetsStore.existsByName(presetName);
@@ -47,130 +51,99 @@ export const CreatePresetModal = (props: ICreatePresetModalInterface) => {
   }, [props.startPresetName]);
 
 
+  const cancel = () => { setPresetName(""); props.close(); };
+
   return (
-    <Modal
-      onRequestClose={props.close}
-      transparent
-      animationType="fade"
-      visible={props.visible}
+    <Host
+      style={{ position: "absolute" }}
+      colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
+      seedColor={colorTheme.buttonColor}
     >
-      <ModalBlurBackground>
-        <View
-          style={{
-            width: "85%",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "flex-start",
-            backgroundColor: colorTheme.backgroundSecondaryColor,
-            borderRadius: 10,
-            paddingVertical: 10,
-            paddingHorizontal: 20,
-            rowGap: 10
-          }}
+      <BottomSheet
+        isPresented={props.visible}
+        onDismiss={props.close}
+        containerColor={Platform.OS === "android" ? colorTheme.backgroundPrimaryColor : undefined}
+        contentPadding={0}
+      >
+        <Column
+          spacing={Platform.OS === "ios" ? 20 : 16}
+          style={{ paddingTop: Platform.OS === "ios" ? 20 : 0, paddingBottom: Platform.OS === "ios" ? 20 : 24, paddingHorizontal: Platform.OS === "ios" ? 20 : 24 }}
         >
-          <Text
-            style={{
-              color: colorTheme.headerTextColor,
-              fontSize: 24,
-              fontFamily: "IBMPlexSans_700Bold",
-              textAlign: "center"
-            }}
-          >
-            {
-              presetExists ? "Update Profile" : "Create Profile"
-            }
-          </Text>
+          {
+            Platform.OS === "android" ?
+              <Column spacing={8}>
+                <Text textStyle={{ fontSize: 22, fontWeight: "400", color: colorTheme.headerTextColor }}>
+                  {presetExists ? "Update Profile" : "Create Profile"}
+                </Text>
 
-          <Text
-            style={{
-
-              color: colorTheme.headerTextColor,
-              fontSize: 16,
-              fontFamily: "IBMPlexSans_400Regular",
-              textAlign: "center"
-            }}
-          >
-            Profiles are based on your current settings. View them in Settings → Information.
-          </Text>
+                <Text textStyle={{ fontSize: 14, color: `${colorTheme.textColor}B3` }}>
+                  Profiles are based on your current settings. View them in Settings → Information.
+                </Text>
+              </Column>
+              : <HStack alignment="top">
+                <VStack alignment="leading" spacing={4}>
+                  <SwiftText modifiers={[font({ textStyle: "title2", weight: "bold" }), foregroundStyle(colorTheme.headerTextColor)]}>
+                    {presetExists ? "Update Profile" : "Create Profile"}
+                  </SwiftText>
+                  <SwiftText modifiers={[font({ textStyle: "subheadline" }), foregroundStyle({ type: "hierarchical", style: "secondary" })]}>
+                    Profiles are based on your current settings. View them in Settings → Information.
+                  </SwiftText>
+                </VStack>
+                <Spacer />
+                <SwiftButton role="close" onPress={cancel} modifiers={[buttonStyle("glass"), buttonBorderShape("circle")]} />
+              </HStack>
+          }
 
           <TextInput
-            style={{
-              height: 40,
-              backgroundColor: colorTheme.backgroundPrimaryColor,
-              width: "75%",
-              textAlign: "center",
-              borderRadius: 100,
-              fontFamily: "IBMPlexSans_400Regular",
-              color: colorTheme.textColor,
-              marginVertical: 10
-            }}
             defaultValue={props.startPresetName || ""}
             editable={props.startPresetName === undefined}
             onChangeText={(text) => setPresetName(text)}
-            placeholderTextColor={colorTheme.disabledButtonColor}
             placeholder="Enter profile name..."
             maxLength={15}
+            placeholderTextColor={colorTheme.disabledButtonColor}
+            textStyle={{ color: colorTheme.textColor }}
+            style={{ width: "100%", backgroundColor: colorTheme.backgroundSecondaryColor, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14 }}
           />
 
-
-          <View style={{
-            width: "100%",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "flex-start",
-            rowGap: 8,
-            marginBottom: 10,
-          }}>
-            <Pressable
-              disabled={presetName.length < 3}
-              style={({ pressed }) => ({
-                backgroundColor: presetName.length < 3 ? colorTheme.disabledButtonColor : pressed ? colorTheme.backgroundPrimaryColor : colorTheme.buttonColor,
-                width: "60%",
-                paddingHorizontal: 18,
-                paddingVertical: 6,
-                borderRadius: 20,
-                boxShadow: "0 2px 4px rgba(0, 0, 0, 0.2)"
-              })}
-              onPress={() => saveProfile(presetName)}
-            >
-              {({ pressed }) =>
-                <Text
-                  style={{
-                    textAlign: "center",
-                    fontSize: 18,
-                    fontFamily: "IBMPlexSans_500Medium",
-                    color: colorTheme.headerTextColor,
+          {
+            Platform.OS === "android" ?
+              <Column spacing={8}>
+                <ComposeButton
+                  modifiers={[fillMaxWidth()]}
+                  enabled={presetName.length >= 3}
+                  onClick={() => saveProfile(presetName)}
+                  colors={{
+                    containerColor: colorTheme.buttonColor,
+                    contentColor: colorTheme.buttonTextColor,
+                    disabledContainerColor: `${colorTheme.textColor}1F`,
+                    disabledContentColor: `${colorTheme.textColor}61`,
                   }}
                 >
-                  {presetExists ? "Update" : "Create"} Profile
-                </Text>
-              }
-            </Pressable>
-            <Pressable
-              onPress={() => { setPresetName(""); props.close(); }}
-            >
-              {({ pressed }) =>
-                <Text
-                  style={{
-                    textAlign: "center",
-                    fontSize: 18,
-                    fontFamily: "IBMPlexSans_500Medium",
-                    color: pressed ? colorTheme.buttonColor : colorTheme.headerTextColor,
-                    textDecorationLine: "underline"
-                  }}
+                  <Text>{`${presetExists ? "Update" : "Create"} Profile`}</Text>
+                </ComposeButton>
+                <FilledTonalButton
+                  modifiers={[fillMaxWidth()]}
+                  onClick={cancel}
+                  colors={{ containerColor: colorTheme.backgroundSecondaryColor, contentColor: colorTheme.headerTextColor }}
                 >
-                  Cancel
-                </Text>
-              }
-            </Pressable>
-          </View>
-
-
-
-        </View>
-      </ModalBlurBackground>
-    </Modal>
+                  <Text>Cancel</Text>
+                </FilledTonalButton>
+              </Column>
+              : <Column spacing={8}>
+                <Button
+                  modifiers={[buttonStyle("glassProminent"), controlSize("large")]}
+                  disabled={presetName.length < 3}
+                  onPress={() => saveProfile(presetName)}
+                >
+                  <Text modifiers={[font({ textStyle: "headline" }), foregroundStyle(colorTheme.buttonTextColor), frame({ maxWidth: Infinity })]}>{`${presetExists ? "Update" : "Create"} Profile`}</Text>
+                </Button>
+                <Button modifiers={[buttonStyle("plain")]} onPress={cancel}>
+                  <Text modifiers={[foregroundStyle(colorTheme.headerTextColor), frame({ maxWidth: Infinity }), padding({ vertical: 12 }), contentShape(shapes.rectangle())]}>Cancel</Text>
+                </Button>
+              </Column>
+          }
+        </Column>
+      </BottomSheet>
+    </Host>
   )
 }

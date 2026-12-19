@@ -142,7 +142,7 @@ export function Updates() {
 
 
       <Text style={{
-        fontFamily: "IBMPlexSans_700Bold",
+        fontWeight: "700",
         textAlign: "left",
         fontSize: 30,
         color: colorTheme.headerTextColor,
@@ -153,14 +153,13 @@ export function Updates() {
 
 
       <Text style={{
-        fontFamily: "IBMPlexSans_400Regular",
         textAlign: "left",
         fontSize: 16.5,
         color: `${colorTheme.headerTextColor}B0`,
         marginBottom: 45,
       }}>
         Update your module directly in the app and unlock new features all without removing the module from the car. Get back to winking
-        <Text style={{ fontFamily: "IBMPlexSans_700Bold" }}>{" "}faster.</Text>
+        <Text style={{ fontWeight: "700" }}>{" "}faster.</Text>
       </Text>
 
     </View>

@@ -1,14 +1,17 @@
-import { useCallback, useMemo, useRef, useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ImageSourcePropType, Platform, Text, View } from "react-native";
 import { Pressable as Press } from "react-native";
 import { Pressable } from "react-native-gesture-handler";
-import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import * as Application from "expo-application";
-import BottomSheet from "@gorhom/bottom-sheet";
+import { FieldGroup, Host, ListItem, RNHostView } from "@expo/ui";
+import { buttonStyle, imageScale, labelStyle, listRowBackground, scrollContentBackground, tint } from "@expo/ui/swift-ui/modifiers";
+import { Button as SwiftButton } from "@expo/ui/swift-ui";
+import { Icon, IconButton } from "@expo/ui/jetpack-compose";
 
 import { getDevicePasskey, getRunningAppVersion } from "../../helper/Functions";
-import { CommandSequenceBottomSheet, ConfirmationModal, HeaderWithBackButton, InfoBox } from "../../Components";
+import { CommandSequenceBottomSheet, ConfirmationModal } from "../../Components";
 import {
   ColorTheme,
   countToEnglish,
@@ -23,7 +26,7 @@ import { useBleConnection } from "../../Providers/BleConnectionProvider";
 
 export function Information() {
 
-  const { colorTheme, theme, themeName } = useColorTheme();
+  const { colorTheme, themeName } = useColorTheme();
 
   const {
     isScanning,
@@ -54,7 +57,6 @@ export function Information() {
     auxiliaryButtonsEnabled,
   } = useBleMonitor();
 
-  const bottomSheetRef = useRef<BottomSheet>(null);
   const [displayedCommand, setDisplayedCommand] = useState(null as CommandOutput | null);
 
   const headlightStatus = (connected: boolean, status: number) => (
@@ -100,11 +102,15 @@ export function Information() {
 
   const auxButtons = [
     { "Auxiliary Button Status": auxiliaryButtonsEnabled ? "Enabled" : "Disabled" },
-    { "Auxiliary Button #1": "" },
+  ]
+
+  const auxButtonOne = [
     { "Button Action": typeof aux1Action === "string" ? aux1Action : (aux1Action.name || "Deleted Command") },
     { "Button Type": aux1Type === AUX_SWITCH_TYPE.LATCHING ? "Latching" : "Momentary" },
     { "Macro Looping": typeof aux1Action === "string" ? "N/A" : (aux1Loop ? "Enabled" : "Disabled") },
-    { "Auxiliary Button #2": "" },
+  ]
+
+  const auxButtonTwo = [
     { "Button Action": typeof aux2Action === "string" ? aux2Action : (aux2Action.name || "Deleted Command") },
     { "Button Type": aux2Type === AUX_SWITCH_TYPE.LATCHING ? "Latching" : "Momentary" },
     { "Macro Looping": typeof aux2Action === "string" ? "N/A" : (aux2Loop ? "Enabled" : "Disabled") },
@@ -114,6 +120,12 @@ export function Information() {
   const buttonActions = useMemo(() => rawButtonActions.sort((a, b) => a.presses - b.presses), [rawButtonActions]);
 
   const [customCommands, setCustomCommands] = useState([] as CommandOutput[]);
+  const [ellipsisIcon, setEllipsisIcon] = useState(null as ImageSourcePropType | null);
+
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    IonIcons.getImageSource("ellipsis-horizontal", 25, colorTheme.textColor).then((icon) => setEllipsisIcon(icon as ImageSourcePropType));
+  }, []);
 
   useFocusEffect(useCallback(() => {
     const actions = CustomOEMButtonStore.getAll();
@@ -128,59 +140,48 @@ export function Information() {
   }, []));
 
   const navigation = useNavigation();
-  const route = useRoute();
-  //@ts-ignore
-  const { back } = route.params;
+
+  const rowBackground = Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor)] : undefined;
+  const rowColors = { containerColor: colorTheme.backgroundSecondaryColor };
+  // ios wraps row icons itself, compose stretches them unless hosted
+  const hostIcon = (icon: React.ReactElement) => Platform.OS === "android" ? <RNHostView matchContents>{icon}</RNHostView> : icon;
+  const valueText = { color: `${colorTheme.headerTextColor}99`, fontSize: 15, maxWidth: 190, textAlign: "right" as const };
+
+  const infoRows = (data: Array<Record<string, any>>) => data.map((row) => Object.keys(row).map((key) => (
+    <ListItem
+      key={key}
+      trailing={hostIcon(
+        <Text numberOfLines={1} ellipsizeMode="middle" style={valueText}>
+          {row[key]}
+        </Text>
+      )}
+      modifiers={rowBackground}
+      colors={rowColors}
+    >
+      {key}
+    </ListItem>
+  )));
 
   return (
     <>
-
-      <View style={theme.container}>
-        <HeaderWithBackButton
-          backText={back}
-          headerText="System Info"
-          headerTextStyle={theme.settingsHeaderText}
-        />
-
-        <ScrollView contentContainerStyle={theme.infoContainer}>
-
-
-          <View style={theme.infoBoxOuter}>
-
-
-
-            <Text style={theme.infoBoxOuterText}>
-              App Info
-            </Text>
-
-
-
-            <View style={theme.infoBoxInner}>
-
-              <View style={theme.infoBoxInnerContentView}>
-                <Text style={[theme.infoBoxInnerContentText, { opacity: 0.6, flexShrink: 0 }]}>
-                  Pairing Key
-                </Text>
-                <View style={{
-                  flex: 1,
-                  flexDirection: "row",
-                  alignItems: "center",
-                  justifyContent: "flex-end",
-                  columnGap: 8,
-                  marginLeft: 12,
-                }}>
-
+      <Host
+        style={{ flex: 1 }}
+        colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
+        seedColor={colorTheme.buttonColor}
+      >
+        <FieldGroup
+          style={{ backgroundColor: colorTheme.backgroundPrimaryColor }}
+          modifiers={Platform.OS === "ios" ? [scrollContentBackground("hidden")] : undefined}
+        >
+          <FieldGroup.Section title="App Info">
+            <ListItem
+              trailing={hostIcon(
+                <View style={{ flexDirection: "row", alignItems: "center", columnGap: 12 }}>
                   <Text
                     numberOfLines={1}
                     adjustsFontSizeToFit
                     minimumFontScale={0.6}
-                    style={[
-                      theme.infoBoxInnerContentText, {
-                        flexShrink: 1,
-                        textAlign: "right",
-                        fontSize: showPairingKey ? 15 : 17,
-                        color: showPairingKey ? colorTheme.headerTextColor : colorTheme.disabledButtonColor
-                      }]}
+                    style={[valueText, { color: showPairingKey ? colorTheme.headerTextColor : colorTheme.disabledButtonColor }]}
                   >
                     {
                       pairingKey === "Not Paired" ? "Not Paired" : showPairingKey ? pairingKey : "[ Key Hidden ]"
@@ -188,10 +189,9 @@ export function Information() {
                   </Text>
                   {
                     pairingKey !== "Not Paired" ? (
-                      <Press style={{ flexShrink: 0 }} hitSlop={15} onPress={() => setShowPairingKey(!showPairingKey)}>
+                      <Press hitSlop={15} onPress={() => setShowPairingKey(!showPairingKey)}>
                         {({ pressed }) => (
                           <IonIcons
-                            style={{ marginTop: 3 }}
                             color={pressed ? colorTheme.buttonColor : showPairingKey ? colorTheme.headerTextColor : colorTheme.disabledButtonColor}
                             name={showPairingKey ? "eye-off-outline" : "eye-outline"}
                             size={20}
@@ -201,80 +201,41 @@ export function Information() {
                     ) : <></>
                   }
                 </View>
-              </View>
+              )}
+              modifiers={rowBackground}
+              colors={rowColors}
+            >
+              Pairing Key
+            </ListItem>
 
-              {Object.keys(appInfo).map((key) => (
-                <View
-                  style={theme.infoBoxInnerContentView}
-                  key={key}
-                >
-                  <Text style={[theme.infoBoxInnerContentText, { opacity: 0.6, flexShrink: 0 }]}>
-                    {key}
-                  </Text>
-
-                  <Text
-                    numberOfLines={1}
-                    adjustsFontSizeToFit
-                    minimumFontScale={0.75}
-                    style={[theme.infoBoxInnerContentText, { flexShrink: 1, textAlign: "right", marginLeft: 12 }]}
-                  >
-                    {appInfo[key as keyof typeof appInfo]}
-                  </Text>
-                </View>
-              ))}
-            </View>
-
-          </View>
-
+            {infoRows([appInfo])}
+          </FieldGroup.Section>
 
           {[
             { title: "Module Info", data: deviceInfo },
             { title: "Module Settings", data: deviceSettings },
           ].map((section) => (
-            <InfoBox
-              key={section.title}
-              title={section.title}
-              data={section.data}
-            />
+            <FieldGroup.Section key={section.title} title={section.title}>
+              {infoRows(section.data)}
+            </FieldGroup.Section>
           ))}
 
-          <View
-            style={theme.infoBoxOuter}
-            key={"Button Quick Actions"}
-          >
+          <FieldGroup.Section title="Button Quick Actions">
+            <ListItem
+              trailing={hostIcon(<Text style={valueText}>Default Behavior</Text>)}
+              modifiers={rowBackground}
+              colors={rowColors}
+            >
+              Single Press
+            </ListItem>
 
-            <Text
-              style={theme.infoBoxOuterText}>
-              Button Quick Actions
-            </Text>
-
-            <View style={theme.infoBoxInner}>
-              <View
-                style={theme.infoBoxInnerContentView}
-                key={"Single Press"}
-              >
-                <Text style={[theme.infoBoxInnerContentText, { opacity: 0.6 }]}>
-                  Single Press
-                </Text>
-
-                <Text style={theme.infoBoxInnerContentText}>
-                  Default Behavior
-                </Text>
-              </View>
-
-              {
-                buttonActions.map(action => (
-                  <View
-                    style={theme.infoBoxInnerContentView}
-                    key={countToEnglish[action.presses]}
-                  >
-                    <Text style={[theme.infoBoxInnerContentText, { opacity: 0.6 }]}>
-                      {countToEnglish[action.presses]}
-                    </Text>
-
+            {
+              buttonActions.map(action => (
+                <ListItem
+                  key={countToEnglish[action.presses]}
+                  trailing={hostIcon(
                     <View style={{ flexDirection: "row", alignItems: "center", columnGap: 8, }}>
-
-                      <Text style={theme.infoBoxInnerContentText}>
+                      <Text numberOfLines={1} style={valueText}>
                         {
                           action.customCommand ?
                             (action.customCommand.name || "Deleted Command") :
@@ -284,120 +245,85 @@ export function Information() {
                       {
                         action.customCommand ?
                           // TODO: Make pressable --> Open bottom drawer and show sequence
-                          <IonIcons name="sparkles-outline" size={18} color={colorTheme.textColor} style={{ marginTop: 1, }} /> : <></>
+                          <IonIcons name="sparkles-outline" size={18} color={colorTheme.textColor} /> : <></>
                       }
 
                       {
                         CustomOEMButtonStore.getLooping(action.presses) ?
-                          <IonIcons name="infinite-outline" size={18} color={colorTheme.textColor} style={{ marginTop: 1, }} /> : <></>
+                          <IonIcons name="infinite-outline" size={18} color={colorTheme.textColor} /> : <></>
                       }
                     </View>
-                  </View>
-                ))
-              }
-            </View>
-          </View>
+                  )}
+                  modifiers={rowBackground}
+                  colors={rowColors}
+                >
+                  {countToEnglish[action.presses]}
+                </ListItem>
+              ))
+            }
+          </FieldGroup.Section>
 
-          <InfoBox
-            data={auxButtons}
-            title="Auxiliary Button Settings"
-          />
+          <FieldGroup.Section title="Auxiliary Button Settings">
+            {infoRows(auxButtons)}
+          </FieldGroup.Section>
+
+          <FieldGroup.Section title="Auxiliary Button #1">
+            {infoRows(auxButtonOne)}
+          </FieldGroup.Section>
+
+          <FieldGroup.Section title="Auxiliary Button #2">
+            {infoRows(auxButtonTwo)}
+          </FieldGroup.Section>
 
           {
             customCommands.length > 0 ?
-              <View
-                style={theme.infoBoxOuter}
-                key={"Custom Command Presets"}
-              >
-
-                <Text style={theme.infoBoxOuterText}>
-                  Custom Command Presets
-                </Text>
-
-                <View style={theme.infoBoxInner}>
-
-                  {
-                    customCommands.map(command => (
-                      <View
-                        style={theme.infoBoxInnerContentView}
-                        key={command.name}
-                      >
-                        <Text
-                          style={[
-                            theme.infoBoxInnerContentText,
-                            {
-                              opacity: 0.6,
-                              width: "40%",
-                              flexShrink: 1,
-                            },
-                          ]}
-                          numberOfLines={1}
-                          ellipsizeMode="tail"
-                        >
-                          {command.name}
-                        </Text>
-
-
-                        <View style={{ display: "flex", flexDirection: "row", justifyContent: "space-between", alignItems: "center", width: "55%", height: "auto", columnGap: 10, }}>
-                          <Text
-                            style={[
-                              theme.infoBoxInnerContentText,
-                              {
-                                flexShrink: 1,
-                              },
-                            ]}
-                            numberOfLines={1}
-                            ellipsizeMode="tail"
-                          >
-                            {
-                              command.command
-                                ? command.command
-                                  .map(c =>
-                                    c.delay
-                                      ? `${c.delay} ms Delay`
-                                      : DefaultCommandValueEnglish[c.transmitValue! - 1]
-                                  )
-                                  .slice(0, 2)
-                                  .join(" → ")
-                                : "Unknown Error"
-                            }
-                          </Text>
-
-                          {
-                            command.command ? (
-                              <Press
-                                style={{ alignSelf: "flex-start", marginTop: 2, marginRight: 8 }}
-                                onPressOut={() => { setDisplayedCommand(command); bottomSheetRef.current?.expand() }}
-                                hitSlop={5}
-                              >
-                                {
-                                  ({ pressed }) =>
-                                    <IonIcons name="ellipsis-horizontal" color={pressed ? colorTheme.buttonColor : colorTheme.textColor} size={25} />
-                                }
-                              </Press>
-                            ) : <></>
-                          }
-                        </View>
-                      </View>
-                    ))
-                  }
-                </View>
-              </View>
-
-
+              <FieldGroup.Section title="Custom Command Presets">
+                {
+                  customCommands.map(command => (
+                    <ListItem
+                      key={command.name}
+                      supportingText={
+                        command.command
+                          ? command.command
+                            .map(c =>
+                              c.delay
+                                ? `${c.delay} ms Delay`
+                                : DefaultCommandValueEnglish[c.transmitValue! - 1]
+                            )
+                            .slice(0, 2)
+                            .join(" → ")
+                          : "Unknown Error"
+                      }
+                      trailing={
+                        command.command ? (
+                          Platform.OS === "ios" ?
+                            <SwiftButton
+                              label="Show Sequence"
+                              systemImage="ellipsis"
+                              onPress={() => { setDisplayedCommand(command); }}
+                              modifiers={[labelStyle("iconOnly"), buttonStyle("borderless"), imageScale("large"), tint(colorTheme.textColor)]}
+                            />
+                            : ellipsisIcon &&
+                            <IconButton onClick={() => { setDisplayedCommand(command); }}>
+                              <Icon source={ellipsisIcon} tint={colorTheme.textColor} size={25} />
+                            </IconButton>
+                        ) : undefined
+                      }
+                      modifiers={rowBackground}
+                      colors={rowColors}
+                    >
+                      {command.name}
+                    </ListItem>
+                  ))
+                }
+              </FieldGroup.Section>
               : <></>
           }
-
-        </ScrollView>
-
-
-
-      </View>
-
-
+        </FieldGroup>
+      </Host>
 
       <CommandSequenceBottomSheet
-        bottomSheetRef={bottomSheetRef}
+        visible={displayedCommand !== null}
         close={() => setDisplayedCommand(null)}
         command={displayedCommand!}
       />

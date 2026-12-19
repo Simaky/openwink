@@ -1,4 +1,4 @@
-import { Text } from "react-native";
+import { Image, Platform, Text } from "react-native";
 import { CreateCustomCommandButtonSVG, CreateCustomCommandMainSVG, CreateCustomCommandToolbarSVG } from "../../../../Components/SVG";
 import { AccordionDropdown } from "../../../../Components";
 import { useColorTheme } from "../../../../hooks/useColorTheme";
@@ -15,7 +15,6 @@ export function CreateCustomCommands() {
           <Text
             style={{
               color: `${colorTheme.headerTextColor}99`,
-              fontFamily: "IBMPlexSans_400Regular",
               width: "100%",
               textAlign: "left",
               fontSize: 15,
@@ -27,7 +26,6 @@ export function CreateCustomCommands() {
           <Text
             style={{
               color: `${colorTheme.headerTextColor}99`,
-              fontFamily: "IBMPlexSans_400Regular",
               width: "100%",
               textAlign: "left",
               fontSize: 15,
@@ -35,14 +33,27 @@ export function CreateCustomCommands() {
           >
             To get started creating a custom command, navigate to the page "Create Custom Commands".
           </Text>
-          <CreateCustomCommandButtonSVG />
+          {
+            Platform.OS === "android" ?
+              <Image
+                source={require("../../../../assets/help/android/CreateCustomCommandButton.png")}
+                style={{ width: "100%", height: undefined, aspectRatio: 720 / 106, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
+              />
+              : <CreateCustomCommandButtonSVG />
+          }
 
-          <CreateCustomCommandMainSVG />
+          {
+            Platform.OS === "android" ?
+              <Image
+                source={require("../../../../assets/help/android/CreateCustomCommandMain.png")}
+                style={{ width: "100%", height: undefined, aspectRatio: 720 / 781, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
+              />
+              : <CreateCustomCommandMainSVG />
+          }
 
           <Text
             style={{
               color: `${colorTheme.headerTextColor}99`,
-              fontFamily: "IBMPlexSans_400Regular",
               width: "90%",
               textAlign: "left",
               fontSize: 15,
@@ -53,12 +64,18 @@ export function CreateCustomCommands() {
             3. Components are default commands or delays, which can be edited or reordered using the drag bars.{"\n\n"}
           </Text>
 
-          <CreateCustomCommandToolbarSVG />
+          {
+            Platform.OS === "android" ?
+              <Image
+                source={require("../../../../assets/help/android/CreateCustomCommandToolbar.png")}
+                style={{ width: "100%", height: undefined, aspectRatio: 720 / 98, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
+              />
+              : <CreateCustomCommandToolbarSVG />
+          }
 
           <Text
             style={{
               color: `${colorTheme.headerTextColor}99`,
-              fontFamily: "IBMPlexSans_400Regular",
               width: "90%",
               textAlign: "left",
               fontSize: 15,

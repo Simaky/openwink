@@ -40,8 +40,7 @@ export function AboutFooter({ }) {
             flexDirection: "column",
             rowGap: 5,
             overflow: "hidden",
-            position: "absolute",
-            bottom: 15,
+            position: "relative",
             height: "auto",
           },
         ]}>
@@ -102,8 +101,9 @@ export function AboutFooter({ }) {
                 >
                   {
                     ({ pressed }) => <Text style={[theme.infoFooterText, {
-                      color: "#99c3ff",
-                      textDecorationLine: pressed ? "underline" : "none"
+                      color: pressed ? colorTheme.buttonColor : colorTheme.headerTextColor,
+                      textDecorationLine: "underline",
+                      fontWeight: "500"
                     }]}>
                       @pyroxenes
                     </Text>
@@ -128,8 +128,9 @@ export function AboutFooter({ }) {
                 >
                   {
                     ({ pressed }) => <Text style={[theme.infoFooterText, {
-                      color: "#99c3ff",
-                      textDecorationLine: pressed ? "underline" : "none"
+                      color: pressed ? colorTheme.buttonColor : colorTheme.headerTextColor,
+                      textDecorationLine: "underline",
+                      fontWeight: "500"
                     }]}>
                       @seasaltsaige
                     </Text>

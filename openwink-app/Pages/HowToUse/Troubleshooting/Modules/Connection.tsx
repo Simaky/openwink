@@ -12,7 +12,6 @@ export function Connection() {
           <Text
             style={{
               color: `${colorTheme.headerTextColor}99`,
-              fontFamily: "IBMPlexSans_400Regular",
               width: "100%",
               textAlign: "left",
               fontSize: 15,
@@ -25,7 +24,6 @@ export function Connection() {
           <Text
             style={{
               color: `${colorTheme.headerTextColor}99`,
-              fontFamily: "IBMPlexSans_400Regular",
               width: "90%",
               textAlign: "left",
               fontSize: 14,
@@ -37,7 +35,6 @@ export function Connection() {
           <Text
             style={{
               color: `${colorTheme.headerTextColor}99`,
-              fontFamily: "IBMPlexSans_400Regular",
               width: "90%",
               textAlign: "left",
               fontSize: 14,
@@ -50,7 +47,6 @@ export function Connection() {
           <Text
             style={{
               color: `${colorTheme.headerTextColor}99`,
-              fontFamily: "IBMPlexSans_400Regular",
               width: "90%",
               textAlign: "left",
               fontSize: 14,
@@ -62,7 +58,6 @@ export function Connection() {
           <Text
             style={{
               color: `${colorTheme.headerTextColor}99`,
-              fontFamily: "IBMPlexSans_400Regular",
               width: "90%",
               textAlign: "left",
               fontSize: 14,
@@ -75,7 +70,6 @@ export function Connection() {
           <Text
             style={{
               color: `${colorTheme.headerTextColor}99`,
-              fontFamily: "IBMPlexSans_400Regular",
               width: "90%",
               textAlign: "left",
               fontSize: 14,
@@ -87,7 +81,6 @@ export function Connection() {
           <Text
             style={{
               color: `${colorTheme.headerTextColor}99`,
-              fontFamily: "IBMPlexSans_400Regular",
               width: "90%",
               textAlign: "left",
               fontSize: 14,
@@ -100,7 +93,6 @@ export function Connection() {
           <Text
             style={{
               color: `${colorTheme.headerTextColor}99`,
-              fontFamily: "IBMPlexSans_400Regular",
               width: "100%",
               textAlign: "left",
               fontSize: 15,
@@ -109,11 +101,11 @@ export function Connection() {
             If you are still unable to connect to the module, you are able to contact us{" "}
             <Text
               style={{
-                color: "#99c3ff",
-                fontFamily: "IBMPlexSans_500Medium",
+                color: colorTheme.headerTextColor,
+                fontWeight: "500",
                 textAlign: "right",
                 textDecorationLine: "underline",
-                textDecorationColor: "#99c3ff",
+                textDecorationColor: colorTheme.headerTextColor,
               }}
               onPress={() => { }}
             >
@@ -122,11 +114,11 @@ export function Connection() {
             , or submit a detailed issue report{" "}
             <Text
               style={{
-                color: "#99c3ff",
-                fontFamily: "IBMPlexSans_500Medium",
+                color: colorTheme.headerTextColor,
+                fontWeight: "500",
                 textAlign: "right",
                 textDecorationLine: "underline",
-                textDecorationColor: "#99c3ff",
+                textDecorationColor: colorTheme.headerTextColor,
               }}
               onPress={() => Linking.openURL("https://github.com/seasaltsaige/openwink/issues/new")}
             >

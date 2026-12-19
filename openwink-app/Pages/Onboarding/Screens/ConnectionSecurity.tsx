@@ -77,7 +77,7 @@ export function ConnectionSecurity() {
 
 
       <Text style={{
-        fontFamily: "IBMPlexSans_700Bold",
+        fontWeight: "700",
         textAlign: "right",
         fontSize: 30,
         color: colorTheme.headerTextColor,
@@ -88,14 +88,13 @@ export function ConnectionSecurity() {
 
 
       <Text style={{
-        fontFamily: "IBMPlexSans_400Regular",
         textAlign: "right",
         fontSize: 16.5,
         color: `${colorTheme.headerTextColor}B0`,
         marginBottom: 45,
       }}>
         OpenWink pairs with your phone upon first connection, only allowing
-        <Text style={{ fontFamily: "IBMPlexSans_700Bold" }}>
+        <Text style={{ fontWeight: "700" }}>
           {" "}your{" "}
         </Text>
         device to activate commands remotely, ensuring your headlight system is completely secured.

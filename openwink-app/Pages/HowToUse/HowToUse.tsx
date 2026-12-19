@@ -1,60 +1,90 @@
-import { View } from "react-native"
+import { Platform } from "react-native"
+import { FieldGroup, Host } from "@expo/ui";
+import { scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
+import { Column, LazyColumn, Text } from "@expo/ui/jetpack-compose";
+import { background, clip, fillMaxSize, fillMaxWidth, padding, Shapes } from "@expo/ui/jetpack-compose/modifiers";
 
 import { useColorTheme } from "../../hooks/useColorTheme";
-import { MainHeader } from "../../Components";
-import { InfoPageHeader } from "../../Components/InfoPageHeader";
-import { ScrollView } from "react-native-gesture-handler";
-import { AppUsageGuide } from "./AppUsageGuide/AppUsageGuide";
-import { Troubleshooting } from "./Troubleshooting/Troubleshooting";
-import { useState } from "react";
-import { AboutTheMod } from "./AboutTheMod/AboutTheMod";
-
-const pages = [
-  "App Usage",
-  // "About the Mod",
-  "Troubleshooting",
-] as const;
+import { AppUsageModules } from "./AppUsageGuide/Modules";
+import { TroubleshootingModules } from "./Troubleshooting/Modules";
 
 export function HowToUse() {
 
-  const { theme, colorTheme } = useColorTheme();
-  const [selectedPage, setSelectedPage] = useState<typeof pages[number]>("App Usage");
+  const { colorTheme, themeName } = useColorTheme();
 
+  // compose rows are clipped containers so the accordion ripple fills the whole row shape
   return (
-    <View style={theme.tabContainer}>
-      <MainHeader text="Help" logo />
+    <Host
+      style={{ flex: 1 }}
+      colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
+      seedColor={colorTheme.buttonColor}
+    >
+      {
+        Platform.OS === "ios" ? (
+          <FieldGroup
+            style={{ backgroundColor: colorTheme.backgroundPrimaryColor }}
+            modifiers={[scrollContentBackground("hidden")]}
+          >
+            <FieldGroup.Section title="App Usage">
+              {
+                AppUsageModules.map(({ Component, name }) => <Component key={name} />)
+              }
+            </FieldGroup.Section>
 
-      <InfoPageHeader
-        onSelect={(cat) => setSelectedPage(cat)}
-        categories={pages}
-        hiddenBorderColor={colorTheme.backgroundPrimaryColor}
-      />
+            <FieldGroup.Section title="Troubleshooting">
+              {
+                TroubleshootingModules.map(({ Component, name }) => <Component key={name} />)
+              }
+            </FieldGroup.Section>
+          </FieldGroup>
+        ) : (
+          <LazyColumn
+            verticalArrangement={{ spacedBy: 24 }}
+            contentPadding={{ start: 16, end: 16, top: 16, bottom: 16 }}
+            modifiers={[fillMaxSize(), background(colorTheme.backgroundPrimaryColor)]}
+          >
+            <Column verticalArrangement={{ spacedBy: 4 }} modifiers={[fillMaxWidth()]}>
+              <Text color={colorTheme.textColor} style={{ typography: "titleMedium" }} modifiers={[padding(16, 0, 16, 8)]}>App Usage</Text>
+              <Column verticalArrangement={{ spacedBy: 2 }} modifiers={[fillMaxWidth()]}>
+                {
+                  AppUsageModules.map(({ Component, name }, i) => (
+                    <Column
+                      key={name}
+                      modifiers={[
+                        fillMaxWidth(),
+                        clip(Shapes.RoundedCorner({ topStart: i === 0 ? 20 : 4, topEnd: i === 0 ? 20 : 4, bottomStart: i === AppUsageModules.length - 1 ? 20 : 4, bottomEnd: i === AppUsageModules.length - 1 ? 20 : 4 })),
+                        background(colorTheme.backgroundSecondaryColor),
+                      ]}
+                    >
+                      <Component />
+                    </Column>
+                  ))
+                }
+              </Column>
+            </Column>
 
-      <View
-        style={{
-          width: "100%",
-          flex: 1,
-          marginBottom: 8,
-        }}
-      >
-        <ScrollView
-          contentContainerStyle={{
-            width: "100%",
-          }}
-        >
-          {
-            selectedPage === "App Usage" ? (
-              <AppUsageGuide />
-              // ) : selectedPage === "About the Mod" ? (
-              //   <AboutTheMod />
-            ) : selectedPage === "Troubleshooting" ? (
-              <Troubleshooting />
-            ) : <></>
-          }
-        </ScrollView>
-      </View>
-
-
-    </View>
+            <Column verticalArrangement={{ spacedBy: 4 }} modifiers={[fillMaxWidth()]}>
+              <Text color={colorTheme.textColor} style={{ typography: "titleMedium" }} modifiers={[padding(16, 0, 16, 8)]}>Troubleshooting</Text>
+              <Column verticalArrangement={{ spacedBy: 2 }} modifiers={[fillMaxWidth()]}>
+                {
+                  TroubleshootingModules.map(({ Component, name }, i) => (
+                    <Column
+                      key={name}
+                      modifiers={[
+                        fillMaxWidth(),
+                        clip(Shapes.RoundedCorner({ topStart: i === 0 ? 20 : 4, topEnd: i === 0 ? 20 : 4, bottomStart: i === TroubleshootingModules.length - 1 ? 20 : 4, bottomEnd: i === TroubleshootingModules.length - 1 ? 20 : 4 })),
+                        background(colorTheme.backgroundSecondaryColor),
+                      ]}
+                    >
+                      <Component />
+                    </Column>
+                  ))
+                }
+              </Column>
+            </Column>
+          </LazyColumn>
+        )
+      }
+    </Host>
   );
 }

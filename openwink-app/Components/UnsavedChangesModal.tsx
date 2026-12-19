@@ -1,6 +1,7 @@
-import { Modal, Pressable, Text, View } from "react-native";
-import { ModalBlurBackground } from "./ModalBlurBackground";
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { useEffect } from "react";
+import { Alert, Platform } from "react-native";
+import { Host, Row, Text } from "@expo/ui";
+import { AlertDialog, TextButton } from "@expo/ui/jetpack-compose";
 import { useColorTheme } from "../hooks/useColorTheme";
 
 interface IUnsavedChangesModalProps {
@@ -17,142 +18,57 @@ export function UnsavedChangesModal({
   saveChanges
 }: IUnsavedChangesModalProps) {
 
-  const { theme, colorTheme } = useColorTheme();
+  const { colorTheme, themeName } = useColorTheme();
+
+  // ios uses the system alert
+  useEffect(() => {
+    if (Platform.OS !== "ios" || !visible) return;
+
+    Alert.alert("Save Changes?", "You have unsaved changes. Would you like to save before exiting? Unsaved changes will be discarded.", [
+      { text: "Save", onPress: saveChanges, isPreferred: true },
+      { text: "Discard", style: "destructive", onPress: discardChanges },
+      { text: "Cancel", style: "cancel", onPress: cancel },
+    ]);
+  }, [visible]);
+
+  if (Platform.OS === "ios" || !visible) return null;
 
   return (
-    <Modal
-      onRequestClose={cancel}
-      transparent
-      animationType="fade"
-      visible={visible}
+    <Host
+      style={{ position: "absolute" }}
+      colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
+      seedColor={colorTheme.buttonColor}
     >
-      <ModalBlurBackground>
-        <View
-          style={{
-            width: "90%",
-            display: "flex",
-            flexDirection: "column",
-            // alignItems: "center",
-            justifyContent: "flex-start",
-            backgroundColor: colorTheme.backgroundSecondaryColor,
-            borderRadius: 10,
-            paddingVertical: 10,
-            paddingHorizontal: 20,
-            rowGap: 15
-          }}
-        >
-          {/* HEADER TEXT */}
-
-          <View
-            style={{
-              position: "relative",
-              width: "100%",
-            }}
-          >
-            <Text
-              style={{
-                color: colorTheme.headerTextColor,
-                fontSize: 24,
-                fontFamily: "IBMPlexSans_700Bold",
-                textAlign: "center"
-              }}
-            >
-              Save Changes?
-            </Text>
-
-            <Pressable
-              style={{
-                paddingVertical: 4,
-                position: "absolute",
-                top: 0,
-                right: 0,
-              }}
-              onPress={cancel}
-              hitSlop={10}
-            >
-              {({ pressed }) =>
-                <Ionicons name="close" color={pressed ? colorTheme.buttonColor : colorTheme.textColor} size={30} />
-              }
-            </Pressable>
-          </View>
-
-
-          <Text
-            style={{
-
-              color: colorTheme.headerTextColor,
-              fontSize: 16,
-              fontFamily: "IBMPlexSans_400Regular",
-              textAlign: "center"
-            }}
-          >
-            You have unsaved changes. Would you like to save before exiting? Unsaved changes will be discarded.
-          </Text>
-
-          <View style={{
-            alignItems: "center",
-            marginTop: 15,
-            marginBottom: 10,
-          }}>
-
-            <View style={{
-              width: "100%",
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "space-evenly"
-            }}>
-
-
-              <Pressable
-                style={({ pressed }) => ({
-                  backgroundColor: pressed ? colorTheme.backgroundPrimaryColor : colorTheme.buttonColor,
-                  width: "40%",
-                  paddingHorizontal: 20,
-                  paddingVertical: 6,
-                  borderRadius: 20,
-                  boxShadow: "0 2px 4px rgba(0, 0, 0, 0.2)"
-                })}
-
-                onPress={saveChanges}
-                hitSlop={10}
-              >
-                {({ pressed }) =>
-                  <Text
-                    style={{
-                      textAlign: "center",
-                      fontSize: 18,
-                      fontFamily: "IBMPlexSans_500Medium",
-                      color: pressed ? colorTheme.buttonColor : colorTheme.headerTextColor,
-                    }}
-                  >
-                    Save
-                  </Text>
-                }
-              </Pressable>
-
-              <Pressable
-                onPress={discardChanges}
-                hitSlop={10}
-              >
-                {({ pressed }) =>
-                  <Text
-                    style={{
-                      textAlign: "center",
-                      fontSize: 18,
-                      fontFamily: "IBMPlexSans_500Medium",
-                      color: pressed ? colorTheme.buttonColor : colorTheme.headerTextColor,
-                      textDecorationLine: "underline"
-                    }}
-                  >
-                    Discard
-                  </Text>
-                }
-              </Pressable>
-
-            </View>
-          </View>
-        </View>
-      </ModalBlurBackground>
-    </Modal>
+      <AlertDialog
+        onDismissRequest={cancel}
+        colors={{
+          containerColor: colorTheme.backgroundSecondaryColor,
+          titleContentColor: colorTheme.headerTextColor,
+          textContentColor: colorTheme.textColor,
+        }}
+      >
+        <AlertDialog.Title>
+          <Text textStyle={{ fontSize: 24 }}>Save Changes?</Text>
+        </AlertDialog.Title>
+        <AlertDialog.Text>
+          <Text>You have unsaved changes. Would you like to save before exiting? Unsaved changes will be discarded.</Text>
+        </AlertDialog.Text>
+        <AlertDialog.ConfirmButton>
+          <TextButton onClick={saveChanges} colors={{ contentColor: colorTheme.headerTextColor }}>
+            <Text textStyle={{ fontWeight: "700" }}>Save</Text>
+          </TextButton>
+        </AlertDialog.ConfirmButton>
+        <AlertDialog.DismissButton>
+          <Row>
+            <TextButton onClick={cancel} colors={{ contentColor: colorTheme.headerTextColor }}>
+              <Text>Cancel</Text>
+            </TextButton>
+            <TextButton onClick={discardChanges} colors={{ contentColor: colorTheme.warning }}>
+              <Text>Discard</Text>
+            </TextButton>
+          </Row>
+        </AlertDialog.DismissButton>
+      </AlertDialog>
+    </Host>
   )
 }

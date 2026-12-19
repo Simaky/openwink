@@ -1,10 +1,15 @@
-import { Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { Modal, Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColorTheme } from "../../hooks/useColorTheme";
 import { Component, useReducer, useState } from "react";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import { ONBOARDING_SCREENS } from "./Screens";
 import { MilestoneProgressBar } from "../../Components/MilestoneProgressBar";
+import { Button, Host, RNHostView, Row, Spacer, Text } from "@expo/ui";
+import { FilledIconButton, TextButton } from "@expo/ui/jetpack-compose";
+import { fillMaxWidth, size } from "@expo/ui/jetpack-compose/modifiers";
+import { Image } from "@expo/ui/swift-ui";
+import { buttonBorderShape, buttonStyle, controlSize } from "@expo/ui/swift-ui/modifiers";
 
 interface IOnboarding {
   visible: boolean;
@@ -24,7 +29,7 @@ export function Onboarding({
   visible,
   completeOnboarding
 }: IOnboarding) {
-  const { colorTheme } = useColorTheme();
+  const { colorTheme, themeName } = useColorTheme();
   const insets = useSafeAreaInsets();
 
   function screenReducer(state: PageUpdateState, action: { type: PageUpdateType, payload?: number }) {
@@ -68,7 +73,7 @@ export function Onboarding({
 
 
         <MilestoneProgressBar
-          barHeight={3}
+          barHeight={4}
           currentColor={colorTheme.headerTextColor}
           incompleteColor={`${colorTheme.headerTextColor}50`}
           currentIndex={state.index}
@@ -85,62 +90,62 @@ export function Onboarding({
           <CurrentScreen />
         </ScrollView>
 
-        <View style={{
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-          width: "100%",
-        }}>
+        <Host
+          matchContents={{ vertical: true }}
+          colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
+          seedColor={colorTheme.buttonColor}
+          style={{ marginHorizontal: 10 }}
+        >
+          <Row alignment="center" modifiers={Platform.OS === "android" ? [fillMaxWidth()] : undefined}>
+            {
+              Platform.OS === "android" ?
+                <>
+                  {
+                    state.index !== ONBOARDING_SCREENS.length - 1 &&
+                    <TextButton onClick={() => completeOnboarding()} colors={{ contentColor: colorTheme.headerTextColor }}>
+                      <Text>Skip</Text>
+                    </TextButton>
+                  }
+                  <Spacer flexible />
+                  <FilledIconButton
+                    modifiers={[size(56, 56)]}
+                    colors={{ containerColor: colorTheme.buttonColor, contentColor: colorTheme.buttonTextColor }}
+                    onClick={() => {
+                      if (state.index === ONBOARDING_SCREENS.length - 1)
+                        completeOnboarding();
+                      else
+                        dispatchPageUpdate({ type: PageUpdateType.NEXT_PAGE });
+                    }}
+                  >
+                    <RNHostView matchContents>
+                      <IonIcons name={state.index === ONBOARDING_SCREENS.length - 1 ? "checkmark-done-outline" : "arrow-forward-outline"} color={colorTheme.buttonTextColor} size={28} />
+                    </RNHostView>
+                  </FilledIconButton>
+                </>
+                : <>
+                  {
+                    state.index !== ONBOARDING_SCREENS.length - 1 &&
+                    <Button variant="text" onPress={() => completeOnboarding()}>
+                      <Text>Skip</Text>
+                    </Button>
+                  }
+                  <Spacer flexible />
+                  <Button
+                    modifiers={[buttonStyle("glassProminent"), buttonBorderShape("circle"), controlSize("large")]}
+                    onPress={() => {
+                      if (state.index === ONBOARDING_SCREENS.length - 1)
+                        completeOnboarding();
+                      else
+                        dispatchPageUpdate({ type: PageUpdateType.NEXT_PAGE });
+                    }}
+                  >
+                    <Image systemName={state.index === ONBOARDING_SCREENS.length - 1 ? "checkmark" : "arrow.right"} color={colorTheme.buttonTextColor} />
+                  </Button>
+                </>
+            }
+          </Row>
+        </Host>
 
-
-          <Pressable
-            hitSlop={10}
-            onPress={() => state.index !== ONBOARDING_SCREENS.length - 1 ? completeOnboarding() : {}}
-          >
-            {({ pressed }) => (
-              <Text
-                style={{
-                  fontFamily: "IBMPlexSans_500Medium",
-                  fontSize: 16,
-                  color: pressed ? colorTheme.buttonColor : colorTheme.headerTextColor,
-                  marginLeft: 20,
-                }}
-              >
-
-                {
-                  state.index !== ONBOARDING_SCREENS.length - 1 ? "Skip" : ""
-                }
-              </Text>
-            )}
-          </Pressable>
-
-
-          <Pressable
-            hitSlop={10}
-            style={({ pressed }) => ({
-              flexDirection: "row",
-              columnGap: 5,
-              alignItems: "center",
-              padding: 15,
-              borderRadius: 100,
-              marginRight: 15,
-              backgroundColor: pressed ? colorTheme.backgroundSecondaryColor : colorTheme.buttonColor,
-            })}
-
-            onPress={() => {
-              if (state.index === ONBOARDING_SCREENS.length - 1)
-                completeOnboarding();
-              else
-                dispatchPageUpdate({ type: PageUpdateType.NEXT_PAGE });
-            }}
-          >
-            {({ pressed }) => (
-              <IonIcons name={state.index === ONBOARDING_SCREENS.length - 1 ? "checkmark-done-outline" : "arrow-forward-outline"} color={pressed ? colorTheme.buttonColor : colorTheme.textColor} size={28} />
-            )}
-          </Pressable>
-
-
-        </View>
 
       </View>
     </Modal>

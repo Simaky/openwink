@@ -1,14 +1,15 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
-import { useRoute } from "@react-navigation/native";
-import IonIcons from "@expo/vector-icons/Ionicons";
-import ToggleSwitch from "toggle-switch-react-native";
-import Tooltip from "react-native-walkthrough-tooltip";
+import { Platform, ScrollView, ScrollViewInstance, Text, View } from "react-native";
 import Toast from "react-native-toast-message";
+import { Checkbox, Column, FieldGroup, Host, ListItem, RNHostView, Switch, Text as NativeText } from "@expo/ui";
+import { disabled, listRowBackground, pickerStyle, tag } from "@expo/ui/swift-ui/modifiers";
+import { fillMaxWidth } from "@expo/ui/jetpack-compose/modifiers";
+import { FilterChip, FlowRow } from "@expo/ui/jetpack-compose";
+import { Picker } from "@expo/ui/swift-ui";
 import { File, Paths } from "expo-file-system";
 import * as FileSharing from "expo-sharing";
 
-import { HeaderWithBackButton, SearchBarFilter, SettingsToolbar, TooltipHeader } from "../../../Components";
+import { SearchBarFilter, SettingsToolbar, TooltipHeader } from "../../../Components";
 import { DebugLevel, DebugLevelLabels } from "../../../helper/Constants";
 import { DebugLogEntry } from "../../../helper/Types";
 import { useColorTheme } from "../../../hooks/useColorTheme";
@@ -86,17 +87,12 @@ const DebugLogRow = memo(function DebugLogRow({
 
 export function Debugger() {
 
-  const { colorTheme, theme } = useColorTheme();
+  const { colorTheme, theme, themeName } = useColorTheme();
 
   const { isConnected } = useBleConnection();
   const { debugLevel, debugLogs, clearDebugLogs } = useBleMonitor();
   const { setModuleDebugLevel } = useBleCommand();
 
-  const route = useRoute();
-  //@ts-ignore
-  const { back, backHumanReadable } = route.params;
-
-  const [sessionTooltipOpen, setSessionTooltipOpen] = useState(false);
   const [selectedLevel, setSelectedLevel] = useState<DebugLevel>(
     debugLevel !== DebugLevel.NONE ? debugLevel : DebugLevel.DEBUG,
   );
@@ -104,7 +100,7 @@ export function Debugger() {
   const [filterText, setFilterText] = useState("");
   const [selectedFilters, setSelectedFilters] = useState<(typeof FILTER_LEVELS)[number][]>([]);
 
-  const scrollViewRef = useRef<ScrollView>(null);
+  const scrollViewRef = useRef<ScrollViewInstance>(null);
   const hasInitialScrolledRef = useRef(false);
 
   const debugActive = debugLevel !== DebugLevel.NONE;
@@ -182,7 +178,7 @@ export function Debugger() {
 
       const fileName = `openwink_debug_${new Date().toISOString().replace(/[:.]/g, "-")}.log`;
       const file = new File(Paths.cache, fileName);
-      file.write(content);
+      file.writeSync(content);
 
       await FileSharing.shareAsync(file.uri, {
         mimeType: "text/plain",
@@ -197,137 +193,110 @@ export function Debugger() {
     }
   }, [debugLogs]);
 
+  const rowBackground = Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor)] : undefined;
+  const rowColors = { containerColor: colorTheme.backgroundSecondaryColor };
+  // compose rows take the theme colour from a list item, swiftui rows from the modifier
+  const controlRow = (control: React.ReactElement) => Platform.OS === "android" ? <ListItem colors={rowColors}>{control}</ListItem> : control;
+  const sectionTitle = { fontSize: 16, fontFamily: "IBMPlexSans_500Medium" };
+
   return (
-    <View style={[theme.container, {
-      rowGap: 15
-    }]}>
-      <HeaderWithBackButton
-        backText={backHumanReadable || back}
-        headerText="Debugger"
-        deviceStatus
-      />
+    <View style={{
+      flex: 1,
+      backgroundColor: colorTheme.backgroundPrimaryColor,
+      rowGap: 15,
+    }}>
+      <Host
+        matchContents={{ vertical: true }}
+        colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
+        seedColor={colorTheme.buttonColor}
+      >
+        <Column spacing={24} style={{ padding: 16, paddingBottom: 0 }} modifiers={Platform.OS === "android" ? [fillMaxWidth()] : undefined}>
+          {/* Debug Session Toggle */}
+          <FieldGroup.Section>
+            <FieldGroup.SectionHeader>
+              <RNHostView matchContents>
+                <TooltipHeader
+                  tooltipContent={
+                    <Text style={theme.tooltipContainerText}>
+                      Streams real-time diagnostic logs from the OpenWink module over Bluetooth while active. Session remains active while navigating other pages until turned off or disconnected.
+                    </Text>
+                  }
+                  tooltipTitle="Debug Session"
+                  titleStyle={sectionTitle}
+                />
+              </RNHostView>
+            </FieldGroup.SectionHeader>
 
-      {/* Debug Session Toggle */}
-      <View style={{
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "flex-start",
-        marginTop: 10,
-      }}>
-        <View style={[theme.mainLongButtonPressableContainer, { backgroundColor: undefined, padding: 0, paddingVertical: 0 }]}>
-          <View style={theme.mainLongButtonPressableView}>
-            <Text style={theme.mainLongButtonPressableText}>
-              Debug Session {debugActive ? "Active" : "Inactive"}
-            </Text>
-
-            <Tooltip
-              isVisible={sessionTooltipOpen}
-              onClose={() => setSessionTooltipOpen(false)}
-              content={
-                <Text style={theme.tooltipContainerText}>
-                  Streams real-time diagnostic logs from the OpenWink module over Bluetooth while active. Session remains active while navigating other pages until turned off or disconnected.
-                </Text>
-              }
-              closeOnBackgroundInteraction
-              closeOnContentInteraction
-              placement="bottom"
-              contentStyle={theme.tooltipContainer}
+            <ListItem
+              trailing={<Switch value={debugActive} disabled={!isConnected} onValueChange={async (isOn) => await toggleDebugSession(!!isOn)} />}
+              modifiers={rowBackground}
+              colors={rowColors}
             >
-              <Pressable
-                hitSlop={20}
-                onPress={() => setSessionTooltipOpen(true)}
-              >
-                {
-                  ({ pressed }) => (
-                    <IonIcons style={{ marginTop: 2 }} color={pressed ? colorTheme.buttonColor : colorTheme.headerTextColor} size={22} name="help-circle-outline" />
-                  )
-                }
-              </Pressable>
-            </Tooltip>
-          </View>
+              {`Debug Session ${debugActive ? "Active" : "Inactive"}`}
+            </ListItem>
+          </FieldGroup.Section>
 
-          <View style={theme.mainLongButtonPressableIcon}>
-            <ToggleSwitch
-              onColor={!isConnected ? colorTheme.disabledButtonColor : colorTheme.buttonColor}
-              offColor={colorTheme.disabledButtonColor}
-              isOn={debugActive}
-              size="medium"
-              hitSlop={10}
-              disabled={!isConnected}
-              circleColor={colorTheme.buttonTextColor}
-              onToggle={async (isOn) => await toggleDebugSession(!!isOn)}
-              labelStyle={theme.mainLongButtonPressableIcon}
-            />
-          </View>
-        </View>
-      </View>
+          {/* Log Verbosity Pill Bar */}
+          <FieldGroup.Section>
+            <FieldGroup.SectionHeader>
+              <RNHostView matchContents>
+                <TooltipHeader
+                  tooltipContent={
+                    <Text style={theme.tooltipContainerText}>
+                      Controls the verbosity of logs transmitted by the module.{"\n"}
+                      Each level includes all higher-severity levels (e.g. Debug includes Info, Warn, and Error).
+                    </Text>
+                  }
+                  tooltipTitle="Log Verbosity"
+                  titleStyle={sectionTitle}
+                />
+              </RNHostView>
+            </FieldGroup.SectionHeader>
 
-      {/* Log Verbosity Pill Bar */}
-      <TooltipHeader
-        tooltipContent={
-          <Text style={theme.tooltipContainerText}>
-            Controls the verbosity of logs transmitted by the module.{"\n"}
-            Each level includes all higher-severity levels (e.g. Debug includes Info, Warn, and Error).
-          </Text>
-        }
-        tooltipTitle="Log Verbosity"
-      />
-
-      <View style={{
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        backgroundColor: colorTheme.backgroundSecondaryColor,
-        borderRadius: 999,
-        padding: 4,
-        width: "95%",
-        marginBottom: 5,
-      }}>
-        {
-          LEVEL_OPTIONS.map((opt) => {
-            const isSelected = opt.level === selectedLevel;
-            return (
-              <Pressable
-                key={opt.name}
-                disabled={!isConnected}
-                onPress={() => handleSelectLevel(opt.level)}
-                style={({ pressed }) => ({
-                  flex: 1,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  paddingVertical: 6,
-                  borderRadius: 999,
-                  backgroundColor: !isConnected
-                    ? (isSelected ? colorTheme.disabledButtonColor : "transparent")
-                    : (isSelected || pressed)
-                      ? colorTheme.buttonColor
-                      : "transparent",
-                })}
-              >
-                <Text
-                  numberOfLines={1}
-                  style={{
-                    fontFamily: isSelected ? "IBMPlexSans_700Bold" : "IBMPlexSans_500Medium",
-                    fontSize: 13,
-                    textAlign: "center",
-                    color: !isConnected
-                      ? (isSelected ? colorTheme.disabledButtonTextColor : colorTheme.disabledButtonColor)
-                      : (isSelected || false)
-                        ? colorTheme.buttonTextColor
-                        : colorTheme.textColor,
-                  }}
+            {controlRow(
+              Platform.OS === "android" ?
+                <FlowRow horizontalArrangement={{ spacedBy: 8 }} modifiers={[fillMaxWidth()]}>
+                  {
+                    LEVEL_OPTIONS.map((opt) => (
+                      <FilterChip
+                        key={opt.name}
+                        selected={opt.level === selectedLevel}
+                        enabled={isConnected}
+                        onClick={() => handleSelectLevel(opt.level)}
+                        colors={{
+                          containerColor: colorTheme.backgroundSecondaryColor,
+                          labelColor: colorTheme.headerTextColor,
+                          selectedContainerColor: colorTheme.buttonColor,
+                          selectedLabelColor: colorTheme.buttonTextColor,
+                          selectedLeadingIconColor: colorTheme.buttonTextColor,
+                        }}
+                      >
+                        <FilterChip.Label>
+                          <NativeText>{opt.name}</NativeText>
+                        </FilterChip.Label>
+                      </FilterChip>
+                    ))
+                  }
+                </FlowRow>
+                : <Picker
+                  selection={selectedLevel}
+                  onSelectionChange={(level: DebugLevel) => handleSelectLevel(level)}
+                  modifiers={[pickerStyle("segmented"), disabled(!isConnected), ...(rowBackground ?? [])]}
                 >
-                  {opt.name}
-                </Text>
-              </Pressable>
-            );
-          })
-        }
-      </View>
+                  {
+                    LEVEL_OPTIONS.map((opt) => (
+                      <NativeText key={opt.name} modifiers={[tag(opt.level)]}>{opt.name}</NativeText>
+                    ))
+                  }
+                </Picker>
+            )}
+          </FieldGroup.Section>
+        </Column>
+      </Host>
 
       {/* Search & Filter Bar */}
       <View style={{
-        width: "95%",
+        paddingHorizontal: 16,
         display: "flex",
         flexDirection: "row",
         alignItems: "center",
@@ -351,14 +320,13 @@ export function Debugger() {
       {/* Live Log Viewer Card */}
       <View style={{
         backgroundColor: colorTheme.debugViewColor,
-        width: "95%",
+        marginHorizontal: 16,
         flex: 1,
-        borderRadius: 10,
+        borderRadius: 20,
         flexDirection: "column",
         alignItems: "center",
         padding: 10,
         rowGap: 8,
-        marginBottom: 60,
       }}>
         {/* Card Header */}
         <View style={{
@@ -374,48 +342,32 @@ export function Debugger() {
           }}>
             <Text style={{
               color: colorTheme.headerTextColor,
-              fontSize: 17,
-              fontFamily: "IBMPlexSans_700Bold",
+              fontSize: 16,
+              fontFamily: "IBMPlexSans_500Medium",
             }}>
               Debug Logs
             </Text>
             <Text style={{
               color: colorTheme.disabledButtonColor,
               fontSize: 13,
-              fontFamily: "IBMPlexSans_500Medium",
+              fontFamily: "IBMPlexSans_400Regular",
               marginTop: 2,
             }}>
               ({filteredLogs.length})
             </Text>
           </View>
 
-          <Pressable
-            hitSlop={10}
-            onPress={() => setAutoScroll((prev) => !prev)}
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              columnGap: 5,
-            }}
+          <Host
+            matchContents
+            colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
+            seedColor={colorTheme.buttonColor}
           >
-            {({ pressed }) => (
-              <>
-                <Text style={{
-                  color: pressed ? colorTheme.buttonColor : autoScroll ? colorTheme.headerTextColor : colorTheme.disabledButtonColor,
-                  fontSize: 14,
-                  fontFamily: "IBMPlexSans_500Medium",
-                }}>
-                  Auto Scroll
-                </Text>
-                <IonIcons
-                  style={{ marginTop: 2 }}
-                  name={autoScroll ? "checkbox-outline" : "square-outline"}
-                  size={17}
-                  color={pressed ? colorTheme.buttonColor : autoScroll ? colorTheme.headerTextColor : colorTheme.disabledButtonColor}
-                />
-              </>
-            )}
-          </Pressable>
+            <Checkbox
+              label="Auto Scroll"
+              value={autoScroll}
+              onValueChange={setAutoScroll}
+            />
+          </Host>
         </View>
 
         <View style={{ width: "95%", backgroundColor: `${colorTheme.disabledButtonColor}80`, height: 1.6, borderRadius: 5 }} />

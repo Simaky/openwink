@@ -1,4 +1,4 @@
-import { Text, View } from "react-native";
+import { Image, Platform, Text, View } from "react-native";
 import { AccordionDropdown, MiataHeadlights } from "../../../../Components";
 import { useColorTheme } from "../../../../hooks/useColorTheme";
 import { useBleMonitor } from "../../../../Providers/BleMonitorProvider";
@@ -17,7 +17,6 @@ export function SleepyEye() {
           <Text
             style={{
               color: `${colorTheme.headerTextColor}99`,
-              fontFamily: "IBMPlexSans_400Regular",
               width: "100%",
               textAlign: "left",
               fontSize: 15,
@@ -29,7 +28,6 @@ export function SleepyEye() {
           <Text
             style={{
               color: `${colorTheme.headerTextColor}99`,
-              fontFamily: "IBMPlexSans_400Regular",
               width: "100%",
               textAlign: "left",
               fontSize: 15,
@@ -50,7 +48,6 @@ export function SleepyEye() {
             <Text
               style={{
                 color: `${colorTheme.headerTextColor}99`,
-                fontFamily: "IBMPlexSans_400Regular",
                 width: "90%",
                 textAlign: "left",
                 fontSize: 13,
@@ -63,7 +60,6 @@ export function SleepyEye() {
             <Text
               style={{
                 color: `${colorTheme.headerTextColor}99`,
-                fontFamily: "IBMPlexSans_400Regular",
                 width: "90%",
                 textAlign: "left",
                 fontSize: 13,
@@ -76,7 +72,6 @@ export function SleepyEye() {
             <Text
               style={{
                 color: `${colorTheme.headerTextColor}99`,
-                fontFamily: "IBMPlexSans_400Regular",
                 width: "90%",
                 textAlign: "left",
                 fontSize: 13,
@@ -87,40 +82,46 @@ export function SleepyEye() {
 
           </View>
 
-          <View
-            style={{
-              position: "relative",
-              alignItems: "center",
-              justifyContent: "center"
-            }}
-          >
-            <SleepyEyeSVG />
-            <View
-              style={{
-                position: "absolute",
-                zIndex: 10,
-                top: 40,
-                // backgroundColor: "pink",
-              }}
-            >
-              <MiataHeadlights
-                width={180}
-                headlightScale={0.23}
-                headlightPadding={{
-                  bottom: 37,
-                  horizontal: 86,
-                }}
-                rightStatus={50 / 100}
-                leftStatus={61 / 100}
+          {
+            Platform.OS === "android" ?
+              <Image
+                source={require("../../../../assets/help/android/SleepyEye.png")}
+                style={{ width: "100%", height: undefined, aspectRatio: 720 / 481, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
               />
-            </View>
-          </View>
+              : <View
+                style={{
+                  position: "relative",
+                  alignItems: "center",
+                  justifyContent: "center"
+                }}
+              >
+                <SleepyEyeSVG />
+                <View
+                  style={{
+                    position: "absolute",
+                    zIndex: 10,
+                    top: 40,
+                    // backgroundColor: "pink",
+                  }}
+                >
+                  <MiataHeadlights
+                    width={180}
+                    headlightScale={0.23}
+                    headlightPadding={{
+                      bottom: 37,
+                      horizontal: 86,
+                    }}
+                    rightStatus={50 / 100}
+                    leftStatus={61 / 100}
+                  />
+                </View>
+              </View>
+          }
 
 
           <Text
             style={{
               color: `${colorTheme.headerTextColor}99`,
-              fontFamily: "IBMPlexSans_400Regular",
               width: "100%",
               textAlign: "center",
               fontSize: 15,
@@ -132,7 +133,14 @@ export function SleepyEye() {
             Low ≈ raised 25%
           </Text>
 
-          <SleepyQuickAdjustSVG />
+          {
+            Platform.OS === "android" ?
+              <Image
+                source={require("../../../../assets/help/android/SleepyQuickAdjust.png")}
+                style={{ width: "100%", height: undefined, aspectRatio: 720 / 436, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
+              />
+              : <SleepyQuickAdjustSVG />
+          }
         </>
       }
     />

@@ -1,12 +1,13 @@
-import { Modal, Pressable, Text, View } from "react-native";
+import { Platform } from "react-native";
 import { useColorTheme } from "../../../hooks/useColorTheme";
 import { ApplyType, SettingsPresetsStore } from "../../../Storage/SettingsPresetsStore";
-import { ModalBlurBackground } from "../../../Components";
-import ToggleSwitch from "toggle-switch-react-native";
 import { useState } from "react";
-import Tooltip from "react-native-walkthrough-tooltip";
-import IonIcons from "@expo/vector-icons/Ionicons";
 import Toast from "react-native-toast-message";
+import { BottomSheet, Button, Column, Host, ListItem, Switch, Text } from "@expo/ui";
+import { Button as ComposeButton, FilledTonalButton } from "@expo/ui/jetpack-compose";
+import { clip, fillMaxWidth, Shapes } from "@expo/ui/jetpack-compose/modifiers";
+import { background, buttonBorderShape, buttonStyle, contentShape, controlSize, font, foregroundStyle, frame, padding, shapes } from "@expo/ui/swift-ui/modifiers";
+import { Button as SwiftButton, HStack, Spacer, Text as SwiftText } from "@expo/ui/swift-ui";
 import { useBleConnection } from "../../../Providers/BleConnectionProvider";
 import { useBleMonitor } from "../../../Providers/BleMonitorProvider";
 import { getDevicePasskey } from "../../../helper/Functions";
@@ -19,13 +20,12 @@ interface IApplyConfirmationModal {
 
 export const ApplyConfirmationModal = (props: IApplyConfirmationModal) => {
 
-  const { colorTheme, theme, refreshTheme } = useColorTheme();
+  const { colorTheme, themeName, refreshTheme } = useColorTheme();
 
   const { updateProfile, disconnect, isConnected, mac, refreshConnection } = useBleConnection();
   const { refreshMonitorStatus } = useBleMonitor();
 
   const [applyAsNew, setApplyAsNew] = useState(false);
-  const [applyTooltipOpen, setApplyTooltipOpen] = useState(false);
 
   const applyPreset = async (type: ApplyType) => {
     const preset = SettingsPresetsStore.getPreset(props.presetName);
@@ -73,139 +73,84 @@ export const ApplyConfirmationModal = (props: IApplyConfirmationModal) => {
     }
   }
 
+  const apply = () => applyPreset(applyAsNew ? ApplyType.AS_NEW_DEVICE : ApplyType.AS_OLD_DEVICE);
+  const cancel = () => { setApplyAsNew(false); props.close(); };
+
   return (
-    <Modal
-      transparent
-      animationType="fade"
-      visible={props.visible}
-      onRequestClose={props.close}
+    <Host
+      style={{ position: "absolute" }}
+      colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
+      seedColor={colorTheme.buttonColor}
     >
-      <ModalBlurBackground>
-        <View
-          style={{
-            width: "85%",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "flex-start",
-            backgroundColor: colorTheme.backgroundSecondaryColor,
-            borderRadius: 10,
-            paddingVertical: 10,
-            paddingHorizontal: 20,
-            rowGap: 10
-          }}
+      <BottomSheet
+        isPresented={props.visible}
+        onDismiss={props.close}
+        containerColor={Platform.OS === "android" ? colorTheme.backgroundPrimaryColor : undefined}
+        contentPadding={0}
+      >
+        <Column
+          spacing={Platform.OS === "ios" ? 20 : 16}
+          style={{ paddingTop: Platform.OS === "ios" ? 20 : 0, paddingBottom: Platform.OS === "ios" ? 20 : 24, paddingHorizontal: Platform.OS === "ios" ? 20 : 24 }}
         >
-          <Text
-            style={{
-              color: colorTheme.headerTextColor,
-              fontSize: 24,
-              fontFamily: "IBMPlexSans_700Bold",
-              textAlign: "center"
-            }}
-          >
-            Apply Profile '{props.presetName}'
-          </Text>
-
-          <View style={[theme.mainLongButtonPressableContainer, { backgroundColor: undefined, padding: 0 }]}>
-            <View style={theme.mainLongButtonPressableView}>
-              <Text style={theme.mainLongButtonPressableText}>
-                Apply Pairing Info
+          {
+            Platform.OS === "android" ?
+              <Text textStyle={{ fontSize: 22, fontWeight: "400", color: colorTheme.headerTextColor }}>
+                {`Apply Profile '${props.presetName}'`}
               </Text>
-              <Tooltip
-                isVisible={applyTooltipOpen}
-                onClose={() => setApplyTooltipOpen(false)}
-                content={
-                  <Text style={theme.tooltipContainerText}>
-                    If enabled, applying the settings profile will apply the Bluetooth pairing info stored in the profile. This is useful when switching between profiles for different modules. If disabled, applying the settings profile will keep the current Bluetooth pairing info.
-                  </Text>
-                }
-                closeOnBackgroundInteraction
-                closeOnContentInteraction
-                placement="bottom"
-                contentStyle={theme.tooltipContainer}
+              : <HStack alignment="top">
+                <SwiftText modifiers={[font({ textStyle: "title2", weight: "bold" }), foregroundStyle(colorTheme.headerTextColor)]}>
+                  {`Apply Profile '${props.presetName}'`}
+                </SwiftText>
+                <Spacer />
+                <SwiftButton role="close" onPress={cancel} modifiers={[buttonStyle("glass"), buttonBorderShape("circle")]} />
+              </HStack>
+          }
+
+          <ListItem
+            trailing={<Switch value={applyAsNew} onValueChange={(isOn) => setApplyAsNew(isOn)} />}
+            supportingText={
+              <Text
+                textStyle={Platform.OS === "android" ? { fontSize: 14, color: colorTheme.disabledButtonColor } : undefined}
+                modifiers={Platform.OS === "ios" ? [font({ textStyle: "footnote" }), foregroundStyle({ type: "hierarchical", style: "secondary" })] : undefined}
               >
-                <Pressable
-                  hitSlop={20}
-                  onPress={() => setApplyTooltipOpen(true)}
+                If enabled, applying the settings profile will apply the Bluetooth pairing info stored in the profile. This is useful when switching between profiles for different modules. If disabled, applying the settings profile will keep the current Bluetooth pairing info.
+              </Text>
+            }
+            colors={{ containerColor: colorTheme.backgroundSecondaryColor }}
+            modifiers={Platform.OS === "android" ? [fillMaxWidth(), clip(Shapes.RoundedCorner(16))] : [padding({ all: 16 }), background(colorTheme.backgroundSecondaryColor, shapes.roundedRectangle({ cornerRadius: 20 }))]}
+          >
+            Apply Pairing Info
+          </ListItem>
+
+          {
+            Platform.OS === "android" ?
+              <Column spacing={8}>
+                <ComposeButton
+                  modifiers={[fillMaxWidth()]}
+                  onClick={apply}
+                  colors={{ containerColor: colorTheme.buttonColor, contentColor: colorTheme.buttonTextColor }}
                 >
-                  {
-                    ({ pressed }) => (
-                      <IonIcons style={{ marginTop: 2 }} color={pressed ? colorTheme.buttonColor : colorTheme.headerTextColor} size={22} name="help-circle-outline" />
-                    )
-                  }
-                </Pressable>
-              </Tooltip>
-            </View>
-
-            <View style={theme.mainLongButtonPressableIcon}>
-              <ToggleSwitch
-                onColor={colorTheme.buttonColor}
-                offColor={colorTheme.disabledButtonColor}
-                isOn={applyAsNew}
-                size="medium"
-                hitSlop={10}
-                circleColor={colorTheme.buttonTextColor}
-                onToggle={(isOn) => { setApplyAsNew(isOn) }}
-              />
-            </View>
-          </View>
-
-
-          <View style={{
-            width: "100%",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "flex-start",
-            rowGap: 8,
-            marginBottom: 10,
-          }}>
-            <Pressable
-              style={({ pressed }) => ({
-                backgroundColor: pressed ? colorTheme.backgroundPrimaryColor : colorTheme.buttonColor,
-                width: "60%",
-                paddingHorizontal: 18,
-                paddingVertical: 6,
-                borderRadius: 20,
-                boxShadow: "0 2px 4px rgba(0, 0, 0, 0.2)"
-              })}
-              onPress={() => applyPreset(applyAsNew ? ApplyType.AS_NEW_DEVICE : ApplyType.AS_OLD_DEVICE)}
-            >
-              {({ pressed }) =>
-                <Text
-                  style={{
-                    textAlign: "center",
-                    fontSize: 18,
-                    fontFamily: "IBMPlexSans_500Medium",
-                    color: colorTheme.headerTextColor,
-                  }}
+                  <Text>Apply Profile</Text>
+                </ComposeButton>
+                <FilledTonalButton
+                  modifiers={[fillMaxWidth()]}
+                  onClick={cancel}
+                  colors={{ containerColor: colorTheme.backgroundSecondaryColor, contentColor: colorTheme.headerTextColor }}
                 >
-                  Apply Profile
-                </Text>
-              }
-            </Pressable>
-
-            <Pressable
-              onPress={() => { setApplyAsNew(false); props.close(); }}
-            >
-              {({ pressed }) =>
-                <Text
-                  style={{
-                    textAlign: "center",
-                    fontSize: 18,
-                    fontFamily: "IBMPlexSans_500Medium",
-                    color: pressed ? colorTheme.buttonColor : colorTheme.headerTextColor,
-                    textDecorationLine: "underline"
-                  }}
-                >
-                  Cancel
-                </Text>
-              }
-            </Pressable>
-          </View>
-
-        </View>
-      </ModalBlurBackground>
-    </Modal>
+                  <Text>Cancel</Text>
+                </FilledTonalButton>
+              </Column>
+              : <Column spacing={8}>
+                <Button modifiers={[buttonStyle("glassProminent"), controlSize("large")]} onPress={apply}>
+                  <Text modifiers={[font({ textStyle: "headline" }), foregroundStyle(colorTheme.buttonTextColor), frame({ maxWidth: Infinity })]}>Apply Profile</Text>
+                </Button>
+                <Button modifiers={[buttonStyle("plain")]} onPress={cancel}>
+                  <Text modifiers={[foregroundStyle(colorTheme.headerTextColor), frame({ maxWidth: Infinity }), padding({ vertical: 12 }), contentShape(shapes.rectangle())]}>Cancel</Text>
+                </Button>
+              </Column>
+          }
+        </Column>
+      </BottomSheet>
+    </Host>
   )
 }

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useNavigation } from "@react-navigation/native";
 
 import { CustomCommandStore } from "../../../Storage";
 import { MainView } from "./MainView";
@@ -15,6 +16,10 @@ export function CreateCustomCommand() {
   const [modifyType, setModifyType] = useState(ModifyType.CREATE);
   const [commandName, setCommandName] = useState("");
 
+  const navigation = useNavigation();
+  useEffect(() => {
+    navigation.setOptions({ title: pageState === PageType.MAIN ? "View Commands" : modifyType === ModifyType.CREATE ? "Create Command" : "Edit Command" });
+  }, [pageState, modifyType]);
 
   return (
     <>

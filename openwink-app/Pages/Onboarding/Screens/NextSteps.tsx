@@ -116,7 +116,7 @@ export function NextSteps() {
 
 
       <Text style={{
-        fontFamily: "IBMPlexSans_700Bold",
+        fontWeight: "700",
         textAlign: "left",
         fontSize: 30,
         color: colorTheme.headerTextColor,
@@ -127,7 +127,6 @@ export function NextSteps() {
 
 
       <Text style={{
-        fontFamily: "IBMPlexSans_400Regular",
         textAlign: "left",
         fontSize: 16.5,
         color: `${colorTheme.headerTextColor}B0`,

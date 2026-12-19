@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Platform } from "react-native";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import Octicons from "@expo/vector-icons/Octicons";
 import Toast from "react-native-toast-message";
-import ToggleSwitch from "toggle-switch-react-native";
+import { FieldGroup, Host, ListItem, RNHostView, Switch, Text } from "@expo/ui";
+import { font, foregroundStyle, listRowBackground, scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
+import { Image } from "@expo/ui/swift-ui";
 
 import {
   AutoConnectStore,
@@ -20,11 +22,10 @@ import {
   QuickLinksStore,
   SleepyEyeStore
 } from "../../../Storage";
-import { ConfirmationModal, LongButton, HeaderWithBackButton } from "../../../Components";
+import { ConfirmationModal } from "../../../Components";
 import { useColorTheme } from "../../../hooks/useColorTheme";
 import { useBleConnection } from "../../../Providers/BleConnectionProvider";
 import { useBleCommand } from "../../../Providers/BleCommandProvider";
-import Tooltip from "react-native-walkthrough-tooltip";
 import { useBleMonitor } from "../../../Providers/BleMonitorProvider";
 import Storage from "../../../Storage/Storage";
 
@@ -62,7 +63,7 @@ const moduleSettingsData: Array<{
 
 export function ModuleSettings() {
 
-  const { colorTheme, theme, reset } = useColorTheme();
+  const { colorTheme, themeName, reset } = useColorTheme();
   const navigate = useNavigation();
 
   const {
@@ -89,8 +90,6 @@ export function ModuleSettings() {
   } = useBleCommand();
 
   const route = useRoute();
-  //@ts-ignore
-  const { back } = route.params;
 
   const [accordionOpen, setAccordionOpen] = useState(false);
 
@@ -98,8 +97,6 @@ export function ModuleSettings() {
   const [confirmationType, setConfirmationType] = useState<"sleep" | "delete" | "forget">("sleep");
   const [autoConnectOn, setAutoConnectOn] = useState(autoConnectEnabled);
   const [swapOn, setSwapOn] = useState(leftRightSwapped);
-
-  const [swapTooltipOpen, setSwapTooltipOpen] = useState(false);
 
   useEffect(() => {
     setSwapOn(leftRightSwapped);
@@ -209,173 +206,140 @@ export function ModuleSettings() {
   const confirmationHeader = "Are you sure?";
 
 
+  const rowBackground = Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor)] : undefined;
+  const rowColors = { containerColor: colorTheme.backgroundSecondaryColor };
+  // ios wraps row icons itself, compose stretches them unless hosted
+  const hostIcon = (icon: React.ReactElement) => Platform.OS === "android" ? <RNHostView matchContents>{icon}</RNHostView> : icon;
+  // ios gets the system disclosure chevron
+  const chevron = Platform.OS === "ios" ?
+    <Image systemName="chevron.right" modifiers={[font({ textStyle: "footnote", weight: "semibold" }), foregroundStyle({ type: "hierarchical", style: "tertiary" })]} />
+    : hostIcon(<IonIcons name="chevron-forward-outline" size={20} color={colorTheme.headerTextColor} />);
+
   return (
     <>
-      <View style={[theme.moduleSettingsContainer, { rowGap: 20 }]}>
-        <HeaderWithBackButton
-          backText={back}
-          headerText="Module Settings"
-          deviceStatus
-        />
-
-        <ScrollView
-          style={{ width: "100%", flex: 1 }}
-          contentContainerStyle={{
-            alignItems: "center",
-            rowGap: 30,
-            paddingTop: 15,
-            paddingBottom: 30,
-          }}
-          showsVerticalScrollIndicator={false}
+      <Host
+        style={{ flex: 1 }}
+        colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
+        seedColor={colorTheme.buttonColor}
+      >
+        <FieldGroup
+          style={{ backgroundColor: colorTheme.backgroundPrimaryColor }}
+          modifiers={Platform.OS === "ios" ? [scrollContentBackground("hidden")] : undefined}
         >
-          <View style={[theme.homeScreenButtonsContainer, { rowGap: 15 }]}>
-
-          <View style={{ flexDirection: "column", alignItems: "center", justifyContent: "space-evenly", marginTop: -15, marginBottom: 10, }}>
-            <View style={[theme.mainLongButtonPressableContainer, { backgroundColor: undefined, padding: 0 }]}>
-              <View style={theme.mainLongButtonPressableView}>
-                <IonIcons name="infinite-outline" size={25} color={colorTheme.headerTextColor} />
-
-                <Text style={theme.mainLongButtonPressableText}>
-                  Auto Connect
-                </Text>
-              </View>
-
-              <View style={theme.mainLongButtonPressableIcon}>
-
-                <ToggleSwitch
-                  onColor={colorTheme.buttonColor}
-                  offColor={colorTheme.disabledButtonColor}
-                  isOn={autoConnectOn}
-                  size="medium"
-                  hitSlop={10}
-                  circleColor={colorTheme.buttonTextColor}
-                  onToggle={(isOn) => { togglePress(!!isOn) }}
-                />
-
-              </View>
-            </View>
-
+          <FieldGroup.Section>
+            <ListItem
+              leading={hostIcon(<IonIcons name="infinite-outline" size={24} color={colorTheme.headerTextColor} />)}
+              trailing={<Switch value={autoConnectOn} onValueChange={(isOn) => { togglePress(isOn) }} />}
+              modifiers={rowBackground}
+              colors={rowColors}
+            >
+              Auto Connect
+            </ListItem>
 
             {/* Disable when no device connected */}
-            <View style={[theme.mainLongButtonPressableContainer, { backgroundColor: undefined, padding: 0 }]}>
-              <View style={theme.mainLongButtonPressableView}>
-                <Octicons name="arrow-switch" size={23} color={colorTheme.headerTextColor} />
-                <Text style={theme.mainLongButtonPressableText}>
-                  Swap Left and Right
-                </Text>
-                <Tooltip
-                  isVisible={swapTooltipOpen}
-                  onClose={() => setSwapTooltipOpen(false)}
-                  content={
-                    <Text style={theme.tooltipContainerText}>
-                      When enabled, Left and Right reference is taken from outside the car, looking at the front.{"\n"}
-                      When disabled, Left and Right reference is taken from inside the cabin.{"\n"}
-                      Currently, reference is from {!swapOn ? "the cabin" : "outside"}.
-                    </Text>
-                  }
-                  closeOnBackgroundInteraction
-                  closeOnContentInteraction
-                  placement="bottom"
-                  contentStyle={theme.tooltipContainer}
+            <ListItem
+              leading={hostIcon(<Octicons name="arrow-switch" size={24} color={colorTheme.headerTextColor} />)}
+              trailing={<Switch value={swapOn} disabled={!isConnected} onValueChange={(isOn) => { toggleSwap(isOn) }} />}
+              modifiers={rowBackground}
+              colors={rowColors}
+            >
+              Swap Left and Right
+            </ListItem>
+
+            <FieldGroup.SectionFooter>
+              <Text textStyle={{ color: `${colorTheme.textColor}99` }}>
+                {`When enabled, Left and Right reference is taken from outside the car, looking at the front.\nWhen disabled, Left and Right reference is taken from inside the cabin.\nCurrently, reference is from ${!swapOn ? "the cabin" : "outside"}.`}
+              </Text>
+            </FieldGroup.SectionFooter>
+          </FieldGroup.Section>
+
+
+          <FieldGroup.Section>
+            {
+              moduleSettingsData.map((val) => (
+                <ListItem
+                  // @ts-ignore
+                  onPress={() => navigate.navigate(val.navigationName, { back: route.name, backHumanReadable: "Module Settings" })}
+                  key={val.pageName}
+                  leading={hostIcon(<IonIcons name={val.pageSymbol as any} size={24} color={colorTheme.headerTextColor} />)}
+                  trailing={chevron}
+                  modifiers={rowBackground}
+                  colors={rowColors}
                 >
-                  <Pressable
-                    hitSlop={20}
-                    onPress={() => setSwapTooltipOpen(true)}
-                  >
-                    {
-                      ({ pressed }) => (
-                        <IonIcons style={{ marginTop: 2 }} color={pressed ? colorTheme.buttonColor : colorTheme.headerTextColor} size={22} name="help-circle-outline" />
-                      )
-                    }
-                  </Pressable>
-                </Tooltip>
-              </View>
-
-              <View style={theme.mainLongButtonPressableIcon}>
-                <ToggleSwitch
-                  disabled={!isConnected}
-                  onColor={!isConnected ? colorTheme.disabledButtonColor : colorTheme.buttonColor}
-                  offColor={colorTheme.disabledButtonColor}
-                  isOn={swapOn}
-                  size="medium"
-                  hitSlop={10}
-                  circleColor={colorTheme.buttonTextColor}
-                  onToggle={(isOn) => { toggleSwap(!!isOn) }}
-                />
-              </View>
-            </View>
-
-          </View>
+                  {val.pageName}
+                </ListItem>
+              ))
+            }
 
 
-          {
-            moduleSettingsData.map((val) => (
-              <LongButton
-                // @ts-ignore
-                onPress={() => navigate.navigate(val.navigationName, { back: route.name, backHumanReadable: "Module Settings" })}
-                key={val.pageName}
-                icons={{ names: [val.pageSymbol as any, "chevron-forward-outline"], size: [25, 20] }}
-                text={val.pageName}
-              />
-            ))
-          }
+            {/* PUT MODULE TO SLEEP */}
+            <ListItem
+              onPress={() => {
+                setConfirmationType("sleep");
+                setConfirmationOpen(true);
+              }}
+              key={"Sleep"}
+              leading={hostIcon(<IonIcons name="moon-outline" size={24} color={colorTheme.headerTextColor} />)}
+              trailing={hostIcon(<IonIcons name="ellipsis-horizontal" size={20} color={colorTheme.headerTextColor} />)}
+              modifiers={rowBackground}
+              colors={rowColors}
+            >
+              Put Module to Sleep
+            </ListItem>
+          </FieldGroup.Section>
 
+          {/* ADVANCED (DELETE DATA, FORGET MODULE) */}
+          <FieldGroup.Section>
+            {/* OPEN/CLOSE ACCORDIAN */}
+            <ListItem
+              onPress={() => setAccordionOpen(!accordionOpen)}
+              key={"Accordion"}
+              leading={hostIcon(<IonIcons name="alert-outline" size={24} color={colorTheme.headerTextColor} />)}
+              trailing={hostIcon(<IonIcons name={accordionOpen ? "chevron-up-outline" : "chevron-down-outline"} size={20} color={colorTheme.headerTextColor} />)}
+              modifiers={rowBackground}
+              colors={rowColors}
+            >
+              Danger Zone
+            </ListItem>
 
-          {/* PUT MODULE TO SLEEP */}
-          <LongButton
-            // @ts-ignore
-            onPress={() => {
-              setConfirmationType("sleep");
-              setConfirmationOpen(true);
-            }}
-            key={"Sleep"}
-            icons={{ names: ["moon-outline", "ellipsis-horizontal"], size: [25, 20] }}
-            text="Put Module to Sleep"
-          />
-        </View>
+            {
+              accordionOpen &&
+              <>
+                {/* FORGET MODULE */}
+                <ListItem
+                  onPress={() => {
+                    setConfirmationType("forget");
+                    setConfirmationOpen(true);
+                  }}
+                  key="Forget"
+                  leading={hostIcon(<IonIcons name="reload" size={24} color={colorTheme.headerTextColor} />)}
+                  trailing={hostIcon(<IonIcons name="ellipsis-horizontal" size={20} color={colorTheme.headerTextColor} />)}
+                  modifiers={rowBackground}
+                  colors={rowColors}
+                >
+                  Forget Module
+                </ListItem>
 
-        {/* ADVANCED (DELETE DATA, FORGET MODULE) */}
-        <View style={[theme.settingsDropdownContainer, { paddingBottom: accordionOpen ? 10 : 0 }]}>
-          {/* OPEN/CLOSE ACCORDIAN */}
-          <LongButton
-            onPress={() => setAccordionOpen(!accordionOpen)}
-            key={"Accordion"}
-            icons={{ names: ["alert-outline", accordionOpen ? "chevron-up-outline" : "chevron-down-outline"], size: [25, 20] }}
-            text="Danger Zone"
-          />
+                {/* DELETE SETTINGS */}
+                <ListItem
+                  onPress={() => {
+                    setConfirmationType("delete");
+                    setConfirmationOpen(true);
+                  }}
+                  key="Delete"
+                  leading={hostIcon(<IonIcons name="trash-outline" size={24} color={colorTheme.headerTextColor} />)}
+                  trailing={hostIcon(<IonIcons name="ellipsis-horizontal" size={20} color={colorTheme.headerTextColor} />)}
+                  modifiers={rowBackground}
+                  colors={rowColors}
+                >
+                  Delete Module Settings
+                </ListItem>
+              </>
+            }
 
-          {
-            accordionOpen &&
-            <>
-              {/* FORGET MODULE */}
-              <LongButton
-                pressableStyle={{ width: "95%" }}
-                onPress={() => {
-                  setConfirmationType("forget");
-                  setConfirmationOpen(true);
-                }}
-                key="Forget"
-                icons={{ names: ["reload", "ellipsis-horizontal"], size: [25, 20] }}
-                text="Forget Module"
-              />
-
-              {/* DELETE SETTINGS */}
-              <LongButton
-                pressableStyle={{ width: "95%" }}
-                onPress={() => {
-                  setConfirmationType("delete");
-                  setConfirmationOpen(true);
-                }}
-                key="Delete"
-                icons={{ names: ["trash-outline", "ellipsis-horizontal"], size: [25, 20] }}
-                text="Delete Module Settings"
-              />
-            </>
-          }
-
-        </View>
-        </ScrollView>
-      </View>
+          </FieldGroup.Section>
+        </FieldGroup>
+      </Host>
 
 
       <ConfirmationModal
