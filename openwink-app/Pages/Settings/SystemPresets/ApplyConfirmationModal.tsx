@@ -6,7 +6,7 @@ import Toast from "react-native-toast-message";
 import { BottomSheet, Button, Column, Host, ListItem, Switch, Text } from "@expo/ui";
 import { Button as ComposeButton, FilledTonalButton } from "@expo/ui/jetpack-compose";
 import { clip, fillMaxWidth, Shapes } from "@expo/ui/jetpack-compose/modifiers";
-import { background, buttonBorderShape, buttonStyle, contentShape, controlSize, font, foregroundStyle, frame, padding, shapes } from "@expo/ui/swift-ui/modifiers";
+import { background, buttonBorderShape, buttonStyle, contentShape, controlSize, font, foregroundStyle, frame, labelStyle, padding, shapes, tint } from "@expo/ui/swift-ui/modifiers";
 import { Button as SwiftButton, HStack, Spacer, Text as SwiftText } from "@expo/ui/swift-ui";
 import { useBleConnection } from "../../../Providers/BleConnectionProvider";
 import { useBleMonitor } from "../../../Providers/BleMonitorProvider";
@@ -102,7 +102,7 @@ export const ApplyConfirmationModal = (props: IApplyConfirmationModal) => {
                   {`Apply Profile '${props.presetName}'`}
                 </SwiftText>
                 <Spacer />
-                <SwiftButton role="close" onPress={cancel} modifiers={[buttonStyle("glass"), buttonBorderShape("circle")]} />
+                <SwiftButton role="close" label="Close" systemImage="xmark" onPress={cancel} modifiers={[labelStyle("iconOnly"), buttonStyle("glass"), buttonBorderShape("circle"), tint(colorTheme.headerTextColor)]} />
               </HStack>
           }
 

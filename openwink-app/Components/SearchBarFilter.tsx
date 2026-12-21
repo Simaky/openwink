@@ -233,7 +233,7 @@ export function SearchBarFilter<
                         {filterTitleText}
                       </SwiftText>
                       <Spacer />
-                      <SwiftButton role="close" onPress={() => setFiltersOpen(false)} modifiers={[buttonStyle("glass"), buttonBorderShape("circle")]} />
+                      <SwiftButton role="close" label="Close" systemImage="xmark" onPress={() => setFiltersOpen(false)} modifiers={[labelStyle("iconOnly"), buttonStyle("glass"), buttonBorderShape("circle"), tint(colorTheme.headerTextColor)]} />
                     </HStack>
                 }
 

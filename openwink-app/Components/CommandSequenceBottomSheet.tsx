@@ -2,7 +2,7 @@ import { Platform } from "react-native";
 import Octicons from "@expo/vector-icons/Octicons";
 import { BottomSheet, Column, Host, RNHostView, Row, ScrollView, Text } from "@expo/ui";
 import { Button as SwiftButton, HStack, Spacer, Text as SwiftText } from "@expo/ui/swift-ui";
-import { buttonBorderShape, buttonStyle, font, foregroundStyle, padding } from "@expo/ui/swift-ui/modifiers";
+import { buttonBorderShape, buttonStyle, font, foregroundStyle, labelStyle, padding, tint } from "@expo/ui/swift-ui/modifiers";
 
 import { useColorTheme } from "../hooks/useColorTheme";
 import { DefaultCommandValue, DefaultCommandValueEnglish } from "../helper/Constants";
@@ -69,7 +69,7 @@ export function CommandSequenceBottomSheet({
                   {`Command Sequence for\n${command?.name}`}
                 </SwiftText>
                 <Spacer />
-                <SwiftButton role="close" onPress={close} modifiers={[buttonStyle("glass"), buttonBorderShape("circle")]} />
+                <SwiftButton role="close" label="Close" systemImage="xmark" onPress={close} modifiers={[labelStyle("iconOnly"), buttonStyle("glass"), buttonBorderShape("circle"), tint(colorTheme.headerTextColor)]} />
               </HStack>
           }
 

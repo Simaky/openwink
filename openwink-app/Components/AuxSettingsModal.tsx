@@ -11,7 +11,7 @@ import { BottomSheet, Button, Column, FieldGroup, Host, ListItem, RNHostView, Sw
 import { Button as ComposeButton, FilledTonalButton, SegmentedButton, SingleChoiceSegmentedButtonRow } from "@expo/ui/jetpack-compose";
 import { fillMaxWidth, weight } from "@expo/ui/jetpack-compose/modifiers";
 import { Button as SwiftButton, HStack, Picker, Spacer, Text as SwiftText } from "@expo/ui/swift-ui";
-import { buttonBorderShape, buttonStyle, contentShape, controlSize, font, foregroundStyle, frame, listRowBackground, padding, pickerStyle, scrollContentBackground, shapes, tag } from "@expo/ui/swift-ui/modifiers";
+import { buttonBorderShape, buttonStyle, contentShape, controlSize, font, foregroundStyle, frame, labelStyle, listRowBackground, padding, pickerStyle, scrollContentBackground, shapes, tag, tint } from "@expo/ui/swift-ui/modifiers";
 
 const auxCategories = ["Actions", "Config"] as const;
 
@@ -113,7 +113,7 @@ export function AuxSettingsModal({
                   {`Editing Aux Button ${auxToDisplay === AUX_ID.AUX1 ? "One" : "Two"}`}
                 </SwiftText>
                 <Spacer />
-                <SwiftButton role="close" onPress={close} modifiers={[buttonStyle("glass"), buttonBorderShape("circle")]} />
+                <SwiftButton role="close" label="Close" systemImage="xmark" onPress={close} modifiers={[labelStyle("iconOnly"), buttonStyle("glass"), buttonBorderShape("circle"), tint(colorTheme.headerTextColor)]} />
               </HStack>
           }
 

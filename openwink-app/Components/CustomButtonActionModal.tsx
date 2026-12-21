@@ -4,7 +4,7 @@ import IonIcons from "@expo/vector-icons/Ionicons";
 import { BottomSheet, Button, Column, FieldGroup, Host, ListItem, RNHostView, Row, ScrollView, Switch, Text } from "@expo/ui";
 import { Button as ComposeButton, FilledTonalButton, FilterChip } from "@expo/ui/jetpack-compose";
 import { fillMaxWidth, weight } from "@expo/ui/jetpack-compose/modifiers";
-import { buttonBorderShape, buttonStyle, contentShape, controlSize, font, foregroundStyle, frame, listRowBackground, padding, scrollContentBackground, shapes } from "@expo/ui/swift-ui/modifiers";
+import { buttonBorderShape, buttonStyle, contentShape, controlSize, font, foregroundStyle, frame, labelStyle, listRowBackground, padding, scrollContentBackground, shapes, tint } from "@expo/ui/swift-ui/modifiers";
 import { Button as SwiftButton, HStack, Spacer, Text as SwiftText } from "@expo/ui/swift-ui";
 
 import { ButtonBehaviors, CommandOutput, CustomButtonAction } from "../helper/Types";
@@ -169,7 +169,7 @@ export function CustomButtonActionModal(props: CustomButtonActionModalProps) {
                   {`${props.modalType === "edit" ? "Editing" : "Creating"} ${countToEnglish[props.action.presses]}`}
                 </SwiftText>
                 <Spacer />
-                <SwiftButton role="close" onPress={() => props.close()} modifiers={[buttonStyle("glass"), buttonBorderShape("circle")]} />
+                <SwiftButton role="close" label="Close" systemImage="xmark" onPress={() => props.close()} modifiers={[labelStyle("iconOnly"), buttonStyle("glass"), buttonBorderShape("circle"), tint(colorTheme.headerTextColor)]} />
               </HStack>
           }
 

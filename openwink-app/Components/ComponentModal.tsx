@@ -5,7 +5,7 @@ import { BottomSheet, Button, Column, FieldGroup, Host, ListItem, RNHostView, Te
 import { Button as ComposeButton, FilledTonalButton, RadioButton, SegmentedButton, SingleChoiceSegmentedButtonRow } from "@expo/ui/jetpack-compose";
 import { fillMaxWidth } from "@expo/ui/jetpack-compose/modifiers";
 import { Button as SwiftButton, HStack, Image, Picker, Spacer, Text as SwiftText } from "@expo/ui/swift-ui";
-import { buttonBorderShape, buttonStyle, contentShape, controlSize, font, foregroundStyle, frame, listRowBackground, padding, pickerStyle, scrollContentBackground, shapes, tag } from "@expo/ui/swift-ui/modifiers";
+import { buttonBorderShape, buttonStyle, contentShape, controlSize, font, foregroundStyle, frame, labelStyle, listRowBackground, padding, pickerStyle, scrollContentBackground, shapes, tag, tint } from "@expo/ui/swift-ui/modifiers";
 
 import { buttonBehaviorMap, buttonBehaviorMapReversed, DefaultCommandValue, DefaultCommandValueEnglish, MAX_CUSTOM_CMD_DELAY_MS } from "../helper/Constants";
 import { useColorTheme } from "../hooks/useColorTheme";
@@ -122,7 +122,7 @@ export function ComponentModal({
                   }
                 </SwiftText>
                 <Spacer />
-                <SwiftButton role="close" onPress={() => __onCancel()} modifiers={[buttonStyle("glass"), buttonBorderShape("circle")]} />
+                <SwiftButton role="close" label="Close" systemImage="xmark" onPress={() => __onCancel()} modifiers={[labelStyle("iconOnly"), buttonStyle("glass"), buttonBorderShape("circle"), tint(colorTheme.headerTextColor)]} />
               </HStack>
           }
 

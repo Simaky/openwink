@@ -6,7 +6,7 @@ import Toast from "react-native-toast-message";
 import { BottomSheet, Button, Column, Host, Text, TextInput } from "@expo/ui";
 import { Button as ComposeButton, FilledTonalButton } from "@expo/ui/jetpack-compose";
 import { fillMaxWidth } from "@expo/ui/jetpack-compose/modifiers";
-import { buttonBorderShape, buttonStyle, contentShape, controlSize, font, foregroundStyle, frame, padding, shapes } from "@expo/ui/swift-ui/modifiers";
+import { buttonBorderShape, buttonStyle, contentShape, controlSize, font, foregroundStyle, frame, labelStyle, padding, shapes, tint } from "@expo/ui/swift-ui/modifiers";
 import { Button as SwiftButton, HStack, Spacer, Text as SwiftText, VStack } from "@expo/ui/swift-ui";
 
 interface ICreatePresetModalInterface {
@@ -90,7 +90,7 @@ export const CreatePresetModal = (props: ICreatePresetModalInterface) => {
                   </SwiftText>
                 </VStack>
                 <Spacer />
-                <SwiftButton role="close" onPress={cancel} modifiers={[buttonStyle("glass"), buttonBorderShape("circle")]} />
+                <SwiftButton role="close" label="Close" systemImage="xmark" onPress={cancel} modifiers={[labelStyle("iconOnly"), buttonStyle("glass"), buttonBorderShape("circle"), tint(colorTheme.headerTextColor)]} />
               </HStack>
           }
 
@@ -102,7 +102,7 @@ export const CreatePresetModal = (props: ICreatePresetModalInterface) => {
             maxLength={15}
             placeholderTextColor={colorTheme.disabledButtonColor}
             textStyle={{ color: colorTheme.textColor }}
-            style={{ width: "100%", backgroundColor: colorTheme.backgroundSecondaryColor, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14 }}
+            style={{ width: Platform.OS === "ios" ? undefined : "100%", backgroundColor: colorTheme.backgroundSecondaryColor, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14 }}
           />
 
           {

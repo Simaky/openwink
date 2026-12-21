@@ -2,7 +2,7 @@ import { Platform } from "react-native"
 import { useNavigation, useRoute } from "@react-navigation/native";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import { FieldGroup, Host, ListItem, RNHostView } from "@expo/ui";
-import { font, foregroundStyle, listRowBackground, scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
+import { font, foregroundStyle, listRowBackground, scrollContentBackground, scrollEdgeEffectStyle } from "@expo/ui/swift-ui/modifiers";
 import { Image } from "@expo/ui/swift-ui";
 
 import { useColorTheme } from "../../hooks/useColorTheme";
@@ -27,13 +27,13 @@ export function Settings() {
 
   return (
     <Host
-      style={{ flex: 1 }}
+      style={{ flex: 1, marginTop: Platform.OS === "ios" ? 10 : 0 }}
       colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
       seedColor={colorTheme.buttonColor}
     >
       <FieldGroup
         style={{ backgroundColor: colorTheme.backgroundPrimaryColor }}
-        modifiers={Platform.OS === "ios" ? [scrollContentBackground("hidden")] : undefined}
+        modifiers={Platform.OS === "ios" ? [scrollContentBackground("hidden"), scrollEdgeEffectStyle("soft", "top")] : undefined}
       >
         <FieldGroup.Section>
 

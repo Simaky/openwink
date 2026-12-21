@@ -5,8 +5,8 @@ import Toast from "react-native-toast-message";
 import { BottomSheet, Column, Host, RNHostView, Row, Text } from "@expo/ui";
 import { BasicAlertDialog, Button as ComposeButton, CircularProgressIndicator, FilledTonalButton } from "@expo/ui/jetpack-compose";
 import { fillMaxWidth, size } from "@expo/ui/jetpack-compose/modifiers";
-import { Button, HStack, Image, ProgressView, ScrollView, Spacer, Text as SwiftText, VStack } from "@expo/ui/swift-ui";
-import { buttonBorderShape, buttonStyle, contentShape, controlSize, font, foregroundStyle, frame, interactiveDismissDisabled, multilineTextAlignment, padding, shapes } from "@expo/ui/swift-ui/modifiers";
+import { Button, HStack, Image, ProgressView, Spacer, Text as SwiftText, VStack } from "@expo/ui/swift-ui";
+import { buttonBorderShape, buttonStyle, contentShape, controlSize, font, foregroundStyle, frame, interactiveDismissDisabled, labelStyle, multilineTextAlignment, padding, shapes, tint } from "@expo/ui/swift-ui/modifiers";
 
 import { useColorTheme } from "../hooks/useColorTheme";
 import { useBleMonitor } from "../Providers/BleMonitorProvider";
@@ -205,7 +205,7 @@ export function AppUpdateModal({
         }
       </Column>
     ) : (
-      <Column spacing={20} style={{ width: "100%" }}>
+      <Column spacing={20}>
         {
           modalState === ModalState.DESCRIPTION ? (
             <>
@@ -216,14 +216,12 @@ export function AppUpdateModal({
                   <SwiftText modifiers={[font({ textStyle: "subheadline" }), foregroundStyle({ type: "hierarchical", style: "secondary" })]}>{`Update v${updateInfo.version}`}</SwiftText>
                 </VStack>
                 <Spacer />
-                <Button role="close" onPress={() => close(true)} modifiers={[buttonStyle("glass"), buttonBorderShape("circle")]} />
+                <Button role="close" label="Close" systemImage="xmark" onPress={() => close(true)} modifiers={[labelStyle("iconOnly"), buttonStyle("glass"), buttonBorderShape("circle"), tint(colorTheme.headerTextColor)]} />
               </HStack>
 
-              <ScrollView>
-                <VStack alignment="leading" spacing={12}>
-                  <SwiftText modifiers={[font({ textStyle: "body" }), foregroundStyle(colorTheme.textColor), multilineTextAlignment("leading"), frame({ maxWidth: Infinity, alignment: "leading" })]}>{updateInfo.description}</SwiftText>
-                </VStack>
-              </ScrollView>
+              <VStack alignment="leading" spacing={12}>
+                <SwiftText modifiers={[font({ textStyle: "body" }), foregroundStyle(colorTheme.textColor), multilineTextAlignment("leading"), frame({ maxWidth: Infinity, alignment: "leading" })]}>{updateInfo.description}</SwiftText>
+              </VStack>
 
               <VStack spacing={8}>
                 <Button modifiers={[buttonStyle("glassProminent"), controlSize("large")]} onPress={__startUpdate}>
@@ -243,18 +241,16 @@ export function AppUpdateModal({
                   <SwiftText modifiers={[font({ textStyle: "subheadline" }), foregroundStyle({ type: "hierarchical", style: "secondary" })]}>{`Upgrading OpenWink App\nv${currentAppVersion} → v${updateInfo.version}`}</SwiftText>
                 </VStack>
                 <Spacer />
-                <Button role="close" onPress={() => close(false)} modifiers={[buttonStyle("glass"), buttonBorderShape("circle")]} />
+                <Button role="close" label="Close" systemImage="xmark" onPress={() => close(false)} modifiers={[labelStyle("iconOnly"), buttonStyle("glass"), buttonBorderShape("circle"), tint(colorTheme.headerTextColor)]} />
               </HStack>
 
-              <ScrollView>
-                <VStack alignment="leading" spacing={12}>
-                  <SwiftText modifiers={[font({ textStyle: "body" }), foregroundStyle(colorTheme.textColor), multilineTextAlignment("leading"), frame({ maxWidth: Infinity, alignment: "leading" })]}>
-                    {`Module firmware v${updateInfo.minFirmwareVersion} is required before proceeding with this app update.${knownFirmwareVersion
-                      ? ` (Current: v${knownFirmwareVersion})`
-                      : " Please connect to your module and update its firmware first."}`}
-                  </SwiftText>
-                </VStack>
-              </ScrollView>
+              <VStack alignment="leading" spacing={12}>
+                <SwiftText modifiers={[font({ textStyle: "body" }), foregroundStyle(colorTheme.textColor), multilineTextAlignment("leading"), frame({ maxWidth: Infinity, alignment: "leading" })]}>
+                  {`Module firmware v${updateInfo.minFirmwareVersion} is required before proceeding with this app update.${knownFirmwareVersion
+                    ? ` (Current: v${knownFirmwareVersion})`
+                    : " Please connect to your module and update its firmware first."}`}
+                </SwiftText>
+              </VStack>
 
               <VStack spacing={8}>
                 {
@@ -287,11 +283,9 @@ export function AppUpdateModal({
 
               <ProgressView />
 
-              <ScrollView>
-                <VStack alignment="leading" spacing={12}>
-                  <SwiftText modifiers={[font({ textStyle: "body" }), foregroundStyle(colorTheme.textColor), multilineTextAlignment("leading"), frame({ maxWidth: Infinity, alignment: "leading" })]}>{updateInfo.description}</SwiftText>
-                </VStack>
-              </ScrollView>
+              <VStack alignment="leading" spacing={12}>
+                <SwiftText modifiers={[font({ textStyle: "body" }), foregroundStyle(colorTheme.textColor), multilineTextAlignment("leading"), frame({ maxWidth: Infinity, alignment: "leading" })]}>{updateInfo.description}</SwiftText>
+              </VStack>
 
               <HStack spacing={6}>
                 <Image systemName="exclamationmark.triangle.fill" size={13} color={colorTheme.warning} />
@@ -324,7 +318,6 @@ export function AppUpdateModal({
           : <BottomSheet
             isPresented={visible}
             onDismiss={() => visible && __requestClose()}
-            snapPoints={["half", "full"]}
             contentPadding={0}
             modifiers={[interactiveDismissDisabled(busy)]}
           >

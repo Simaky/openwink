@@ -177,7 +177,8 @@ export function ModifyView({ type, commandName, onDiscard, onSave }: IModifyView
             alignItems: "center",
             justifyContent: "space-between",
             paddingLeft: 16,
-            paddingRight: 4,
+            paddingRight: Platform.OS === "ios" ? 18 : 4,
+            marginBottom: Platform.OS === "ios" ? 0 : 2,
             backgroundColor: isActive ? colorTheme.dropdownColor : colorTheme.backgroundSecondaryColor,
             borderTopLeftRadius: itemIndex === 0 ? (Platform.OS === "ios" ? 26 : 20) : (Platform.OS === "ios" ? 0 : 4),
             borderTopRightRadius: itemIndex === 0 ? (Platform.OS === "ios" ? 26 : 20) : (Platform.OS === "ios" ? 0 : 4),
@@ -416,7 +417,6 @@ export function ModifyView({ type, commandName, onDiscard, onSave }: IModifyView
             flexDirection: "column",
             alignItems: "center",
             justifyContent: "flex-start",
-            rowGap: Platform.OS === "ios" ? 0 : 2,
             paddingBottom: 85 + insets.bottom,
           }}
 

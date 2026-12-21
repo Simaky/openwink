@@ -238,6 +238,7 @@ export function EditQuickLinksModal({
           padding: 13,
           paddingHorizontal: 13,
           borderRadius: 10,
+          marginBottom: 12,
           backgroundColor: colorTheme.backgroundPrimaryColor,
           flexDirection: "row",
           alignItems: "center",
@@ -367,7 +368,7 @@ export function EditQuickLinksModal({
                   Edit Quick Links
                 </SwiftText>
                 <Spacer flexible />
-                <SwiftButton role="close" onPress={__saveLinksOnClose} modifiers={[buttonStyle("glass"), buttonBorderShape("circle")]} />
+                <SwiftButton role="close" label="Close" systemImage="xmark" onPress={__saveLinksOnClose} modifiers={[labelStyle("iconOnly"), buttonStyle("glass"), buttonBorderShape("circle"), tint(colorTheme.headerTextColor)]} />
               </Row>
           }
 
@@ -428,7 +429,7 @@ export function EditQuickLinksModal({
                   keyExtractor={(item) => `${item.title}-draggable`}
                   renderItem={renderDragItem}
                   scrollEnabled
-                  contentContainerStyle={{ rowGap: 12, alignItems: "center" }}
+                  contentContainerStyle={{ alignItems: "center" }}
                   onReordered={(from, to) => {
                     onRoutesChange({ type: "reorder", moveData: { from, to } });
                   }}

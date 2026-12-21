@@ -1,6 +1,6 @@
 import { Platform } from "react-native"
 import { FieldGroup, Host } from "@expo/ui";
-import { scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
+import { scrollContentBackground, scrollEdgeEffectStyle } from "@expo/ui/swift-ui/modifiers";
 import { Column, LazyColumn, Text } from "@expo/ui/jetpack-compose";
 import { background, clip, fillMaxSize, fillMaxWidth, padding, Shapes } from "@expo/ui/jetpack-compose/modifiers";
 
@@ -23,7 +23,7 @@ export function HowToUse() {
         Platform.OS === "ios" ? (
           <FieldGroup
             style={{ backgroundColor: colorTheme.backgroundPrimaryColor }}
-            modifiers={[scrollContentBackground("hidden")]}
+            modifiers={[scrollContentBackground("hidden"), scrollEdgeEffectStyle("soft", "top")]}
           >
             <FieldGroup.Section title="App Usage">
               {

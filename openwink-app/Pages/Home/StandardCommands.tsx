@@ -125,7 +125,7 @@ export function StandardCommands() {
 
             {/* SECTION: MACROS */}
 
-            <Column spacing={gap} style={{ width: "100%" }}>
+            <Column spacing={gap} style={Platform.OS === "android" ? { width: "100%" } : undefined}>
               {sectionTitle("Macros")}
 
               <Row spacing={gap}>

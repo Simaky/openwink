@@ -44,7 +44,7 @@ export function TooltipHeader({
   }, []);
 
   const content = (
-    <View style={{ width: 240, padding: Platform.OS === "ios" ? 12 : 0 }}>
+    <View style={{ width: Platform.OS === "ios" ? 280 : 240, paddingHorizontal: Platform.OS === "ios" ? 20 : 0, paddingVertical: Platform.OS === "ios" ? 16 : 0 }}>
       {tooltipContent}
     </View>
   );

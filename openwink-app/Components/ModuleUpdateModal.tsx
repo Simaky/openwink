@@ -14,8 +14,8 @@ import Toast from "react-native-toast-message";
 import { BottomSheet, Column, Host, RNHostView, Row, Text } from "@expo/ui";
 import { BasicAlertDialog, Button as ComposeButton, CircularProgressIndicator, FilledTonalButton, Icon, IconButton, LinearProgressIndicator, Row as ComposeRow } from "@expo/ui/jetpack-compose";
 import { fillMaxWidth, size } from "@expo/ui/jetpack-compose/modifiers";
-import { Button, HStack, Image, ProgressView, ScrollView, Spacer, Text as SwiftText, VStack } from "@expo/ui/swift-ui";
-import { buttonBorderShape, buttonStyle, contentShape, controlSize, disabled, font, foregroundStyle, frame, interactiveDismissDisabled, multilineTextAlignment, padding, shapes } from "@expo/ui/swift-ui/modifiers";
+import { Button, HStack, Image, ProgressView, Spacer, Text as SwiftText, VStack } from "@expo/ui/swift-ui";
+import { buttonBorderShape, buttonStyle, contentShape, controlSize, disabled, font, foregroundStyle, frame, interactiveDismissDisabled, labelStyle, multilineTextAlignment, padding, shapes, tint } from "@expo/ui/swift-ui/modifiers";
 
 enum ModalState {
   DESCRIPTION,
@@ -315,7 +315,7 @@ export function ModuleUpdateModal({
         }
       </Column>
     ) : (
-      <Column spacing={20} style={{ width: "100%" }}>
+      <Column spacing={20}>
         {
           modalState === ModalState.DESCRIPTION ? (
             <>
@@ -326,14 +326,12 @@ export function ModuleUpdateModal({
                   <SwiftText modifiers={[font({ textStyle: "subheadline" }), foregroundStyle({ type: "hierarchical", style: "secondary" })]}>{`Update v${updateData![displayIndex]?.version}`}</SwiftText>
                 </VStack>
                 <Spacer />
-                <Button role="close" onPress={() => close(true)} modifiers={[buttonStyle("glass"), buttonBorderShape("circle")]} />
+                <Button role="close" label="Close" systemImage="xmark" onPress={() => close(true)} modifiers={[labelStyle("iconOnly"), buttonStyle("glass"), buttonBorderShape("circle"), tint(colorTheme.headerTextColor)]} />
               </HStack>
 
-              <ScrollView>
-                <VStack alignment="leading" spacing={12}>
-                  <SwiftText modifiers={[font({ textStyle: "body" }), foregroundStyle(colorTheme.textColor), multilineTextAlignment("leading"), frame({ maxWidth: Infinity, alignment: "leading" })]}>{updateData![displayIndex]?.description}</SwiftText>
-                </VStack>
-              </ScrollView>
+              <VStack alignment="leading" spacing={12}>
+                <SwiftText modifiers={[font({ textStyle: "body" }), foregroundStyle(colorTheme.textColor), multilineTextAlignment("leading"), frame({ maxWidth: Infinity, alignment: "leading" })]}>{updateData![displayIndex]?.description}</SwiftText>
+              </VStack>
 
               {paging}
 
@@ -357,16 +355,14 @@ export function ModuleUpdateModal({
                 <Spacer />
               </HStack>
 
-              <ScrollView>
-                <VStack alignment="leading" spacing={12}>
-                  <Row spacing={12} alignment="center">
-                    <ProgressView />
-                    <SwiftText modifiers={[font({ textStyle: "body" }), foregroundStyle(colorTheme.textColor), multilineTextAlignment("leading"), frame({ maxWidth: Infinity, alignment: "leading" })]}>
-                      {isConnecting ? "Reconnecting to Module..." : isScanning ? "Scanning for Module..." : (isConnected || (!isConnected && !isConnecting && !isScanning)) ? "Disconnecting from Module..." : "Unknown State"}
-                    </SwiftText>
-                  </Row>
-                </VStack>
-              </ScrollView>
+              <VStack alignment="leading" spacing={12}>
+                <Row spacing={12} alignment="center">
+                  <ProgressView />
+                  <SwiftText modifiers={[font({ textStyle: "body" }), foregroundStyle(colorTheme.textColor), multilineTextAlignment("leading"), frame({ maxWidth: Infinity, alignment: "leading" })]}>
+                    {isConnecting ? "Reconnecting to Module..." : isScanning ? "Scanning for Module..." : (isConnected || (!isConnected && !isConnecting && !isScanning)) ? "Disconnecting from Module..." : "Unknown State"}
+                  </SwiftText>
+                </Row>
+              </VStack>
 
               {paging}
 
@@ -384,14 +380,12 @@ export function ModuleUpdateModal({
                   <SwiftText modifiers={[font({ textStyle: "subheadline" }), foregroundStyle({ type: "hierarchical", style: "secondary" })]}>{`Upgrading Module Firmware\nv${firmwareVersion} → v${updateData![displayIndex].version}`}</SwiftText>
                 </VStack>
                 <Spacer />
-                <Button role="close" onPress={__requestClose} modifiers={[buttonStyle("glass"), buttonBorderShape("circle")]} />
+                <Button role="close" label="Close" systemImage="xmark" onPress={__requestClose} modifiers={[labelStyle("iconOnly"), buttonStyle("glass"), buttonBorderShape("circle"), tint(colorTheme.headerTextColor)]} />
               </HStack>
 
-              <ScrollView>
-                <VStack alignment="leading" spacing={12}>
-                  <SwiftText modifiers={[font({ textStyle: "body" }), foregroundStyle(colorTheme.textColor), multilineTextAlignment("leading"), frame({ maxWidth: Infinity, alignment: "leading" })]}>{`App version v${updateData![displayIndex].app_version} is required before proceeding with updates.`}</SwiftText>
-                </VStack>
-              </ScrollView>
+              <VStack alignment="leading" spacing={12}>
+                <SwiftText modifiers={[font({ textStyle: "body" }), foregroundStyle(colorTheme.textColor), multilineTextAlignment("leading"), frame({ maxWidth: Infinity, alignment: "leading" })]}>{`App version v${updateData![displayIndex].app_version} is required before proceeding with updates.`}</SwiftText>
+              </VStack>
 
               {paging}
 
@@ -414,11 +408,9 @@ export function ModuleUpdateModal({
 
               <ProgressView value={updateProgress / 100} />
 
-              <ScrollView>
-                <VStack alignment="leading" spacing={12}>
-                  <SwiftText modifiers={[font({ textStyle: "body" }), foregroundStyle(colorTheme.textColor), multilineTextAlignment("leading"), frame({ maxWidth: Infinity, alignment: "leading" })]}>{description}</SwiftText>
-                </VStack>
-              </ScrollView>
+              <VStack alignment="leading" spacing={12}>
+                <SwiftText modifiers={[font({ textStyle: "body" }), foregroundStyle(colorTheme.textColor), multilineTextAlignment("leading"), frame({ maxWidth: Infinity, alignment: "leading" })]}>{description}</SwiftText>
+              </VStack>
 
               {paging}
 
@@ -453,7 +445,6 @@ export function ModuleUpdateModal({
           : <BottomSheet
             isPresented={visible}
             onDismiss={() => visible && __requestClose()}
-            snapPoints={["half", "full"]}
             contentPadding={0}
             modifiers={[interactiveDismissDisabled(busy)]}
           >
