@@ -1,6 +1,7 @@
 import { Platform } from "react-native"
 import { FieldGroup, Host } from "@expo/ui";
-import { scrollContentBackground, scrollEdgeEffectStyle } from "@expo/ui/swift-ui/modifiers";
+import { font, foregroundStyle, listRowBackground, listRowInsets, scrollContentBackground, scrollEdgeEffectStyle } from "@expo/ui/swift-ui/modifiers";
+import { Text as SwiftText } from "@expo/ui/swift-ui";
 import { Column, LazyColumn, Text } from "@expo/ui/jetpack-compose";
 import { background, clip, fillMaxSize, fillMaxWidth, padding, Shapes } from "@expo/ui/jetpack-compose/modifiers";
 
@@ -25,6 +26,12 @@ export function HowToUse() {
             style={{ backgroundColor: colorTheme.backgroundPrimaryColor }}
             modifiers={[scrollContentBackground("hidden"), scrollEdgeEffectStyle("soft", "top")]}
           >
+            <FieldGroup.Section>
+              <SwiftText modifiers={[font({ textStyle: "largeTitle", weight: "bold" }), foregroundStyle(colorTheme.headerTextColor), listRowBackground("transparent"), listRowInsets({ leading: 0 })]}>
+                Help
+              </SwiftText>
+            </FieldGroup.Section>
+
             <FieldGroup.Section title="App Usage">
               {
                 AppUsageModules.map(({ Component, name }) => <Component key={name} />)

@@ -3,8 +3,8 @@ import DragList, { DragListRenderItemInfo } from "react-native-draglist";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { BottomSheet, Column, Host, RNHostView, Row, Spacer, Text as NativeText } from "@expo/ui";
-import { Button as SwiftButton, Text as SwiftText } from "@expo/ui/swift-ui";
-import { buttonBorderShape, buttonStyle, controlSize, font, foregroundStyle, labelStyle, tint } from "@expo/ui/swift-ui/modifiers";
+import { Button as SwiftButton, List, Text as SwiftText } from "@expo/ui/swift-ui";
+import { buttonBorderShape, buttonStyle, controlSize, environment, font, foregroundStyle, labelStyle, lineLimit, listRowBackground, listStyle, scrollContentBackground, tint } from "@expo/ui/swift-ui/modifiers";
 import { Icon, IconButton } from "@expo/ui/jetpack-compose";
 
 import { useState, useEffect, useCallback, useMemo } from "react";
@@ -344,10 +344,11 @@ export function EditQuickLinksModal({
         onDismiss={() => visible && __saveLinksOnClose()}
         containerColor={Platform.OS === "android" ? colorTheme.backgroundSecondaryColor : undefined}
         contentPadding={0}
+        snapPoints={Platform.OS === "ios" ? ["half", "full"] : undefined}
       >
         <Column
           spacing={Platform.OS === "ios" ? 20 : 16}
-          style={{ paddingTop: Platform.OS === "ios" ? 20 : 0, paddingBottom: Platform.OS === "ios" ? 20 : 24, paddingHorizontal: Platform.OS === "ios" ? 20 : 24 }}
+          style={{ paddingTop: Platform.OS === "ios" ? 20 : 0, paddingBottom: Platform.OS === "ios" ? 20 : 24, paddingHorizontal: Platform.OS === "ios" ? 0 : 24 }}
         >
           {
             Platform.OS === "android" ?
@@ -363,7 +364,7 @@ export function EditQuickLinksModal({
                   </IconButton>
                 }
               </Row>
-              : <Row alignment="center">
+              : <Row alignment="center" style={{ paddingHorizontal: 20 }}>
                 <SwiftText modifiers={[font({ textStyle: "title2", weight: "bold" }), foregroundStyle(colorTheme.headerTextColor)]}>
                   Edit Quick Links
                 </SwiftText>
@@ -373,7 +374,7 @@ export function EditQuickLinksModal({
           }
 
           <RNHostView matchContents={{ vertical: true }}>
-            <View style={{ width: "100%", rowGap: 15 }}>
+            <View style={{ width: "100%", rowGap: 15, paddingHorizontal: Platform.OS === "ios" ? 20 : 0 }}>
               <View
                 style={{
                   flexDirection: "row",
@@ -418,27 +419,83 @@ export function EditQuickLinksModal({
                 />
               </View>
 
-              <View
-                style={{
-                  width: "100%",
-                  height: 320
-                }}
-              >
-                <DragList
-                  data={filteredLinks}
-                  keyExtractor={(item) => `${item.title}-draggable`}
-                  renderItem={renderDragItem}
-                  scrollEnabled
-                  contentContainerStyle={{ alignItems: "center" }}
-                  onReordered={(from, to) => {
-                    onRoutesChange({ type: "reorder", moveData: { from, to } });
+              {
+                Platform.OS === "android" &&
+                <View
+                  style={{
+                    width: "100%",
+                    height: 320
                   }}
-                />
-              </View>
+                >
+                  <DragList
+                    data={filteredLinks}
+                    keyExtractor={(item) => `${item.title}-draggable`}
+                    renderItem={renderDragItem}
+                    scrollEnabled
+                    contentContainerStyle={{ alignItems: "center" }}
+                    onReordered={(from, to) => {
+                      onRoutesChange({ type: "reorder", moveData: { from, to } });
+                    }}
+                  />
+                </View>
+              }
             </View>
           </RNHostView>
 
-          <Row alignment="center">
+          {
+            Platform.OS === "ios" &&
+            <List modifiers={[listStyle("insetGrouped"), scrollContentBackground("hidden"), environment("editMode", "active")]}>
+              <List.ForEach
+                data={filteredLinks}
+                keyExtractor={(item) => `${item.title}-draggable`}
+                recycling={false}
+                onMove={(sourceIndices, destination) => {
+                  // swiftui counts the destination before the row is removed
+                  onRoutesChange({ type: "reorder", moveData: { from: sourceIndices[0], to: destination > sourceIndices[0] ? destination - 1 : destination } });
+                }}
+              >
+                {({ item }) => (
+                  <Row alignment="center" spacing={10} modifiers={[listRowBackground(colorTheme.backgroundPrimaryColor)]}>
+                    <RNHostView matchContents>
+                      <View
+                        style={{
+                          height: 30,
+                          width: 30,
+                          alignItems: "center",
+                          justifyContent: "center",
+                          backgroundColor: `${colorTheme.disabledButtonColor}4D`,
+                          borderRadius: 7,
+                        }}
+                      >
+                        <IonIcons
+                          name={item.icon!}
+                          size={19}
+                          color={colorTheme.textColor}
+                        />
+                      </View>
+                    </RNHostView>
+                    <Column spacing={2}>
+                      <SwiftText modifiers={[lineLimit(1), foregroundStyle(colorTheme.textColor)]}>
+                        {item.title}
+                      </SwiftText>
+                      <SwiftText modifiers={[font({ textStyle: "footnote" }), foregroundStyle(item.visible ? colorTheme.disabledButtonColor : `${colorTheme.disabledButtonColor}80`)]}>
+                        {item.visible ? "Visible on home page" : "Hidden from home page"}
+                      </SwiftText>
+                    </Column>
+                    <Spacer flexible />
+                    <SwiftButton
+                      label={item.visible ? "Hide" : "Show"}
+                      systemImage={item.visible ? "eye" : "eye.slash"}
+                      onPress={() => onRoutesChange({ type: "toggle", link: item })}
+                      modifiers={[labelStyle("iconOnly"), buttonStyle("borderless"), tint(colorTheme.textColor)]}
+                    />
+                  </Row>
+                )}
+              </List.ForEach>
+            </List>
+          }
+
+          <Row alignment="center" style={{ paddingHorizontal: Platform.OS === "ios" ? 20 : 0 }}>
             <NativeText
               textStyle={Platform.OS === "android" ? { fontSize: 14, color: `${colorTheme.textColor}B3` } : undefined}
               modifiers={Platform.OS === "ios" ? [font({ textStyle: "footnote" }), foregroundStyle({ type: "hierarchical", style: "secondary" })] : undefined}

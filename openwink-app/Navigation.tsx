@@ -288,12 +288,10 @@ export function AppNavigator() {
           name="MainTabs"
           component={BottomTabs}
           options={({ route }) => ({
-            title: getFocusedRouteNameFromRoute(route) ?? "Home",
-            headerLargeTitleEnabled: true,
+            // ios draws the title inside each tab so it scrolls with the list
+            title: Platform.OS === "ios" ? "" : getFocusedRouteNameFromRoute(route) ?? "Home",
             // opaque, a translucent bar minimizes on scroll on ios 27 and the title disappears
             headerTransparent: false,
-            headerLargeStyle: { backgroundColor: colorTheme.backgroundPrimaryColor },
-            headerLargeTitleShadowVisible: false,
             headerRight: () => <FlyinMiataLogoLongSVG />,
             unstable_headerRightItems: () => [{ type: "custom", element: <FlyinMiataLogoLongSVG />, hidesSharedBackground: true }],
           })}

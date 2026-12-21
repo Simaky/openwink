@@ -5,8 +5,8 @@ import Toast from "react-native-toast-message";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import Octicons from "@react-native-vector-icons/octicons";
 import { FieldGroup, Host, ListItem, RNHostView } from "@expo/ui";
-import { font, foregroundStyle, listRowBackground, scrollContentBackground, scrollEdgeEffectStyle } from "@expo/ui/swift-ui/modifiers";
-import { Image } from "@expo/ui/swift-ui";
+import { font, foregroundStyle, listRowBackground, listRowInsets, scrollContentBackground, scrollEdgeEffectStyle } from "@expo/ui/swift-ui/modifiers";
+import { Image, Text } from "@expo/ui/swift-ui";
 
 import { AutoConnectStore, CustomOEMButtonStore, CustomWaveStore, OnboardingStore, QuickLinksStore, SleepyEyeStore } from "../../Storage";
 
@@ -202,7 +202,7 @@ export function Home() {
   return (
     <>
       <Host
-        style={{ flex: 1, marginTop: Platform.OS === "ios" ? 10 : 0 }}
+        style={{ flex: 1 }}
         colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
         seedColor={colorTheme.buttonColor}
       >
@@ -210,6 +210,15 @@ export function Home() {
           style={{ backgroundColor: colorTheme.backgroundPrimaryColor }}
           modifiers={Platform.OS === "ios" ? [scrollContentBackground("hidden"), scrollEdgeEffectStyle("soft", "top")] : undefined}
         >
+
+          {
+            Platform.OS === "ios" &&
+            <FieldGroup.Section>
+              <Text modifiers={[font({ textStyle: "largeTitle", weight: "bold" }), foregroundStyle(colorTheme.headerTextColor), listRowBackground("transparent"), listRowInsets({ leading: 0 })]}>
+                Home
+              </Text>
+            </FieldGroup.Section>
+          }
 
           <FieldGroup.Section>
             {

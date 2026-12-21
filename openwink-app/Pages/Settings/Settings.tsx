@@ -2,8 +2,8 @@ import { Platform } from "react-native"
 import { useNavigation, useRoute } from "@react-navigation/native";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import { FieldGroup, Host, ListItem, RNHostView } from "@expo/ui";
-import { font, foregroundStyle, listRowBackground, scrollContentBackground, scrollEdgeEffectStyle } from "@expo/ui/swift-ui/modifiers";
-import { Image } from "@expo/ui/swift-ui";
+import { font, foregroundStyle, listRowBackground, listRowInsets, scrollContentBackground, scrollEdgeEffectStyle } from "@expo/ui/swift-ui/modifiers";
+import { Image, Text } from "@expo/ui/swift-ui";
 
 import { useColorTheme } from "../../hooks/useColorTheme";
 import { AboutFooter } from "../../Components";
@@ -27,7 +27,7 @@ export function Settings() {
 
   return (
     <Host
-      style={{ flex: 1, marginTop: Platform.OS === "ios" ? 10 : 0 }}
+      style={{ flex: 1 }}
       colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
       seedColor={colorTheme.buttonColor}
     >
@@ -35,6 +35,15 @@ export function Settings() {
         style={{ backgroundColor: colorTheme.backgroundPrimaryColor }}
         modifiers={Platform.OS === "ios" ? [scrollContentBackground("hidden"), scrollEdgeEffectStyle("soft", "top")] : undefined}
       >
+        {
+          Platform.OS === "ios" &&
+          <FieldGroup.Section>
+            <Text modifiers={[font({ textStyle: "largeTitle", weight: "bold" }), foregroundStyle(colorTheme.headerTextColor), listRowBackground("transparent"), listRowInsets({ leading: 0 })]}>
+              Settings
+            </Text>
+          </FieldGroup.Section>
+        }
+
         <FieldGroup.Section>
 
           {
