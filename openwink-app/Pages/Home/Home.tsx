@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Platform } from "react-native"
-import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
+import { useFocusEffect, useIsFocused, useNavigation, useRoute } from "@react-navigation/native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import Octicons from "@react-native-vector-icons/octicons";
 import { FieldGroup, Host, ListItem, RNHostView } from "@expo/ui";
-import { font, foregroundStyle, listRowBackground, listRowInsets, scrollContentBackground, scrollEdgeEffectStyle } from "@expo/ui/swift-ui/modifiers";
-import { Image, Text } from "@expo/ui/swift-ui";
+import { accessibilityRemoveTraits, font, foregroundStyle, frame, listRowBackground, opacity, padding, scrollContentBackground, scrollEdgeEffectStyle, useScrollGeometryChange } from "@expo/ui/swift-ui/modifiers";
+import { Image, ImageProps, Text as SwiftText } from "@expo/ui/swift-ui";
+import Animated from "react-native-reanimated";
 
 import { AutoConnectStore, CustomOEMButtonStore, CustomWaveStore, OnboardingStore, QuickLinksStore, SleepyEyeStore } from "../../Storage";
 
@@ -15,6 +17,7 @@ import {
   QuickLink,
   ModuleUpdateModal,
   AppUpdateModal,
+  PAGE_SYMBOLS,
 } from "../../Components";
 import { useColorTheme } from "../../hooks/useColorTheme";
 import { useBleConnection } from "../../Providers/BleConnectionProvider";
@@ -36,6 +39,26 @@ export function Home() {
   const navigate = useNavigation();
   const route = useRoute();
   const { colorTheme, themeName } = useColorTheme();
+  const insets = useSafeAreaInsets();
+
+  const isFocused = useIsFocused();
+  const [titleCollapsed, setTitleCollapsed] = useState(false);
+  const titleScroll = useScrollGeometryChange(({ contentOffsetY }) => setTitleCollapsed(contentOffsetY + insets.top > -14));
+
+  useEffect(() => {
+    if (Platform.OS !== "ios" || !isFocused) return;
+    navigate.getParent()?.setOptions({
+      headerTitle: () => (
+        <Animated.Text
+          accessibilityRole="header"
+          accessibilityElementsHidden={!titleCollapsed}
+          style={{ fontSize: 17, fontWeight: "600", color: colorTheme.headerTextColor, opacity: titleCollapsed ? 1 : 0, transitionProperty: "opacity", transitionDuration: 200 }}
+        >
+          Home
+        </Animated.Text>
+      ),
+    });
+  }, [titleCollapsed, isFocused, colorTheme]);
 
   const [appUpdateVisible, setAppUpdateVisible] = useState(false);
   const [moduleUpdateVisible, setModuleUpdateVisible] = useState(false);
@@ -44,6 +67,7 @@ export function Home() {
   const [quickLinks, setQuickLinks] = useState(QuickLinksStore.getLinks());
 
   const [onboardingDone, setOnboardingDone] = useState(true);
+  const appToastOpen = useRef(false);
 
   const { updateFirmwareVersion, updatingStatus } = useBleMonitor();
 
@@ -113,19 +137,23 @@ export function Home() {
     setQuickLinks(() => QuickLinksStore.getLinks());
   }
 
+  const showAppUpdateToast = () => {
+    appToastOpen.current = true;
+    Toast.show({
+      text2: "App Update Available",
+      type: "update",
+      props: {
+        downloadAction: () => { setAppUpdateVisible(true); },
+      },
+      swipeable: false,
+      autoHide: false,
+      onHide: () => { appToastOpen.current = false; },
+    });
+  }
+
   const checkAppUpdate = useCallback(async () => {
     const available = await checkAppUpdateAvailable();
-    if (available) {
-      Toast.show({
-        text2: "App Update Available",
-        type: "update",
-        props: {
-          downloadAction: () => { setAppUpdateVisible(true); },
-        },
-        swipeable: false,
-        autoHide: false,
-      });
-    }
+    if (available) showAppUpdateToast();
   }, [checkAppUpdateAvailable]);
 
   const installAppUpdate = async () => setAppUpdateVisible(true);
@@ -143,6 +171,8 @@ export function Home() {
           type: "update",
           props: {
             downloadAction: () => { setModuleUpdateVisible(true); },
+            // only one toast fits, so the app update one comes back after this one is closed
+            closeAction: () => { if (appToastOpen.current) showAppUpdateToast(); },
           },
           swipeable: false,
           autoHide: false,
@@ -191,9 +221,13 @@ export function Home() {
   }, [isConnected]);
 
   const rowBackground = Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor)] : undefined;
+  // list items are buttons on ios, voiceover should not announce plain status rows as such
+  const statusRow = Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor), accessibilityRemoveTraits(["isButton"])] : undefined;
   const rowColors = { containerColor: colorTheme.backgroundSecondaryColor };
   // ios wraps row icons itself, compose stretches them unless hosted
-  const hostIcon = (icon: React.ReactElement) => Platform.OS === "android" ? <RNHostView matchContents>{icon}</RNHostView> : icon;
+  const hostIcon = (icon: React.ReactElement<{ size: number; color: string }>, symbol?: ImageProps["systemName"]) => Platform.OS === "android" ?
+    <RNHostView matchContents>{icon}</RNHostView>
+    : symbol ? <Image systemName={symbol} size={icon.props.size - 3} color={icon.props.color} modifiers={[frame({ width: icon.props.size + 6, height: icon.props.size })]} /> : icon;
   // ios gets the system disclosure chevron
   const chevron = Platform.OS === "ios" ?
     <Image systemName="chevron.right" modifiers={[font({ textStyle: "footnote", weight: "semibold" }), foregroundStyle({ type: "hierarchical", style: "tertiary" })]} />
@@ -208,24 +242,23 @@ export function Home() {
       >
         <FieldGroup
           style={{ backgroundColor: colorTheme.backgroundPrimaryColor }}
-          modifiers={Platform.OS === "ios" ? [scrollContentBackground("hidden"), scrollEdgeEffectStyle("soft", "top")] : undefined}
+          modifiers={Platform.OS === "ios" ? [scrollContentBackground("hidden"), scrollEdgeEffectStyle("soft", "top"), titleScroll!] : undefined}
         >
 
-          {
-            Platform.OS === "ios" &&
-            <FieldGroup.Section>
-              <Text modifiers={[font({ textStyle: "largeTitle", weight: "bold" }), foregroundStyle(colorTheme.headerTextColor), listRowBackground("transparent"), listRowInsets({ leading: 0 })]}>
-                Home
-              </Text>
-            </FieldGroup.Section>
-          }
-
           <FieldGroup.Section>
+            {
+              Platform.OS === "ios" && (
+                <FieldGroup.SectionHeader>
+                  <SwiftText modifiers={[font({ textStyle: "largeTitle", weight: "bold" }), foregroundStyle(colorTheme.headerTextColor), padding({ leading: -20 }), opacity(titleCollapsed ? 0 : 1)]}>Home</SwiftText>
+                </FieldGroup.SectionHeader>
+              )
+            }
             {
               isConnected ? (
                 <ListItem
                   onPress={() => disconnectFromModule()}
-                  trailing={hostIcon(<IonIcons name="checkmark-done-outline" size={20} color={colorTheme.headerTextColor} />)}
+                  supportingText={Platform.OS === "ios" ? <SwiftText modifiers={[foregroundStyle({ type: "hierarchical", style: "secondary" })]}>Tap to disconnect</SwiftText> : undefined}
+                  trailing={hostIcon(<IonIcons name="checkmark-done-outline" size={20} color={colorTheme.headerTextColor} />, "checkmark")}
                   modifiers={rowBackground}
                   colors={rowColors}
                 >
@@ -236,7 +269,7 @@ export function Home() {
                 isScanning || isConnecting ? (
                   <ListItem
                     trailing={hostIcon(<ActivityIndicator color={colorTheme.headerTextColor} size="small" />)}
-                    modifiers={rowBackground}
+                    modifiers={statusRow}
                     colors={rowColors}
                   >
                     {`${isScanning ? "Scanning for" : "Connecting to"} Module`}
@@ -244,7 +277,7 @@ export function Home() {
                 ) : (
                   <ListItem
                     onPress={() => scanForDevice()}
-                    trailing={hostIcon(<IonIcons name="wifi-outline" size={20} color={colorTheme.headerTextColor} />)}
+                    trailing={hostIcon(<IonIcons name="wifi-outline" size={20} color={colorTheme.headerTextColor} />, "wifi")}
                     modifiers={rowBackground}
                     colors={rowColors}
                   >
@@ -265,7 +298,7 @@ export function Home() {
               //@ts-ignore
               onPress={() => navigate.navigate("StandardCommands", { back: route.name })}
               key={"StandardCommands"}
-              leading={hostIcon(<IonIcons name="color-wand-outline" size={24} color={colorTheme.headerTextColor} />)}
+              leading={hostIcon(<IonIcons name="color-wand-outline" size={24} color={colorTheme.headerTextColor} />, "wand.and.stars")}
               trailing={chevron}
               modifiers={rowBackground}
               colors={rowColors}
@@ -278,7 +311,7 @@ export function Home() {
               //@ts-ignore
               onPress={() => navigate.navigate("CustomCommands", { back: route.name })}
               key={"CustomCommands"}
-              leading={hostIcon(<IonIcons name="sparkles-outline" size={24} color={colorTheme.headerTextColor} />)}
+              leading={hostIcon(<IonIcons name="sparkles-outline" size={24} color={colorTheme.headerTextColor} />, "sparkles")}
               trailing={chevron}
               modifiers={rowBackground}
               colors={rowColors}
@@ -291,7 +324,7 @@ export function Home() {
               //@ts-ignore
               onPress={() => navigate.navigate("CreateCustomCommands", { back: route.name })}
               key={"CreateCustomCommands"}
-              leading={hostIcon(<IonIcons name="construct-outline" size={24} color={colorTheme.headerTextColor} />)}
+              leading={hostIcon(<IonIcons name="construct-outline" size={24} color={colorTheme.headerTextColor} />, "hammer")}
               trailing={chevron}
               modifiers={rowBackground}
               colors={rowColors}
@@ -309,7 +342,7 @@ export function Home() {
                     key={link.title}
                     //@ts-ignore
                     onPress={() => navigate.navigate(link.navigation.page, { back: link.navigation.back, backHumanReadable: link.navigation.backHumanReadable })}
-                    leading={hostIcon(<IonIcons name={link.icon as any} size={24} color={colorTheme.headerTextColor} />)}
+                    leading={hostIcon(<IonIcons name={link.icon as any} size={24} color={colorTheme.headerTextColor} />, PAGE_SYMBOLS[link.icon!])}
                     trailing={chevron}
                     modifiers={rowBackground}
                     colors={rowColors}
@@ -318,7 +351,7 @@ export function Home() {
                   </ListItem>
                 ))
                 : <ListItem
-                  modifiers={rowBackground}
+                  modifiers={statusRow}
                   colors={rowColors}
                 >
                   No Quick Links Selected
@@ -328,7 +361,7 @@ export function Home() {
             {/* EDIT Button */}
             <ListItem
               onPress={() => setQuickLinksModalVisible(true)}
-              leading={hostIcon(<Octicons name="sliders" size={24} color={colorTheme.headerTextColor} />)}
+              leading={hostIcon(<Octicons name="sliders" size={24} color={colorTheme.headerTextColor} />, "slider.horizontal.3")}
               modifiers={rowBackground}
               colors={rowColors}
             >
@@ -347,7 +380,7 @@ export function Home() {
                 appUpdateError === ERROR_TYPE.ERR_TIMEOUT ? (
                   <ListItem
                     onPress={() => checkAppUpdate()}
-                    trailing={hostIcon(<IonIcons name="alert-circle-outline" size={18} color={colorTheme.headerTextColor} />)}
+                    trailing={hostIcon(<IonIcons name="alert-circle-outline" size={18} color={colorTheme.headerTextColor} />, "exclamationmark.circle")}
                     modifiers={rowBackground}
                     colors={rowColors}
                   >
@@ -355,8 +388,8 @@ export function Home() {
                   </ListItem>
                 ) : (
                   <ListItem
-                    trailing={hostIcon(<IonIcons size={20} name="alert-circle-outline" color='#ff6b6b' />)}
-                    modifiers={rowBackground}
+                    trailing={hostIcon(<IonIcons size={20} name="alert-circle-outline" color='#ff6b6b' />, "exclamationmark.circle")}
+                    modifiers={statusRow}
                     colors={rowColors}
                   >
                     Failed to Install App Update
@@ -365,7 +398,7 @@ export function Home() {
               ) : appUpdateStatus === UPDATE_STATUS.AVAILABLE ? (
                 <ListItem
                   onPress={() => installAppUpdate()}
-                  trailing={hostIcon(<IonIcons name="cloud-download-outline" size={18} color={colorTheme.headerTextColor} />)}
+                  trailing={hostIcon(<IonIcons name="cloud-download-outline" size={18} color={colorTheme.headerTextColor} />, "icloud.and.arrow.down")}
                   modifiers={rowBackground}
                   colors={rowColors}
                 >
@@ -374,7 +407,7 @@ export function Home() {
               ) : appUpdateStatus === UPDATE_STATUS.UP_TO_DATE ? (
                 <ListItem
                   onPress={() => checkAppUpdate()}
-                  trailing={hostIcon(<IonIcons name="checkmark-done-outline" size={18} color={colorTheme.headerTextColor} />)}
+                  trailing={hostIcon(<IonIcons name="checkmark-done-outline" size={18} color={colorTheme.headerTextColor} />, "checkmark")}
                   modifiers={rowBackground}
                   colors={rowColors}
                 >
@@ -383,7 +416,7 @@ export function Home() {
               ) : appUpdateStatus === UPDATE_STATUS.INSTALLING ? (
                 <ListItem
                   trailing={hostIcon(<ActivityIndicator size={"small"} color={colorTheme.headerTextColor} />)}
-                  modifiers={rowBackground}
+                  modifiers={statusRow}
                   colors={rowColors}
                 >
                   Installing App Update
@@ -391,7 +424,7 @@ export function Home() {
               ) : appUpdateStatus === UPDATE_STATUS.FETCHING ? (
                 <ListItem
                   trailing={hostIcon(<ActivityIndicator size={"small"} color={colorTheme.headerTextColor} />)}
-                  modifiers={rowBackground}
+                  modifiers={statusRow}
                   colors={rowColors}
                 >
                   Checking for App Update
@@ -399,7 +432,7 @@ export function Home() {
               ) : (
                 <ListItem
                   onPress={() => checkAppUpdate()}
-                  trailing={hostIcon(<IonIcons name="repeat-outline" size={20} color={colorTheme.headerTextColor} />)}
+                  trailing={hostIcon(<IonIcons name="repeat-outline" size={20} color={colorTheme.headerTextColor} />, "arrow.clockwise")}
                   modifiers={rowBackground}
                   colors={rowColors}
                 >
@@ -415,7 +448,7 @@ export function Home() {
                   // Specific case for timeout during fetch
                   <ListItem
                     onPress={() => { if (device !== null) fetchModuleUpdate() }}
-                    trailing={hostIcon(<IonIcons name="alert-circle-outline" size={18} color={colorTheme.headerTextColor} />)}
+                    trailing={hostIcon(<IonIcons name="alert-circle-outline" size={18} color={colorTheme.headerTextColor} />, "exclamationmark.circle")}
                     modifiers={rowBackground}
                     colors={rowColors}
                   >
@@ -423,8 +456,8 @@ export function Home() {
                   </ListItem>
                 ) : (
                   <ListItem
-                    trailing={hostIcon(<IonIcons size={20} name="alert-circle-outline" color='#ff6b6b' />)}
-                    modifiers={rowBackground}
+                    trailing={hostIcon(<IonIcons size={20} name="alert-circle-outline" color='#ff6b6b' />, "exclamationmark.circle")}
+                    modifiers={statusRow}
                     colors={rowColors}
                   >
                     Failed to Install Firmware
@@ -432,8 +465,8 @@ export function Home() {
                 )
               ) : (updateStatus === UPDATE_STATUS.IDLE && !device) ? (
                 <ListItem
-                  trailing={hostIcon(<IonIcons size={18} name="cloud-offline-outline" color={colorTheme.textColor} />)}
-                  modifiers={rowBackground}
+                  trailing={hostIcon(<IonIcons size={18} name="cloud-offline-outline" color={colorTheme.textColor} />, "icloud.slash")}
+                  modifiers={statusRow}
                   colors={rowColors}
                 >
                   Connect to Wink Module for Updates
@@ -441,7 +474,7 @@ export function Home() {
               ) : updateStatus === UPDATE_STATUS.AVAILABLE ? (
                 <ListItem
                   onPress={() => installModuleUpdate()}
-                  trailing={hostIcon(<IonIcons name="cloud-download-outline" size={18} color={colorTheme.headerTextColor} />)}
+                  trailing={hostIcon(<IonIcons name="cloud-download-outline" size={18} color={colorTheme.headerTextColor} />, "icloud.and.arrow.down")}
                   modifiers={rowBackground}
                   colors={rowColors}
                 >
@@ -450,7 +483,7 @@ export function Home() {
               ) : updateStatus === UPDATE_STATUS.UP_TO_DATE ? (
                 <ListItem
                   onPress={() => checkUpdateAvailable()}
-                  trailing={hostIcon(<IonIcons name="checkmark-done-outline" size={18} color={colorTheme.headerTextColor} />)}
+                  trailing={hostIcon(<IonIcons name="checkmark-done-outline" size={18} color={colorTheme.headerTextColor} />, "checkmark")}
                   modifiers={rowBackground}
                   colors={rowColors}
                 >
@@ -459,7 +492,7 @@ export function Home() {
               ) : updateStatus === UPDATE_STATUS.INSTALLING ? (
                 <ListItem
                   trailing={hostIcon(<ActivityIndicator size={"small"} color={colorTheme.headerTextColor} />)}
-                  modifiers={rowBackground}
+                  modifiers={statusRow}
                   colors={rowColors}
                 >
                   Installing Firmware Update
@@ -467,7 +500,7 @@ export function Home() {
               ) : updateStatus === UPDATE_STATUS.FETCHING ? (
                 <ListItem
                   trailing={hostIcon(<ActivityIndicator size={"small"} color={colorTheme.headerTextColor} />)}
-                  modifiers={rowBackground}
+                  modifiers={statusRow}
                   colors={rowColors}
                 >
                   Checking for Module Update
@@ -475,7 +508,7 @@ export function Home() {
               ) : updateStatus === UPDATE_STATUS.IDLE && isConnected ? (
                 <ListItem
                   onPress={() => checkUpdateAvailable()}
-                  trailing={hostIcon(<IonIcons name="repeat-outline" size={20} color={colorTheme.headerTextColor} />)}
+                  trailing={hostIcon(<IonIcons name="repeat-outline" size={20} color={colorTheme.headerTextColor} />, "arrow.clockwise")}
                   modifiers={rowBackground}
                   colors={rowColors}
                 >
@@ -484,8 +517,8 @@ export function Home() {
               ) : (
                 // UNKNOWN STATE: SHOULD NOT REACH
                 <ListItem
-                  trailing={hostIcon(<IonIcons size={18} name="cloud-offline-outline" color={colorTheme.textColor} />)}
-                  modifiers={rowBackground}
+                  trailing={hostIcon(<IonIcons size={18} name="cloud-offline-outline" color={colorTheme.textColor} />, "icloud.slash")}
+                  modifiers={statusRow}
                   colors={rowColors}
                 >
                   Unknown Status
@@ -497,6 +530,7 @@ export function Home() {
         </FieldGroup>
 
       </Host>
+
 
       <EditQuickLinksModal
         close={() => setQuickLinksModalVisible(false)}

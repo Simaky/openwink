@@ -227,9 +227,6 @@ export function AppUpdateModal({
                 <Button modifiers={[buttonStyle("glassProminent"), controlSize("large")]} onPress={__startUpdate}>
                   <SwiftText modifiers={[font({ textStyle: "headline" }), foregroundStyle(colorTheme.buttonTextColor), frame({ maxWidth: Infinity })]}>{updateInfo.requiresStoreUpdate ? "Open App Store" : "Install Update"}</SwiftText>
                 </Button>
-                <Button modifiers={[buttonStyle("plain")]} onPress={() => close(true)}>
-                  <SwiftText modifiers={[foregroundStyle(colorTheme.headerTextColor), frame({ maxWidth: Infinity }), padding({ vertical: 12 }), contentShape(shapes.rectangle())]}>Not Now</SwiftText>
-                </Button>
               </VStack>
             </>
           ) : modalState === ModalState.ERROR_FIRMWARE_VERSION ? (
@@ -265,9 +262,6 @@ export function AppUpdateModal({
                     <SwiftText modifiers={[font({ textStyle: "headline" }), foregroundStyle(colorTheme.buttonTextColor), frame({ maxWidth: Infinity })]}>Update Module</SwiftText>
                   </Button>
                 }
-                <Button modifiers={[buttonStyle("plain")]} onPress={() => close(false)}>
-                  <SwiftText modifiers={[foregroundStyle(colorTheme.headerTextColor), frame({ maxWidth: Infinity }), padding({ vertical: 12 }), contentShape(shapes.rectangle())]}>Not Now</SwiftText>
-                </Button>
               </VStack>
             </>
           ) : (
@@ -318,6 +312,7 @@ export function AppUpdateModal({
           : <BottomSheet
             isPresented={visible}
             onDismiss={() => visible && __requestClose()}
+            containerColor={colorTheme.backgroundPrimaryColor}
             contentPadding={0}
             modifiers={[interactiveDismissDisabled(busy)]}
           >

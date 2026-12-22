@@ -1,7 +1,7 @@
 import { Platform } from "react-native";
 import Octicons from "@expo/vector-icons/Octicons";
 import { BottomSheet, Column, Host, RNHostView, Row, ScrollView, Text } from "@expo/ui";
-import { Button as SwiftButton, HStack, Spacer, Text as SwiftText } from "@expo/ui/swift-ui";
+import { Button as SwiftButton, HStack, Spacer, Text as SwiftText, VStack } from "@expo/ui/swift-ui";
 import { buttonBorderShape, buttonStyle, font, foregroundStyle, labelStyle, padding, tint } from "@expo/ui/swift-ui/modifiers";
 
 import { useColorTheme } from "../hooks/useColorTheme";
@@ -55,7 +55,7 @@ export function CommandSequenceBottomSheet({
       <BottomSheet
         isPresented={visible}
         onDismiss={close}
-        containerColor={Platform.OS === "android" ? colorTheme.backgroundSecondaryColor : undefined}
+        containerColor={Platform.OS === "android" ? colorTheme.backgroundSecondaryColor : colorTheme.backgroundPrimaryColor}
         contentPadding={0}
       >
         <Column spacing={Platform.OS === "ios" ? 20 : 16} style={{ paddingTop: Platform.OS === "ios" ? 20 : 0, paddingBottom: Platform.OS === "ios" ? 20 : 24 }}>
@@ -65,9 +65,14 @@ export function CommandSequenceBottomSheet({
                 {`Command Sequence for\n${command?.name}`}
               </Text>
               : <HStack alignment="top" modifiers={[padding({ horizontal: 20 })]}>
-                <SwiftText modifiers={[font({ textStyle: "title2", weight: "bold" }), foregroundStyle(colorTheme.headerTextColor)]}>
-                  {`Command Sequence for\n${command?.name}`}
-                </SwiftText>
+                <VStack alignment="leading" spacing={4}>
+                  <SwiftText modifiers={[font({ textStyle: "title2", weight: "bold" }), foregroundStyle(colorTheme.headerTextColor)]}>
+                    Command Sequence
+                  </SwiftText>
+                  <SwiftText modifiers={[font({ textStyle: "subheadline" }), foregroundStyle({ type: "hierarchical", style: "secondary" })]}>
+                    {command?.name}
+                  </SwiftText>
+                </VStack>
                 <Spacer />
                 <SwiftButton role="close" label="Close" systemImage="xmark" onPress={close} modifiers={[labelStyle("iconOnly"), buttonStyle("glass"), buttonBorderShape("circle"), tint(colorTheme.headerTextColor)]} />
               </HStack>
@@ -91,7 +96,7 @@ export function CommandSequenceBottomSheet({
                             paddingHorizontal: 18,
                             paddingVertical: 7,
                           }}
-                          textStyle={{ color: colorTheme.textColor, fontSize: 17, fontWeight: "500" }}
+                          textStyle={{ color: Platform.OS === "ios" ? "#ffffff" : colorTheme.textColor, fontSize: 17, fontWeight: "500" }}
                         >
                           {
                             cmdPart.delay ? `${cmdPart.delay} ms Delay` : DefaultCommandValueEnglish[cmdPart.transmitValue! - 1]

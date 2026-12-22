@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Platform, ScrollView, ScrollViewInstance, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
 import { Checkbox, Column, FieldGroup, Host, ListItem, RNHostView, Switch, Text as NativeText } from "@expo/ui";
 import { disabled, listRowBackground, pickerStyle, tag } from "@expo/ui/swift-ui/modifiers";
@@ -59,7 +60,7 @@ const DebugLogRow = memo(function DebugLogRow({
     <Text
       style={{
         color: textColor,
-        fontFamily: "IBMPlexSans_400Regular",
+        fontFamily: Platform.OS === "ios" ? "System" : "IBMPlexSans_400Regular",
         fontSize: 13,
         width: "100%",
       }}
@@ -67,7 +68,7 @@ const DebugLogRow = memo(function DebugLogRow({
       <Text
         style={{
           color: `${disabledButtonColor}B0`,
-          fontFamily: "IBMPlexSans_400Regular",
+          fontFamily: Platform.OS === "ios" ? "System" : "IBMPlexSans_400Regular",
         }}
       >
         {entry.timestamp}{"  "}
@@ -75,7 +76,8 @@ const DebugLogRow = memo(function DebugLogRow({
       <Text
         style={{
           color: getLevelColor(entry.levelChar, disabledButtonColor, textColor),
-          fontFamily: "IBMPlexSans_700Bold",
+          fontFamily: Platform.OS === "ios" ? "System" : "IBMPlexSans_700Bold",
+          fontWeight: Platform.OS === "ios" ? "700" : undefined,
         }}
       >
         [{entry.levelChar}][{entry.tag}]{"   "}
@@ -88,6 +90,7 @@ const DebugLogRow = memo(function DebugLogRow({
 export function Debugger() {
 
   const { colorTheme, theme, themeName } = useColorTheme();
+  const insets = useSafeAreaInsets();
 
   const { isConnected } = useBleConnection();
   const { debugLevel, debugLogs, clearDebugLogs } = useBleMonitor();
@@ -210,7 +213,7 @@ export function Debugger() {
         colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
         seedColor={colorTheme.buttonColor}
       >
-        <Column spacing={24} style={{ padding: 16, paddingBottom: 0 }} modifiers={Platform.OS === "android" ? [fillMaxWidth()] : undefined}>
+        <Column spacing={24} style={{ padding: Platform.OS === "ios" ? 20 : 16, paddingBottom: 0 }} modifiers={Platform.OS === "android" ? [fillMaxWidth()] : undefined}>
           {/* Debug Session Toggle */}
           <FieldGroup.Section>
             <FieldGroup.SectionHeader>
@@ -232,7 +235,7 @@ export function Debugger() {
               modifiers={rowBackground}
               colors={rowColors}
             >
-              {`Debug Session ${debugActive ? "Active" : "Inactive"}`}
+              Debug Session
             </ListItem>
           </FieldGroup.Section>
 
@@ -296,7 +299,7 @@ export function Debugger() {
 
       {/* Search & Filter Bar */}
       <View style={{
-        paddingHorizontal: 16,
+        paddingHorizontal: Platform.OS === "ios" ? 20 : 16,
         display: "flex",
         flexDirection: "row",
         alignItems: "center",
@@ -320,7 +323,8 @@ export function Debugger() {
       {/* Live Log Viewer Card */}
       <View style={{
         backgroundColor: colorTheme.debugViewColor,
-        marginHorizontal: 16,
+        marginHorizontal: Platform.OS === "ios" ? 20 : 16,
+        marginBottom: Platform.OS === "ios" ? 70 + insets.bottom : 0,
         flex: 1,
         borderRadius: 20,
         flexDirection: "column",
@@ -343,14 +347,15 @@ export function Debugger() {
             <Text style={{
               color: colorTheme.headerTextColor,
               fontSize: 16,
-              fontFamily: "IBMPlexSans_500Medium",
+              fontFamily: Platform.OS === "ios" ? "System" : "IBMPlexSans_500Medium",
+              fontWeight: Platform.OS === "ios" ? "600" : undefined,
             }}>
               Debug Logs
             </Text>
             <Text style={{
-              color: colorTheme.disabledButtonColor,
+              color: Platform.OS === "ios" ? `${colorTheme.textColor}99` : colorTheme.disabledButtonColor,
               fontSize: 13,
-              fontFamily: "IBMPlexSans_400Regular",
+              fontFamily: Platform.OS === "ios" ? "System" : "IBMPlexSans_400Regular",
               marginTop: 2,
             }}>
               ({filteredLogs.length})
@@ -397,14 +402,15 @@ export function Debugger() {
                   key={entry.id}
                   entry={entry}
                   textColor={colorTheme.textColor}
-                  disabledButtonColor={colorTheme.disabledButtonColor}
+                  disabledButtonColor={Platform.OS === "ios" ? colorTheme.textColor : colorTheme.disabledButtonColor}
                 />
               ))
               : (
                 <Text
                   style={{
                     fontSize: 18,
-                    fontFamily: "IBMPlexSans_500Medium",
+                    fontFamily: Platform.OS === "ios" ? "System" : "IBMPlexSans_500Medium",
+                    fontWeight: Platform.OS === "ios" ? "600" : undefined,
                     color: colorTheme.headerTextColor,
                     textAlign: "center",
                   }}
@@ -412,8 +418,9 @@ export function Debugger() {
                   {debugLogs.length === 0 ? "No Logs Recorded" : "No Matching Logs"}{"\n"}
                   <Text style={{
                     fontSize: 14,
-                    fontFamily: "IBMPlexSans_400Regular",
-                    color: colorTheme.disabledButtonColor,
+                    fontFamily: Platform.OS === "ios" ? "System" : "IBMPlexSans_400Regular",
+                    fontWeight: Platform.OS === "ios" ? "400" : undefined,
+                    color: Platform.OS === "ios" ? `${colorTheme.textColor}99` : colorTheme.disabledButtonColor,
                   }}>
                     {
                       debugLogs.length === 0 ?

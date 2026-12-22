@@ -1,5 +1,6 @@
-import { Linking, Pressable, Text, View } from "react-native";
+import { Linking, Platform, Pressable, Text, View } from "react-native";
 import IonIcons from "@expo/vector-icons/Ionicons";
+import { SymbolView } from "expo-symbols";
 import { useColorTheme } from "../hooks/useColorTheme";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withSequence, withTiming } from "react-native-reanimated";
 import { useState } from "react";
@@ -20,7 +21,7 @@ export function AboutFooter({ }) {
       await Linking.openURL("https://github.com/seasaltsaige/openwink");
   }
 
-  const [popupOpen, setPopupOpen] = useState(false);
+  const [popupOpen, setPopupOpen] = useState(Platform.OS === "ios");
 
   const open = () => {
     setPopupOpen(true);
@@ -50,10 +51,15 @@ export function AboutFooter({ }) {
           onPress={() => popupOpen ? close() : open()}
         >
           {({ pressed }) => (
-            <IonIcons
-              size={25}
-              color={`${pressed ? colorTheme.buttonColor : colorTheme.headerTextColor}99`}
-              name={popupOpen ? "chevron-down" : "chevron-up"} />
+            Platform.OS === "ios" ?
+              <SymbolView
+                size={18}
+                tintColor={`${pressed ? colorTheme.buttonColor : colorTheme.headerTextColor}99`}
+                name={popupOpen ? "chevron.down" : "chevron.up"} />
+              : <IonIcons
+                size={25}
+                color={`${pressed ? colorTheme.buttonColor : colorTheme.headerTextColor}99`}
+                name={popupOpen ? "chevron-down" : "chevron-up"} />
           )}
         </Pressable>
 
@@ -88,11 +94,12 @@ export function AboutFooter({ }) {
               <View style={{
                 display: "flex",
                 flexDirection: "row",
+                flexWrap: Platform.OS === "ios" ? "wrap" : "nowrap",
                 alignItems: "center",
                 justifyContent: "center",
                 columnGap: 4
               }}>
-                <Text style={theme.infoFooterText}>
+                <Text style={[theme.infoFooterText, Platform.OS === "ios" && { fontFamily: "System" }]}>
                   Module hardware developed and maintained by
                 </Text>
 
@@ -103,7 +110,8 @@ export function AboutFooter({ }) {
                     ({ pressed }) => <Text style={[theme.infoFooterText, {
                       color: pressed ? colorTheme.buttonColor : colorTheme.headerTextColor,
                       textDecorationLine: "underline",
-                      fontWeight: "500"
+                      fontWeight: "500",
+                      fontFamily: Platform.OS === "ios" ? "System" : theme.infoFooterText.fontFamily
                     }]}>
                       @pyroxenes
                     </Text>
@@ -115,11 +123,12 @@ export function AboutFooter({ }) {
               <View style={{
                 display: "flex",
                 flexDirection: "row",
+                flexWrap: Platform.OS === "ios" ? "wrap" : "nowrap",
                 alignItems: "center",
                 justifyContent: "center",
                 columnGap: 4
               }}>
-                <Text style={theme.infoFooterText}>
+                <Text style={[theme.infoFooterText, Platform.OS === "ios" && { fontFamily: "System" }]}>
 
                   Module software developed and maintained by
                 </Text>
@@ -130,7 +139,8 @@ export function AboutFooter({ }) {
                     ({ pressed }) => <Text style={[theme.infoFooterText, {
                       color: pressed ? colorTheme.buttonColor : colorTheme.headerTextColor,
                       textDecorationLine: "underline",
-                      fontWeight: "500"
+                      fontWeight: "500",
+                      fontFamily: Platform.OS === "ios" ? "System" : theme.infoFooterText.fontFamily
                     }]}>
                       @seasaltsaige
                     </Text>

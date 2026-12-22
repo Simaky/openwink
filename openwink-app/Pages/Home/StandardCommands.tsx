@@ -1,6 +1,6 @@
 import { Platform, View } from "react-native";
 import { Button, Column, Host, Row, ScrollView, Text } from "@expo/ui";
-import { buttonStyle, controlSize, font, foregroundStyle, frame, lineLimit, minimumScaleFactor, padding, textCase } from "@expo/ui/swift-ui/modifiers";
+import { buttonStyle, controlSize, font, foregroundStyle, frame, lineLimit, minimumScaleFactor, multilineTextAlignment, padding } from "@expo/ui/swift-ui/modifiers";
 import { fillMaxWidth, weight } from "@expo/ui/jetpack-compose/modifiers";
 import { FilledTonalButton } from "@expo/ui/jetpack-compose";
 
@@ -47,7 +47,7 @@ export function StandardCommands() {
   const fill = Platform.OS === "ios" ? [frame({ maxWidth: Infinity })] : [weight(1)];
   const gap = Platform.OS === "ios" ? 8 : 10;
   const sectionTitle = (title: string, top = 0) => Platform.OS === "ios" ?
-    <Text modifiers={[font({ textStyle: "footnote", weight: "semibold" }), textCase("uppercase"), foregroundStyle({ type: "hierarchical", style: "secondary" }), padding({ top, leading: 4 })]}>{title}</Text>
+    <Text modifiers={[font({ textStyle: "headline" }), foregroundStyle({ type: "hierarchical", style: "secondary" }), padding({ top, leading: 4 })]}>{title}</Text>
     : <Text textStyle={{ fontSize: 15, fontWeight: "600", color: colorTheme.headerTextColor }}>{title}</Text>;
   // compose takes the button colours from the theme, ios keeps glass with a label colour that reads on it
   const commandButton = (name: string, onPress: () => void, disabled: boolean) => Platform.OS === "android" ?
@@ -75,7 +75,10 @@ export function StandardCommands() {
       <Text
         modifiers={[
           frame({ maxWidth: Infinity }),
-          lineLimit(1),
+          // the glass button keeps wide side insets that a third of a small screen can not spare
+          padding({ horizontal: -8 }),
+          lineLimit(2),
+          multilineTextAlignment("center"),
           minimumScaleFactor(0.8),
           foregroundStyle(disabled ? { type: "hierarchical", style: "tertiary" } : colorTheme.headerTextColor),
         ]}
@@ -85,19 +88,19 @@ export function StandardCommands() {
     </Button>;
 
   return (
-    <View style={theme.container}>
+    <View style={[theme.container, Platform.OS === "ios" && { paddingBottom: 0 }]}>
       <MiataHeadlights
         leftStatus={leftStatus}
         rightStatus={rightStatus}
       />
 
       <Host
-        style={{ flex: 1, width: "100%" }}
+        style={Platform.OS === "ios" ? { flex: 1, alignSelf: "stretch", marginHorizontal: -15 } : { flex: 1, width: "100%" }}
         colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
         seedColor={colorTheme.buttonColor}
       >
         <ScrollView showsIndicators={false}>
-          <Column spacing={24} style={{ width: "100%", paddingVertical: 12 }}>
+          <Column spacing={24} style={{ width: "100%", paddingVertical: 12, paddingHorizontal: Platform.OS === "ios" ? 20 : 0 }}>
 
             <Column spacing={gap}>
               {sectionTitle("Manual")}

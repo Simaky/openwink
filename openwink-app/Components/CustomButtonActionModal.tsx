@@ -4,8 +4,8 @@ import IonIcons from "@expo/vector-icons/Ionicons";
 import { BottomSheet, Button, Column, FieldGroup, Host, ListItem, RNHostView, Row, ScrollView, Switch, Text } from "@expo/ui";
 import { Button as ComposeButton, FilledTonalButton, FilterChip } from "@expo/ui/jetpack-compose";
 import { fillMaxWidth, weight } from "@expo/ui/jetpack-compose/modifiers";
-import { buttonBorderShape, buttonStyle, contentShape, controlSize, font, foregroundStyle, frame, labelStyle, listRowBackground, padding, scrollContentBackground, shapes, tint } from "@expo/ui/swift-ui/modifiers";
-import { Button as SwiftButton, HStack, Spacer, Text as SwiftText } from "@expo/ui/swift-ui";
+import { buttonBorderShape, buttonStyle, controlSize, font, foregroundStyle, frame, labelStyle, listRowBackground, padding, scrollClipDisabled, scrollContentBackground, tint } from "@expo/ui/swift-ui/modifiers";
+import { Button as SwiftButton, HStack, Image, Spacer, Text as SwiftText } from "@expo/ui/swift-ui";
 
 import { ButtonBehaviors, CommandOutput, CustomButtonAction } from "../helper/Types";
 import { useColorTheme } from "../hooks/useColorTheme";
@@ -139,9 +139,6 @@ export function CustomButtonActionModal(props: CustomButtonActionModalProps) {
     props.close();
   }, [selectedAction, macroLoop, props.action.presses, props.update, props.close]);
 
-  // ios wraps row icons itself, compose stretches them unless hosted
-  const hostIcon = (icon: React.ReactElement) => Platform.OS === "android" ? <RNHostView matchContents>{icon}</RNHostView> : icon;
-
   return (
     <Host
       style={{ position: "absolute" }}
@@ -152,10 +149,10 @@ export function CustomButtonActionModal(props: CustomButtonActionModalProps) {
         isPresented={props.visible}
         onDismiss={props.close}
         snapPoints={Platform.OS === "android" ? ["full"] : ["half", "full"]}
-        containerColor={Platform.OS === "android" ? colorTheme.backgroundPrimaryColor : undefined}
+        containerColor={colorTheme.backgroundPrimaryColor}
         contentPadding={0}
       >
-        <Column spacing={Platform.OS === "ios" ? 20 : 16} style={{ paddingTop: Platform.OS === "ios" ? 20 : 0, paddingBottom: Platform.OS === "ios" ? 20 : 24 }}>
+        <Column spacing={Platform.OS === "ios" ? 12 : 16} style={{ paddingTop: Platform.OS === "ios" ? 20 : 0, paddingBottom: Platform.OS === "ios" ? 20 : 24 }}>
           {
             Platform.OS === "android" ?
               <Text
@@ -174,7 +171,7 @@ export function CustomButtonActionModal(props: CustomButtonActionModalProps) {
           }
 
           {/* Sections: "Frequently Used", "Left", "Right", "Both", and "Macro/Custom" ??? */}
-          <ScrollView direction="horizontal" showsIndicators={false}>
+          <ScrollView direction="horizontal" showsIndicators={false} modifiers={Platform.OS === "ios" ? [scrollClipDisabled()] : undefined}>
             <Row spacing={8} style={{ paddingHorizontal: Platform.OS === "ios" ? 20 : 24 }}>
               {
                 MODAL_CATEGORIES.map((category) => Platform.OS === "android" ? (
@@ -209,7 +206,7 @@ export function CustomButtonActionModal(props: CustomButtonActionModalProps) {
 
           <FieldGroup
             style={{ backgroundColor: Platform.OS === "android" ? colorTheme.backgroundPrimaryColor : undefined }}
-            modifiers={Platform.OS === "android" ? [weight(1)] : [scrollContentBackground("hidden")]}
+            modifiers={Platform.OS === "android" ? [weight(1)] : [scrollContentBackground("hidden"), padding({ bottom: -120 })]}
           >
             {
               selectedCategory === "Macros" &&
@@ -219,7 +216,7 @@ export function CustomButtonActionModal(props: CustomButtonActionModalProps) {
                   modifiers={Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor)] : undefined}
                   colors={{ containerColor: colorTheme.backgroundSecondaryColor }}
                 >
-                  {`Macro Loop ${macroLoop ? "Enabled" : "Disabled"}`}
+                  Macro Loop
                 </ListItem>
                 <FieldGroup.SectionFooter>
                   <Text textStyle={Platform.OS === "android" ? { fontSize: 14, color: colorTheme.disabledButtonColor } : undefined}>
@@ -236,9 +233,13 @@ export function CustomButtonActionModal(props: CustomButtonActionModalProps) {
                     <ListItem
                       key={typeof action === "string" ? `${action}-${i}` : `${action.name}-${i}`}
                       onPress={() => setSelectedAction(action)}
-                      trailing={hostIcon(
-                        <IonIcons name={getBoxType(action)} color={getBoxType(action) === "radio-button-on-outline" ? colorTheme.headerTextColor : colorTheme.disabledButtonColor} size={22} />
-                      )}
+                      trailing={
+                        Platform.OS === "android" ?
+                          <RNHostView matchContents>
+                            <IonIcons name={getBoxType(action)} color={getBoxType(action) === "radio-button-on-outline" ? colorTheme.headerTextColor : colorTheme.disabledButtonColor} size={22} />
+                          </RNHostView>
+                          : getBoxType(action) === "radio-button-on-outline" ? <Image systemName="checkmark" color={colorTheme.headerTextColor} /> : undefined
+                      }
                       modifiers={Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor)] : undefined}
                       colors={{ containerColor: colorTheme.backgroundSecondaryColor }}
                     >
@@ -256,6 +257,15 @@ export function CustomButtonActionModal(props: CustomButtonActionModalProps) {
                 )
               }
             </FieldGroup.Section>
+
+            {
+              Platform.OS === "ios" &&
+              <FieldGroup.Section>
+                <FieldGroup.SectionFooter>
+                  <Spacer modifiers={[frame({ height: 100 })]} />
+                </FieldGroup.SectionFooter>
+              </FieldGroup.Section>
+            }
           </FieldGroup>
 
           {
@@ -284,10 +294,7 @@ export function CustomButtonActionModal(props: CustomButtonActionModalProps) {
               </Column>
               : <Column spacing={8} style={{ paddingHorizontal: 20 }}>
                 <Button modifiers={[buttonStyle("glassProminent"), controlSize("large")]} disabled={!canSave} onPress={saveAction}>
-                  <Text modifiers={[font({ textStyle: "headline" }), foregroundStyle(colorTheme.buttonTextColor), frame({ maxWidth: Infinity })]}>Apply Action</Text>
-                </Button>
-                <Button modifiers={[buttonStyle("plain")]} onPress={() => props.close()}>
-                  <Text modifiers={[foregroundStyle(colorTheme.headerTextColor), frame({ maxWidth: Infinity }), padding({ vertical: 12 }), contentShape(shapes.rectangle())]}>Cancel</Text>
+                  <Text modifiers={[font({ textStyle: "headline" }), foregroundStyle(canSave ? colorTheme.buttonTextColor : { type: "hierarchical", style: "tertiary" }), frame({ maxWidth: Infinity })]}>Apply Action</Text>
                 </Button>
               </Column>
           }

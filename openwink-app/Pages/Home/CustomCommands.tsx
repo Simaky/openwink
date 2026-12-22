@@ -3,8 +3,8 @@ import { ImageSourcePropType, Platform, View } from "react-native";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect } from "@react-navigation/native";
 import { FieldGroup, Host, ListItem, RNHostView, Switch, Text } from "@expo/ui";
-import { buttonStyle, contentShape, foregroundStyle, imageScale, labelStyle, listRowBackground, scrollContentBackground, shapes, tint } from "@expo/ui/swift-ui/modifiers";
-import { Button as SwiftButton, HStack, Image, Spacer, Text as SwiftText } from "@expo/ui/swift-ui";
+import { buttonStyle, contentShape, foregroundStyle, frame, imageScale, labelStyle, listRowBackground, scrollContentBackground, scrollDismissesKeyboard, shapes, tint } from "@expo/ui/swift-ui/modifiers";
+import { Button as SwiftButton, HStack, Image, ImageProps, Spacer, Text as SwiftText } from "@expo/ui/swift-ui";
 import { Icon, IconButton, Row as ComposeRow } from "@expo/ui/jetpack-compose";
 
 import {
@@ -114,11 +114,13 @@ export function CustomCommands() {
   const rowBackground = Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor)] : undefined;
   const rowColors = { containerColor: colorTheme.backgroundSecondaryColor };
   // ios wraps row icons itself, compose stretches them unless hosted
-  const hostIcon = (icon: React.ReactElement) => Platform.OS === "android" ? <RNHostView matchContents>{icon}</RNHostView> : icon;
+  const hostIcon = (icon: React.ReactElement<{ size: number; color: string }>, symbol?: ImageProps["systemName"]) => Platform.OS === "android" ?
+    <RNHostView matchContents>{icon}</RNHostView>
+    : symbol ? <Image systemName={symbol} size={icon.props.size - 3} color={icon.props.color} modifiers={[frame({ width: icon.props.size + 6, height: icon.props.size })]} /> : icon;
 
   return (
-    <View style={theme.container}>
-      <View style={[theme.contentContainer, { flex: 1 }]}>
+    <View style={[theme.container, Platform.OS === "ios" && { paddingBottom: 0 }]}>
+      <View style={[theme.contentContainer, { flex: 1 }, Platform.OS === "ios" && { rowGap: 8 }]}>
         <MiataHeadlights
           leftStatus={leftStatus}
           rightStatus={rightStatus}
@@ -128,9 +130,11 @@ export function CustomCommands() {
             flexDirection: "row",
             alignItems: "center",
             justifyContent: "center",
-            width: "90%",
-            columnGap: 15,
+            width: Platform.OS === "ios" ? "100%" : "90%",
+            paddingHorizontal: Platform.OS === "ios" ? 5 : 0,
+            columnGap: Platform.OS === "ios" ? 10 : 15,
             marginTop: 10,
+            zIndex: 1,
           }}
         >
           <SearchBarFilter
@@ -182,17 +186,17 @@ export function CustomCommands() {
         </View>
 
         <Host
-          style={{ flex: 1, width: "100%" }}
+          style={{ flex: 1, alignSelf: "stretch", marginHorizontal: Platform.OS === "ios" ? -15 : 0 }}
           colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
           seedColor={colorTheme.buttonColor}
         >
           <FieldGroup
             style={{ backgroundColor: colorTheme.backgroundPrimaryColor }}
-            modifiers={Platform.OS === "ios" ? [scrollContentBackground("hidden")] : undefined}
+            modifiers={Platform.OS === "ios" ? [scrollContentBackground("hidden"), scrollDismissesKeyboard("interactively")] : undefined}
           >
             <FieldGroup.Section>
               <ListItem
-                leading={hostIcon(<IonIcons name="infinite-outline" size={24} color={colorTheme.headerTextColor} />)}
+                leading={hostIcon(<IonIcons name="infinite-outline" size={24} color={colorTheme.headerTextColor} />, "infinity")}
                 trailing={<Switch value={commandLoop} onValueChange={(isOn) => { setCommandLoop(isOn) }} />}
                 modifiers={rowBackground}
                 colors={rowColors}

@@ -1,5 +1,4 @@
 import { Image, Platform, Text, View } from "react-native";
-import { DefaultCommandsButtonSVG, DefaultCommandsSVG } from "../../../../Components/SVG";
 import { AccordionDropdown } from "../../../../Components";
 import { useColorTheme } from "../../../../hooks/useColorTheme";
 
@@ -28,7 +27,10 @@ export function DefaultCommands() {
                 source={require("../../../../assets/help/android/DefaultCommandsButton.png")}
                 style={{ width: "100%", height: undefined, aspectRatio: 720 / 106, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
               />
-              : <DefaultCommandsButtonSVG />
+              : <Image
+                source={require("../../../../assets/help/ios/DefaultCommandsButton.png")}
+                style={{ width: "100%", minWidth: 240, height: undefined, aspectRatio: 720 / 96, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
+              />
           }
           {
             Platform.OS === "android" ?
@@ -36,7 +38,10 @@ export function DefaultCommands() {
                 source={require("../../../../assets/help/android/DefaultCommands.png")}
                 style={{ width: "100%", height: undefined, aspectRatio: 720 / 966, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
               />
-              : <DefaultCommandsSVG />
+              : <Image
+                source={require("../../../../assets/help/ios/DefaultCommands.png")}
+                style={{ width: "100%", minWidth: 240, height: undefined, aspectRatio: 720 / 1010, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
+              />
           }
           <Text
             style={{

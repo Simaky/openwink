@@ -6,7 +6,7 @@ import Toast from "react-native-toast-message";
 import { BottomSheet, Button, Column, Host, ListItem, Switch, Text } from "@expo/ui";
 import { Button as ComposeButton, FilledTonalButton } from "@expo/ui/jetpack-compose";
 import { clip, fillMaxWidth, Shapes } from "@expo/ui/jetpack-compose/modifiers";
-import { background, buttonBorderShape, buttonStyle, contentShape, controlSize, font, foregroundStyle, frame, labelStyle, padding, shapes, tint } from "@expo/ui/swift-ui/modifiers";
+import { background, buttonBorderShape, buttonStyle, controlSize, font, foregroundStyle, frame, labelStyle, padding, shapes, tint } from "@expo/ui/swift-ui/modifiers";
 import { Button as SwiftButton, HStack, Spacer, Text as SwiftText } from "@expo/ui/swift-ui";
 import { useBleConnection } from "../../../Providers/BleConnectionProvider";
 import { useBleMonitor } from "../../../Providers/BleMonitorProvider";
@@ -85,7 +85,7 @@ export const ApplyConfirmationModal = (props: IApplyConfirmationModal) => {
       <BottomSheet
         isPresented={props.visible}
         onDismiss={props.close}
-        containerColor={Platform.OS === "android" ? colorTheme.backgroundPrimaryColor : undefined}
+        containerColor={colorTheme.backgroundPrimaryColor}
         contentPadding={0}
       >
         <Column
@@ -108,19 +108,24 @@ export const ApplyConfirmationModal = (props: IApplyConfirmationModal) => {
 
           <ListItem
             trailing={<Switch value={applyAsNew} onValueChange={(isOn) => setApplyAsNew(isOn)} />}
-            supportingText={
-              <Text
-                textStyle={Platform.OS === "android" ? { fontSize: 14, color: colorTheme.disabledButtonColor } : undefined}
-                modifiers={Platform.OS === "ios" ? [font({ textStyle: "footnote" }), foregroundStyle({ type: "hierarchical", style: "secondary" })] : undefined}
-              >
+            supportingText={Platform.OS === "android" ?
+              <Text textStyle={{ fontSize: 14, color: colorTheme.disabledButtonColor }}>
                 If enabled, applying the settings profile will apply the Bluetooth pairing info stored in the profile. This is useful when switching between profiles for different modules. If disabled, applying the settings profile will keep the current Bluetooth pairing info.
               </Text>
+              : undefined
             }
             colors={{ containerColor: colorTheme.backgroundSecondaryColor }}
             modifiers={Platform.OS === "android" ? [fillMaxWidth(), clip(Shapes.RoundedCorner(16))] : [padding({ all: 16 }), background(colorTheme.backgroundSecondaryColor, shapes.roundedRectangle({ cornerRadius: 20 }))]}
           >
             Apply Pairing Info
           </ListItem>
+
+          {
+            Platform.OS === "ios" &&
+            <SwiftText modifiers={[font({ textStyle: "footnote" }), foregroundStyle({ type: "hierarchical", style: "secondary" }), padding({ horizontal: 16 })]}>
+              If enabled, applying the settings profile will apply the Bluetooth pairing info stored in the profile. This is useful when switching between profiles for different modules. If disabled, applying the settings profile will keep the current Bluetooth pairing info.
+            </SwiftText>
+          }
 
           {
             Platform.OS === "android" ?
@@ -143,9 +148,6 @@ export const ApplyConfirmationModal = (props: IApplyConfirmationModal) => {
               : <Column spacing={8}>
                 <Button modifiers={[buttonStyle("glassProminent"), controlSize("large")]} onPress={apply}>
                   <Text modifiers={[font({ textStyle: "headline" }), foregroundStyle(colorTheme.buttonTextColor), frame({ maxWidth: Infinity })]}>Apply Profile</Text>
-                </Button>
-                <Button modifiers={[buttonStyle("plain")]} onPress={cancel}>
-                  <Text modifiers={[foregroundStyle(colorTheme.headerTextColor), frame({ maxWidth: Infinity }), padding({ vertical: 12 }), contentShape(shapes.rectangle())]}>Cancel</Text>
                 </Button>
               </Column>
           }

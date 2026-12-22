@@ -1,7 +1,7 @@
 import { Platform, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button, Column, Host, Row, Text } from "@expo/ui";
-import { buttonStyle, controlSize, foregroundStyle, frame } from "@expo/ui/swift-ui/modifiers";
+import { buttonStyle, controlSize, foregroundStyle, frame, lineLimit, minimumScaleFactor } from "@expo/ui/swift-ui/modifiers";
 import { weight } from "@expo/ui/jetpack-compose/modifiers";
 import { Button as ComposeButton, FilledTonalButton } from "@expo/ui/jetpack-compose";
 import { useColorTheme } from "../hooks/useColorTheme";
@@ -28,7 +28,7 @@ export function SettingsToolbar({
   const fill = Platform.OS === "ios" ? [frame({ maxWidth: Infinity })] : [weight(1)];
   // ios uses prominent glass for the main action and regular glass with a readable label for the rest
   const toolbarButton = (primary: boolean) => Platform.OS === "ios" ? [buttonStyle(primary ? "glassProminent" : "glass"), controlSize("large")] : undefined;
-  const toolbarLabel = (primary: boolean, off?: boolean) => Platform.OS === "ios" ? [frame({ maxWidth: Infinity }), foregroundStyle(off ? { type: "hierarchical", style: "tertiary" } : primary ? colorTheme.buttonTextColor : colorTheme.headerTextColor)] : undefined;
+  const toolbarLabel = (primary: boolean, off?: boolean) => Platform.OS === "ios" ? [frame({ maxWidth: Infinity }), lineLimit(1), minimumScaleFactor(0.7), foregroundStyle(off ? { type: "hierarchical", style: "tertiary" } : primary ? colorTheme.buttonTextColor : colorTheme.headerTextColor)] : undefined;
   // compose takes the button colours from the theme
   const toolbarColors = (primary: boolean) => ({
     containerColor: primary ? colorTheme.buttonColor : colorTheme.backgroundSecondaryColor,
@@ -39,10 +39,16 @@ export function SettingsToolbar({
 
   return (
     <View
+      pointerEvents="box-none"
       style={{
-        padding: 15,
+        // the glass buttons float over the list on ios
+        position: Platform.OS === "ios" ? "absolute" : "relative",
+        bottom: 0,
+        left: 0,
+        right: 0,
+        padding: Platform.OS === "ios" ? 20 : 15,
         paddingBottom: 10 + insets.bottom,
-        backgroundColor: colorTheme.backgroundPrimaryColor,
+        backgroundColor: Platform.OS === "ios" ? undefined : colorTheme.backgroundPrimaryColor,
       }}>
       <Host
         matchContents={{ vertical: true }}

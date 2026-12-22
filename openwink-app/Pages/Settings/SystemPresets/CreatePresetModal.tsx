@@ -6,7 +6,7 @@ import Toast from "react-native-toast-message";
 import { BottomSheet, Button, Column, Host, Text, TextInput } from "@expo/ui";
 import { Button as ComposeButton, FilledTonalButton } from "@expo/ui/jetpack-compose";
 import { fillMaxWidth } from "@expo/ui/jetpack-compose/modifiers";
-import { buttonBorderShape, buttonStyle, contentShape, controlSize, font, foregroundStyle, frame, labelStyle, padding, shapes, tint } from "@expo/ui/swift-ui/modifiers";
+import { buttonBorderShape, buttonStyle, controlSize, font, foregroundStyle, frame, labelStyle, padding, tint } from "@expo/ui/swift-ui/modifiers";
 import { Button as SwiftButton, HStack, Spacer, Text as SwiftText, VStack } from "@expo/ui/swift-ui";
 
 interface ICreatePresetModalInterface {
@@ -62,7 +62,7 @@ export const CreatePresetModal = (props: ICreatePresetModalInterface) => {
       <BottomSheet
         isPresented={props.visible}
         onDismiss={props.close}
-        containerColor={Platform.OS === "android" ? colorTheme.backgroundPrimaryColor : undefined}
+        containerColor={colorTheme.backgroundPrimaryColor}
         contentPadding={0}
       >
         <Column
@@ -86,7 +86,7 @@ export const CreatePresetModal = (props: ICreatePresetModalInterface) => {
                     {presetExists ? "Update Profile" : "Create Profile"}
                   </SwiftText>
                   <SwiftText modifiers={[font({ textStyle: "subheadline" }), foregroundStyle({ type: "hierarchical", style: "secondary" })]}>
-                    Profiles are based on your current settings. View them in Settings → Information.
+                    Profiles are based on your current settings. View them in Settings → System Information.
                   </SwiftText>
                 </VStack>
                 <Spacer />
@@ -100,6 +100,7 @@ export const CreatePresetModal = (props: ICreatePresetModalInterface) => {
             onChangeText={(text) => setPresetName(text)}
             placeholder="Enter profile name..."
             maxLength={15}
+            autoFocus={Platform.OS === "ios" && props.startPresetName === undefined}
             placeholderTextColor={colorTheme.disabledButtonColor}
             textStyle={{ color: colorTheme.textColor }}
             style={{ width: Platform.OS === "ios" ? undefined : "100%", backgroundColor: colorTheme.backgroundSecondaryColor, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14 }}
@@ -135,10 +136,7 @@ export const CreatePresetModal = (props: ICreatePresetModalInterface) => {
                   disabled={presetName.length < 3}
                   onPress={() => saveProfile(presetName)}
                 >
-                  <Text modifiers={[font({ textStyle: "headline" }), foregroundStyle(colorTheme.buttonTextColor), frame({ maxWidth: Infinity })]}>{`${presetExists ? "Update" : "Create"} Profile`}</Text>
-                </Button>
-                <Button modifiers={[buttonStyle("plain")]} onPress={cancel}>
-                  <Text modifiers={[foregroundStyle(colorTheme.headerTextColor), frame({ maxWidth: Infinity }), padding({ vertical: 12 }), contentShape(shapes.rectangle())]}>Cancel</Text>
+                  <Text modifiers={[font({ textStyle: "headline" }), foregroundStyle(presetName.length >= 3 ? colorTheme.buttonTextColor : { type: "hierarchical", style: "tertiary" }), frame({ maxWidth: Infinity })]}>{`${presetExists ? "Update" : "Create"} Profile`}</Text>
                 </Button>
               </Column>
           }

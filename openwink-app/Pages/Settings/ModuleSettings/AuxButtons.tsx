@@ -7,8 +7,9 @@ import { useBleMonitor } from "../../../Providers/BleMonitorProvider";
 import { useBleCommand } from "../../../Providers/BleCommandProvider";
 import { useBleConnection } from "../../../Providers/BleConnectionProvider";
 import IonIcons from "@expo/vector-icons/Ionicons";
-import { FieldGroup, Host, ListItem, RNHostView, Switch, Text as NativeText } from "@expo/ui";
-import { listRowBackground, scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
+import { FieldGroup, Host, ListItem, RNHostView, Switch, Text as NativeText, Spacer } from "@expo/ui";
+import { accessibilityRemoveTraits, font, foregroundStyle, listRowBackground, scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
+import { HStack, Image } from "@expo/ui/swift-ui";
 import { AUX_ID, AUX_SWITCH_TYPE, CustomCommandStore } from "../../../Storage";
 
 
@@ -108,7 +109,14 @@ export function AuxButtons() {
   const navigation = useNavigation();
   usePreventRemove((unsavedAux1 || unsavedAux2) && !unsavedChangesModalOpen, () => setUnsavedChangesModalOpen(true));
 
+  // a prevented ios swipe pops the screen and pushes it back
+  useEffect(() => {
+    navigation.setOptions({ gestureEnabled: !(unsavedAux1 || unsavedAux2) });
+  }, [unsavedAux1, unsavedAux2]);
+
   const rowBackground = Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor)] : undefined;
+  // list items are buttons on ios, voiceover should not announce plain status rows as such
+  const statusRow = Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor), accessibilityRemoveTraits(["isButton"])] : undefined;
   const rowColors = { containerColor: colorTheme.backgroundSecondaryColor, supportingContentColor: `${colorTheme.textColor}99` };
   // ios wraps row icons itself, compose stretches them unless hosted
   const hostIcon = (icon: React.ReactElement) => Platform.OS === "android" ? <RNHostView matchContents>{icon}</RNHostView> : icon;
@@ -145,7 +153,7 @@ export function AuxButtons() {
                 modifiers={rowBackground}
                 colors={rowColors}
               >
-                {`Auxiliary Buttons ${auxiliaryButtonsEnabled ? "Enabled" : "Disabled"}`}
+                Auxiliary Buttons
               </ListItem>
             </FieldGroup.Section>
 
@@ -154,7 +162,9 @@ export function AuxButtons() {
                 <FieldGroup.Section key={`${aux.id}-${aux.name}`} title={aux.name}>
                   <ListItem
                     onPress={(!isConnected || !auxiliaryButtonsEnabled) ? undefined : () => { setAuxToDisplay(aux.id); setAuxModalOpen(true); }}
-                    trailing={hostIcon(<IonIcons name="chevron-forward" size={20} color={(!isConnected || !auxiliaryButtonsEnabled) ? colorTheme.disabledButtonColor : colorTheme.headerTextColor} />)}
+                    trailing={Platform.OS === "ios" ?
+                      <Image systemName="chevron.right" modifiers={[font({ textStyle: "footnote", weight: "semibold" }), foregroundStyle({ type: "hierarchical", style: "tertiary" })]} />
+                      : hostIcon(<IonIcons name="chevron-forward" size={20} color={(!isConnected || !auxiliaryButtonsEnabled) ? colorTheme.disabledButtonColor : colorTheme.headerTextColor} />)}
                     modifiers={rowBackground}
                     colors={rowColors}
                   >
@@ -164,33 +174,41 @@ export function AuxButtons() {
                   </ListItem>
 
                   <ListItem
-                    supportingText={typeof aux.action === "string" ? aux.action : (aux.action.name || "Deleted Command")}
-                    trailing={typeof aux.action === "object" ? hostIcon(<IonIcons name="sparkles-outline" size={16} color={colorTheme.textColor} />) : undefined}
-                    modifiers={rowBackground}
+                    supportingText={Platform.OS === "android" ? typeof aux.action === "string" ? aux.action : (aux.action.name || "Deleted Command") : undefined}
+                    trailing={Platform.OS === "ios" ?
+                      <HStack spacing={6}>
+                        <NativeText textStyle={{ color: `${colorTheme.textColor}99` }}>{typeof aux.action === "string" ? aux.action : (aux.action.name || "Deleted Command")}</NativeText>
+                        {typeof aux.action === "object" && <Image systemName="sparkles" size={16} color={colorTheme.textColor} />}
+                      </HStack>
+                      : typeof aux.action === "object" ? hostIcon(<IonIcons name="sparkles-outline" size={16} color={colorTheme.textColor} />) : undefined}
+                    modifiers={statusRow}
                     colors={rowColors}
                   >
                     Selected Action
                   </ListItem>
 
                   <ListItem
-                    supportingText={typeof aux.action === "string" ? "Built-in" : "Custom Macro"}
-                    modifiers={rowBackground}
+                    supportingText={Platform.OS === "android" ? typeof aux.action === "string" ? "Built-in" : "Custom Macro" : undefined}
+                    trailing={Platform.OS === "ios" ? <NativeText textStyle={{ color: `${colorTheme.textColor}99` }}>{typeof aux.action === "string" ? "Built-in" : "Custom Macro"}</NativeText> : undefined}
+                    modifiers={statusRow}
                     colors={rowColors}
                   >
                     Action Type
                   </ListItem>
 
                   <ListItem
-                    supportingText={aux.type === AUX_SWITCH_TYPE.LATCHING ? "Latching" : "Momentary"}
-                    modifiers={rowBackground}
+                    supportingText={Platform.OS === "android" ? aux.type === AUX_SWITCH_TYPE.LATCHING ? "Latching" : "Momentary" : undefined}
+                    trailing={Platform.OS === "ios" ? <NativeText textStyle={{ color: `${colorTheme.textColor}99` }}>{aux.type === AUX_SWITCH_TYPE.LATCHING ? "Latching" : "Momentary"}</NativeText> : undefined}
+                    modifiers={statusRow}
                     colors={rowColors}
                   >
                     Button Type
                   </ListItem>
 
                   <ListItem
-                    supportingText={aux.looping ? "Enabled" : "Disabled"}
-                    modifiers={rowBackground}
+                    supportingText={Platform.OS === "android" ? aux.looping ? "Enabled" : "Disabled" : undefined}
+                    trailing={Platform.OS === "ios" ? <NativeText textStyle={{ color: `${colorTheme.textColor}99` }}>{aux.looping ? "Enabled" : "Disabled"}</NativeText> : undefined}
+                    modifiers={statusRow}
                     colors={rowColors}
                   >
                     Macro Loop
@@ -206,6 +224,15 @@ export function AuxButtons() {
                   }
                 </FieldGroup.Section>
               ))
+            }
+
+            {
+              Platform.OS === "ios" &&
+              <FieldGroup.Section>
+                <FieldGroup.SectionFooter>
+                  <Spacer size={60} />
+                </FieldGroup.SectionFooter>
+              </FieldGroup.Section>
             }
           </FieldGroup>
         </Host>

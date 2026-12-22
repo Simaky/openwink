@@ -4,7 +4,7 @@ import IonIcons from "@expo/vector-icons/Ionicons";
 import { Column, Host, RNHostView, Text as NativeText } from "@expo/ui";
 import { Icon, IconButton, TooltipBox, TooltipBoxRef } from "@expo/ui/jetpack-compose";
 import { Button, Popover } from "@expo/ui/swift-ui";
-import { buttonStyle, imageScale, labelStyle, tint } from "@expo/ui/swift-ui/modifiers";
+import { buttonStyle, labelStyle, tint } from "@expo/ui/swift-ui/modifiers";
 
 import { useColorTheme } from "../hooks/useColorTheme";
 interface ITooltipHeaderProps {
@@ -55,7 +55,7 @@ export function TooltipHeader({
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={0.75}
-        style={[theme.tooltipText, { flexShrink: 1 }, titleStyle]}
+        style={[theme.tooltipText, { flexShrink: 1 }, titleStyle, Platform.OS === "ios" && { fontFamily: "System", fontSize: 17, fontWeight: "600", color: `${colorTheme.textColor}99` }]}
       >
         {tooltipTitle}
       </Text>
@@ -73,7 +73,7 @@ export function TooltipHeader({
                   label="Info"
                   systemImage="info.circle"
                   onPress={() => setOpen(true)}
-                  modifiers={[labelStyle("iconOnly"), buttonStyle("borderless"), imageScale("large"), tint(colorTheme.headerTextColor)]}
+                  modifiers={[labelStyle("iconOnly"), buttonStyle("borderless"), tint(`${colorTheme.textColor}99`)]}
                 />
               </Popover.Trigger>
               <Popover.Content>

@@ -1,7 +1,6 @@
 import { Image, Platform, Text } from "react-native";
 import { AccordionDropdown } from "../../../../Components";
 import { useColorTheme } from "../../../../hooks/useColorTheme";
-import { CustomCommandSequenceSVG, RunCustomCommandButtonSVG, RunCustomCommandSVG } from "../../../../Components/SVG";
 
 export function RunCustomCommand() {
   const { colorTheme } = useColorTheme();
@@ -28,7 +27,10 @@ export function RunCustomCommand() {
                 source={require("../../../../assets/help/android/RunCustomCommandButton.png")}
                 style={{ width: "100%", height: undefined, aspectRatio: 720 / 106, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
               />
-              : <RunCustomCommandButtonSVG />
+              : <Image
+                source={require("../../../../assets/help/ios/RunCustomCommandButton.png")}
+                style={{ width: "100%", minWidth: 240, height: undefined, aspectRatio: 720 / 96, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
+              />
           }
 
           <Text
@@ -48,7 +50,10 @@ export function RunCustomCommand() {
                 source={require("../../../../assets/help/android/RunCustomCommand.png")}
                 style={{ width: "100%", height: undefined, aspectRatio: 720 / 450, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
               />
-              : <RunCustomCommandSVG />
+              : <Image
+                source={require("../../../../assets/help/ios/RunCustomCommand.png")}
+                style={{ width: "100%", minWidth: 240, height: undefined, aspectRatio: 720 / 280, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
+              />
           }
 
           <Text
@@ -68,7 +73,10 @@ export function RunCustomCommand() {
                 source={require("../../../../assets/help/android/CustomCommandSequence.png")}
                 style={{ width: "100%", height: undefined, aspectRatio: 720 / 310, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
               />
-              : <CustomCommandSequenceSVG />
+              : <Image
+                source={require("../../../../assets/help/ios/CustomCommandSequence.png")}
+                style={{ width: "100%", minWidth: 240, height: undefined, aspectRatio: 720 / 222, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
+              />
           }
 
         </>

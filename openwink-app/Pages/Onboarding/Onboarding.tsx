@@ -1,15 +1,14 @@
-import { Modal, Platform, ScrollView, View } from "react-native";
+import { Modal, Platform, ScrollView, ScrollViewInstance, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColorTheme } from "../../hooks/useColorTheme";
-import { Component, useReducer, useState } from "react";
+import { Component, useEffect, useReducer, useRef, useState } from "react";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import { ONBOARDING_SCREENS } from "./Screens";
 import { MilestoneProgressBar } from "../../Components/MilestoneProgressBar";
 import { Button, Host, RNHostView, Row, Spacer, Text } from "@expo/ui";
 import { FilledIconButton, TextButton } from "@expo/ui/jetpack-compose";
 import { fillMaxWidth, size } from "@expo/ui/jetpack-compose/modifiers";
-import { Image } from "@expo/ui/swift-ui";
-import { buttonBorderShape, buttonStyle, controlSize } from "@expo/ui/swift-ui/modifiers";
+import { buttonStyle, controlSize, font, foregroundStyle } from "@expo/ui/swift-ui/modifiers";
 
 interface IOnboarding {
   visible: boolean;
@@ -31,6 +30,8 @@ export function Onboarding({
 }: IOnboarding) {
   const { colorTheme, themeName } = useColorTheme();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const pagerRef = useRef<ScrollViewInstance>(null);
 
   function screenReducer(state: PageUpdateState, action: { type: PageUpdateType, payload?: number }) {
     if (action.type === PageUpdateType.NEXT_PAGE) {
@@ -51,6 +52,10 @@ export function Onboarding({
 
   const [state, dispatchPageUpdate] = useReducer(screenReducer, { index: 0 });
 
+
+  useEffect(() => {
+    if (Platform.OS === "ios") pagerRef.current?.scrollTo({ x: state.index * width });
+  }, [state.index]);
 
   const CurrentScreen = ONBOARDING_SCREENS[state.index] ?? ONBOARDING_SCREENS[0];
 
@@ -81,14 +86,38 @@ export function Onboarding({
           indexPressed={(index) => dispatchPageUpdate({ type: PageUpdateType.SET_PAGE, payload: index })}
         />
 
-        <ScrollView
-          key={state.index}
-          style={{ width: "100%", flex: 1 }}
-          contentContainerStyle={{ flexGrow: 1 }}
-          showsVerticalScrollIndicator={false}
-        >
-          <CurrentScreen />
-        </ScrollView>
+        {
+          Platform.OS === "ios" ?
+            <ScrollView
+              ref={pagerRef}
+              horizontal
+              pagingEnabled
+              showsHorizontalScrollIndicator={false}
+              style={{ flex: 1, marginHorizontal: -15 }}
+              onMomentumScrollEnd={(ev) => dispatchPageUpdate({ type: PageUpdateType.SET_PAGE, payload: Math.round(ev.nativeEvent.contentOffset.x / width) })}
+            >
+              {
+                ONBOARDING_SCREENS.map((Screen, i) => (
+                  <ScrollView
+                    key={i}
+                    style={{ width, paddingHorizontal: 15 }}
+                    contentContainerStyle={{ flexGrow: 1 }}
+                    showsVerticalScrollIndicator={false}
+                  >
+                    <Screen />
+                  </ScrollView>
+                ))
+              }
+            </ScrollView>
+            : <ScrollView
+              key={state.index}
+              style={{ width: "100%", flex: 1 }}
+              contentContainerStyle={{ flexGrow: 1 }}
+              showsVerticalScrollIndicator={false}
+            >
+              <CurrentScreen />
+            </ScrollView>
+        }
 
         <Host
           matchContents={{ vertical: true }}
@@ -131,7 +160,7 @@ export function Onboarding({
                   }
                   <Spacer flexible />
                   <Button
-                    modifiers={[buttonStyle("glassProminent"), buttonBorderShape("circle"), controlSize("large")]}
+                    modifiers={[buttonStyle("glassProminent"), controlSize("large")]}
                     onPress={() => {
                       if (state.index === ONBOARDING_SCREENS.length - 1)
                         completeOnboarding();
@@ -139,7 +168,7 @@ export function Onboarding({
                         dispatchPageUpdate({ type: PageUpdateType.NEXT_PAGE });
                     }}
                   >
-                    <Image systemName={state.index === ONBOARDING_SCREENS.length - 1 ? "checkmark" : "arrow.right"} color={colorTheme.buttonTextColor} />
+                    <Text modifiers={[font({ textStyle: "headline" }), foregroundStyle(colorTheme.buttonTextColor)]}>{state.index === ONBOARDING_SCREENS.length - 1 ? "Get Started" : "Continue"}</Text>
                   </Button>
                 </>
             }

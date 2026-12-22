@@ -1,6 +1,5 @@
 import { Image, Platform, Text } from "react-native";
 import { AccordionDropdown } from "../../../../Components";
-import { ButtonActionsListSVG, CustomButtonActionPanelSVG, CustomButtonAndBypassSVG, EditPressIntervalSVG } from "../../../../Components/SVG";
 import { useColorTheme } from "../../../../hooks/useColorTheme";
 
 export function CustomButton() {
@@ -42,7 +41,10 @@ export function CustomButton() {
                 source={require("../../../../assets/help/android/CustomButtonAndBypass.png")}
                 style={{ width: "100%", height: undefined, aspectRatio: 720 / 403, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
               />
-              : <CustomButtonAndBypassSVG />
+              : <Image
+                source={require("../../../../assets/help/ios/CustomButtonAndBypass.png")}
+                style={{ width: "100%", minWidth: 240, height: undefined, aspectRatio: 720 / 328, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
+              />
           }
 
           <Text
@@ -62,7 +64,10 @@ export function CustomButton() {
                 source={require("../../../../assets/help/android/EditPressInterval.png")}
                 style={{ width: "100%", height: undefined, aspectRatio: 720 / 265, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
               />
-              : <EditPressIntervalSVG />
+              : <Image
+                source={require("../../../../assets/help/ios/EditPressInterval.png")}
+                style={{ width: "100%", minWidth: 240, height: undefined, aspectRatio: 720 / 220, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
+              />
           }
 
           <Text
@@ -82,7 +87,10 @@ export function CustomButton() {
                 source={require("../../../../assets/help/android/ButtonActionsList.png")}
                 style={{ width: "100%", height: undefined, aspectRatio: 720 / 792, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
               />
-              : <ButtonActionsListSVG />
+              : <Image
+                source={require("../../../../assets/help/ios/ButtonActionsList.png")}
+                style={{ width: "100%", minWidth: 240, height: undefined, aspectRatio: 720 / 730, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
+              />
           }
 
           <Text
@@ -103,7 +111,10 @@ export function CustomButton() {
                 source={require("../../../../assets/help/android/CustomButtonActionPanel.png")}
                 style={{ width: "100%", height: undefined, aspectRatio: 720 / 697, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
               />
-              : <CustomButtonActionPanelSVG />
+              : <Image
+                source={require("../../../../assets/help/ios/CustomButtonActionPanel.png")}
+                style={{ width: "100%", minWidth: 240, height: undefined, aspectRatio: 720 / 602, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
+              />
           }
         </>
       }

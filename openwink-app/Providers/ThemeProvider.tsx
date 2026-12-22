@@ -1,5 +1,5 @@
 import { createContext, useCallback, useEffect, useMemo, useState } from "react";
-import { StyleSheet, TextStyle, ViewStyle } from "react-native";
+import { Platform, StyleSheet, TextStyle, ViewStyle } from "react-native";
 import { EdgeInsets, useSafeAreaInsets } from "react-native-safe-area-context";
 import { setAppIcon } from "@howincodes/expo-dynamic-app-icon";
 
@@ -455,7 +455,7 @@ function createThemeStyles(themeColors: ThemeColors, insets: EdgeInsets) {
     tooltipContainerText: {
       color: themeColors.textColor,
       textAlign: "left",
-      fontFamily: "IBMPlexSans_400Regular",
+      fontFamily: Platform.OS === "ios" ? "System" : "IBMPlexSans_400Regular",
     },
     tooltipContainerView: {
       display: "flex",

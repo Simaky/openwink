@@ -1,5 +1,4 @@
 import { Image, Platform, Text } from "react-native";
-import { FirmwareInstallingSVG, InstallFirmwareButtonSVG } from "../../../../Components/SVG";
 import { AccordionDropdown } from "../../../../Components";
 import { useColorTheme } from "../../../../hooks/useColorTheme";
 
@@ -27,7 +26,10 @@ export function Firmware() {
                 source={require("../../../../assets/help/android/InstallFirmwareButton.png")}
                 style={{ width: "100%", height: undefined, aspectRatio: 720 / 104, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
               />
-              : <InstallFirmwareButtonSVG />
+              : <Image
+                source={require("../../../../assets/help/ios/InstallFirmwareButton.png")}
+                style={{ width: "100%", minWidth: 240, height: undefined, aspectRatio: 720 / 66, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
+              />
           }
           <Text
             style={{
@@ -45,7 +47,10 @@ export function Firmware() {
                 source={require("../../../../assets/help/android/FirmwareInstalling.png")}
                 style={{ width: "100%", height: undefined, aspectRatio: 720 / 637, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
               />
-              : <FirmwareInstallingSVG />
+              : <Image
+                source={require("../../../../assets/help/ios/FirmwareInstalling.png")}
+                style={{ width: "100%", minWidth: 240, height: undefined, aspectRatio: 720 / 486, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
+              />
           }
 
           <Text

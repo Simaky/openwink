@@ -1,7 +1,6 @@
 import { Image, Platform, Text } from "react-native";
 import { AccordionDropdown } from "../../../../Components";
 import { useColorTheme } from "../../../../hooks/useColorTheme";
-import { AppThemeSVG } from "../../../../Components/SVG";
 
 export function Theme() {
   const { colorTheme } = useColorTheme();
@@ -28,7 +27,10 @@ export function Theme() {
                 source={require("../../../../assets/help/android/AppTheme.png")}
                 style={{ width: "100%", height: undefined, aspectRatio: 720 / 106, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
               />
-              : <AppThemeSVG />
+              : <Image
+                source={require("../../../../assets/help/ios/AppTheme.png")}
+                style={{ width: "100%", minWidth: 240, height: undefined, aspectRatio: 720 / 96, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
+              />
           }
 
           <Text

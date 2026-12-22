@@ -5,8 +5,8 @@ import IonIcons from "@expo/vector-icons/Ionicons";
 import Octicons from "@expo/vector-icons/Octicons";
 import Toast from "react-native-toast-message";
 import { FieldGroup, Host, ListItem, RNHostView, Switch, Text } from "@expo/ui";
-import { font, foregroundStyle, listRowBackground, scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
-import { Image } from "@expo/ui/swift-ui";
+import { font, foregroundStyle, frame, listRowBackground, scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
+import { Image, ImageProps } from "@expo/ui/swift-ui";
 
 import {
   AutoConnectStore,
@@ -22,7 +22,7 @@ import {
   QuickLinksStore,
   SleepyEyeStore
 } from "../../../Storage";
-import { ConfirmationModal } from "../../../Components";
+import { ConfirmationModal, PAGE_SYMBOLS } from "../../../Components";
 import { useColorTheme } from "../../../hooks/useColorTheme";
 import { useBleConnection } from "../../../Providers/BleConnectionProvider";
 import { useBleCommand } from "../../../Providers/BleCommandProvider";
@@ -209,7 +209,9 @@ export function ModuleSettings() {
   const rowBackground = Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor)] : undefined;
   const rowColors = { containerColor: colorTheme.backgroundSecondaryColor };
   // ios wraps row icons itself, compose stretches them unless hosted
-  const hostIcon = (icon: React.ReactElement) => Platform.OS === "android" ? <RNHostView matchContents>{icon}</RNHostView> : icon;
+  const hostIcon = (icon: React.ReactElement<{ size: number; color: string }>, symbol?: ImageProps["systemName"]) => Platform.OS === "android" ?
+    <RNHostView matchContents>{icon}</RNHostView>
+    : symbol ? <Image systemName={symbol} size={icon.props.size - 3} color={icon.props.color} modifiers={[frame({ width: icon.props.size + 6, height: icon.props.size })]} /> : icon;
   // ios gets the system disclosure chevron
   const chevron = Platform.OS === "ios" ?
     <Image systemName="chevron.right" modifiers={[font({ textStyle: "footnote", weight: "semibold" }), foregroundStyle({ type: "hierarchical", style: "tertiary" })]} />
@@ -228,7 +230,7 @@ export function ModuleSettings() {
         >
           <FieldGroup.Section>
             <ListItem
-              leading={hostIcon(<IonIcons name="infinite-outline" size={24} color={colorTheme.headerTextColor} />)}
+              leading={hostIcon(<IonIcons name="infinite-outline" size={24} color={colorTheme.headerTextColor} />, "infinity")}
               trailing={<Switch value={autoConnectOn} onValueChange={(isOn) => { togglePress(isOn) }} />}
               modifiers={rowBackground}
               colors={rowColors}
@@ -238,7 +240,7 @@ export function ModuleSettings() {
 
             {/* Disable when no device connected */}
             <ListItem
-              leading={hostIcon(<Octicons name="arrow-switch" size={24} color={colorTheme.headerTextColor} />)}
+              leading={hostIcon(<Octicons name="arrow-switch" size={24} color={colorTheme.headerTextColor} />, "arrow.left.arrow.right")}
               trailing={<Switch value={swapOn} disabled={!isConnected} onValueChange={(isOn) => { toggleSwap(isOn) }} />}
               modifiers={rowBackground}
               colors={rowColors}
@@ -261,7 +263,7 @@ export function ModuleSettings() {
                   // @ts-ignore
                   onPress={() => navigate.navigate(val.navigationName, { back: route.name, backHumanReadable: "Module Settings" })}
                   key={val.pageName}
-                  leading={hostIcon(<IonIcons name={val.pageSymbol as any} size={24} color={colorTheme.headerTextColor} />)}
+                  leading={hostIcon(<IonIcons name={val.pageSymbol as any} size={24} color={colorTheme.headerTextColor} />, PAGE_SYMBOLS[val.pageSymbol])}
                   trailing={chevron}
                   modifiers={rowBackground}
                   colors={rowColors}
@@ -279,8 +281,8 @@ export function ModuleSettings() {
                 setConfirmationOpen(true);
               }}
               key={"Sleep"}
-              leading={hostIcon(<IonIcons name="moon-outline" size={24} color={colorTheme.headerTextColor} />)}
-              trailing={hostIcon(<IonIcons name="ellipsis-horizontal" size={20} color={colorTheme.headerTextColor} />)}
+              leading={hostIcon(<IonIcons name="moon-outline" size={24} color={colorTheme.headerTextColor} />, "moon")}
+              trailing={Platform.OS === "android" ? hostIcon(<IonIcons name="ellipsis-horizontal" size={20} color={colorTheme.headerTextColor} />) : undefined}
               modifiers={rowBackground}
               colors={rowColors}
             >
@@ -294,8 +296,10 @@ export function ModuleSettings() {
             <ListItem
               onPress={() => setAccordionOpen(!accordionOpen)}
               key={"Accordion"}
-              leading={hostIcon(<IonIcons name="alert-outline" size={24} color={colorTheme.headerTextColor} />)}
-              trailing={hostIcon(<IonIcons name={accordionOpen ? "chevron-up-outline" : "chevron-down-outline"} size={20} color={colorTheme.headerTextColor} />)}
+              leading={hostIcon(<IonIcons name="alert-outline" size={24} color={colorTheme.headerTextColor} />, "exclamationmark.triangle")}
+              trailing={Platform.OS === "ios" ?
+                <Image systemName={accordionOpen ? "chevron.down" : "chevron.right"} modifiers={[font({ textStyle: "footnote", weight: "semibold" }), foregroundStyle({ type: "hierarchical", style: "tertiary" })]} />
+                : hostIcon(<IonIcons name={accordionOpen ? "chevron-up-outline" : "chevron-down-outline"} size={20} color={colorTheme.headerTextColor} />)}
               modifiers={rowBackground}
               colors={rowColors}
             >
@@ -312,12 +316,12 @@ export function ModuleSettings() {
                     setConfirmationOpen(true);
                   }}
                   key="Forget"
-                  leading={hostIcon(<IonIcons name="reload" size={24} color={colorTheme.headerTextColor} />)}
-                  trailing={hostIcon(<IonIcons name="ellipsis-horizontal" size={20} color={colorTheme.headerTextColor} />)}
+                  leading={hostIcon(<IonIcons name="reload" size={24} color={Platform.OS === "ios" ? colorTheme.warning : colorTheme.headerTextColor} />, "arrow.counterclockwise")}
+                  trailing={Platform.OS === "android" ? hostIcon(<IonIcons name="ellipsis-horizontal" size={20} color={colorTheme.headerTextColor} />) : undefined}
                   modifiers={rowBackground}
                   colors={rowColors}
                 >
-                  Forget Module
+                  <Text textStyle={Platform.OS === "ios" ? { color: colorTheme.warning } : undefined}>Forget Module</Text>
                 </ListItem>
 
                 {/* DELETE SETTINGS */}
@@ -327,12 +331,12 @@ export function ModuleSettings() {
                     setConfirmationOpen(true);
                   }}
                   key="Delete"
-                  leading={hostIcon(<IonIcons name="trash-outline" size={24} color={colorTheme.headerTextColor} />)}
-                  trailing={hostIcon(<IonIcons name="ellipsis-horizontal" size={20} color={colorTheme.headerTextColor} />)}
+                  leading={hostIcon(<IonIcons name="trash-outline" size={24} color={Platform.OS === "ios" ? colorTheme.warning : colorTheme.headerTextColor} />, "trash")}
+                  trailing={Platform.OS === "android" ? hostIcon(<IonIcons name="ellipsis-horizontal" size={20} color={colorTheme.headerTextColor} />) : undefined}
                   modifiers={rowBackground}
                   colors={rowColors}
                 >
-                  Delete Module Settings
+                  <Text textStyle={Platform.OS === "ios" ? { color: colorTheme.warning } : undefined}>Delete Module Settings</Text>
                 </ListItem>
               </>
             }

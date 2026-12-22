@@ -1,5 +1,4 @@
 import { Image, Platform, Text } from "react-native";
-import { AutoConnectHeadlightOrientationSVG } from "../../../../Components/SVG";
 import { AccordionDropdown } from "../../../../Components";
 import { useColorTheme } from "../../../../hooks/useColorTheme";
 
@@ -30,7 +29,10 @@ export function AutoConnectOrientation() {
                 source={require("../../../../assets/help/android/AutoConnectHeadlightOrientation.png")}
                 style={{ width: "100%", height: undefined, aspectRatio: 720 / 419, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
               />
-              : <AutoConnectHeadlightOrientationSVG />
+              : <Image
+                source={require("../../../../assets/help/ios/AutoConnectHeadlightOrientation.png")}
+                style={{ width: "100%", minWidth: 240, height: undefined, aspectRatio: 720 / 378, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
+              />
           }
 
           <Text

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Platform, Pressable, TextInput, View } from "react-native";
 import IonIcons from "@expo/vector-icons/Ionicons";
+import { SymbolView } from "expo-symbols";
 import { BottomSheet, Button, Column, FieldGroup, Host, ListItem, RNHostView, Text } from "@expo/ui";
 import { Button as ComposeButton, FilledTonalButton, RadioButton, SegmentedButton, SingleChoiceSegmentedButtonRow } from "@expo/ui/jetpack-compose";
 import { fillMaxWidth } from "@expo/ui/jetpack-compose/modifiers";
 import { Button as SwiftButton, HStack, Image, Picker, Spacer, Text as SwiftText } from "@expo/ui/swift-ui";
-import { buttonBorderShape, buttonStyle, contentShape, controlSize, font, foregroundStyle, frame, labelStyle, listRowBackground, padding, pickerStyle, scrollContentBackground, shapes, tag, tint } from "@expo/ui/swift-ui/modifiers";
+import { buttonBorderShape, buttonStyle, controlSize, font, foregroundStyle, frame, labelStyle, listRowBackground, padding, pickerStyle, scrollContentBackground, tag, tint } from "@expo/ui/swift-ui/modifiers";
 
 import { buttonBehaviorMap, buttonBehaviorMapReversed, DefaultCommandValue, DefaultCommandValueEnglish, MAX_CUSTOM_CMD_DELAY_MS } from "../helper/Constants";
 import { useColorTheme } from "../hooks/useColorTheme";
@@ -97,10 +98,10 @@ export function ComponentModal({
         isPresented={visible}
         onDismiss={onRequestClose}
         snapPoints={Platform.OS === "ios" ? ["half", "full"] : undefined}
-        containerColor={Platform.OS === "android" ? colorTheme.backgroundPrimaryColor : undefined}
+        containerColor={colorTheme.backgroundPrimaryColor}
         contentPadding={0}
       >
-        <Column spacing={Platform.OS === "ios" ? 20 : 16} style={{ paddingTop: Platform.OS === "ios" ? 20 : 0, paddingBottom: Platform.OS === "ios" ? 20 : 24 }}>
+        <Column spacing={Platform.OS === "ios" ? 12 : 16} style={{ paddingTop: Platform.OS === "ios" ? 20 : 0, paddingBottom: Platform.OS === "ios" ? 20 : 24 }}>
           {
             Platform.OS === "android" ?
               <Text
@@ -171,7 +172,7 @@ export function ComponentModal({
             selectedCategory !== "Delay" ? (
               <FieldGroup
                 style={{ backgroundColor: Platform.OS === "android" ? colorTheme.backgroundPrimaryColor : undefined }}
-                modifiers={Platform.OS === "ios" ? [scrollContentBackground("hidden")] : undefined}
+                modifiers={Platform.OS === "ios" ? [scrollContentBackground("hidden"), padding({ bottom: -120 })] : undefined}
               >
                 <FieldGroup.Section>
                   {
@@ -196,10 +197,19 @@ export function ComponentModal({
                     ))
                   }
                 </FieldGroup.Section>
+
+                {
+                  Platform.OS === "ios" &&
+                  <FieldGroup.Section>
+                    <FieldGroup.SectionFooter>
+                      <Spacer modifiers={[frame({ height: 100 })]} />
+                    </FieldGroup.SectionFooter>
+                  </FieldGroup.Section>
+                }
               </FieldGroup>
             ) : (
               // Delay entry
-              <Column spacing={12} style={{ paddingHorizontal: Platform.OS === "ios" ? 20 : 24 }}>
+              <Column spacing={12} style={{ paddingHorizontal: Platform.OS === "ios" ? 20 : 24 }} modifiers={Platform.OS === "ios" ? [frame({ maxHeight: Infinity, alignment: "top" })] : undefined}>
                 <Text
                   textStyle={Platform.OS === "android" ? { fontSize: 16, fontWeight: "500", color: colorTheme.headerTextColor } : undefined}
                   modifiers={Platform.OS === "ios" ? [font({ textStyle: "headline" }), foregroundStyle(colorTheme.headerTextColor)] : undefined}
@@ -226,7 +236,9 @@ export function ComponentModal({
                       onPress={() => { delay >= 10 ? setDelay((old) => old - 10) : setDelay(0); setSelectedCommand(null); }}
                     >
                       {({ pressed }) => (
-                        <IonIcons name="remove" color={pressed ? colorTheme.buttonColor : colorTheme.headerTextColor} size={25} />
+                        Platform.OS === "ios" ?
+                          <SymbolView name="minus" tintColor={pressed ? colorTheme.buttonColor : colorTheme.headerTextColor} size={20} />
+                          : <IonIcons name="remove" color={pressed ? colorTheme.buttonColor : colorTheme.headerTextColor} size={25} />
                       )}
                     </Pressable>
 
@@ -257,7 +269,9 @@ export function ComponentModal({
                       onPress={() => { delay <= (MAX_CUSTOM_CMD_DELAY_MS - 10) ? setDelay((old) => old + 10) : setDelay(MAX_CUSTOM_CMD_DELAY_MS); setSelectedCommand(null); }}
                     >
                       {({ pressed }) => (
-                        <IonIcons name="add" color={pressed ? colorTheme.buttonColor : colorTheme.headerTextColor} size={25} />
+                        Platform.OS === "ios" ?
+                          <SymbolView name="plus" tintColor={pressed ? colorTheme.buttonColor : colorTheme.headerTextColor} size={20} />
+                          : <IonIcons name="add" color={pressed ? colorTheme.buttonColor : colorTheme.headerTextColor} size={25} />
                       )}
                     </Pressable>
                   </View>
@@ -299,10 +313,7 @@ export function ComponentModal({
               </Column>
               : <Column spacing={8} style={{ paddingHorizontal: 20 }}>
                 <Button modifiers={[buttonStyle("glassProminent"), controlSize("large")]} disabled={!canSubmit} onPress={__onSelect}>
-                  <Text modifiers={[font({ textStyle: "headline" }), foregroundStyle(colorTheme.buttonTextColor), frame({ maxWidth: Infinity })]}>Select Action</Text>
-                </Button>
-                <Button modifiers={[buttonStyle("plain")]} onPress={() => __onCancel()}>
-                  <Text modifiers={[foregroundStyle(colorTheme.headerTextColor), frame({ maxWidth: Infinity }), padding({ vertical: 12 }), contentShape(shapes.rectangle())]}>Cancel</Text>
+                  <Text modifiers={[font({ textStyle: "headline" }), foregroundStyle(canSubmit ? colorTheme.buttonTextColor : { type: "hierarchical", style: "tertiary" }), frame({ maxWidth: Infinity })]}>Select Action</Text>
                 </Button>
               </Column>
           }

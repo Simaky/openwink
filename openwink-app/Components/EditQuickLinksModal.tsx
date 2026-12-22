@@ -2,9 +2,10 @@ import { Text, View, Pressable, Platform, ImageSourcePropType } from "react-nati
 import DragList, { DragListRenderItemInfo } from "react-native-draglist";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import { SFSymbol, SymbolView } from "expo-symbols";
 import { BottomSheet, Column, Host, RNHostView, Row, Spacer, Text as NativeText } from "@expo/ui";
 import { Button as SwiftButton, List, Text as SwiftText } from "@expo/ui/swift-ui";
-import { buttonBorderShape, buttonStyle, controlSize, environment, font, foregroundStyle, labelStyle, lineLimit, listRowBackground, listStyle, scrollContentBackground, tint } from "@expo/ui/swift-ui/modifiers";
+import { buttonBorderShape, buttonStyle, controlSize, environment, font, foregroundStyle, labelStyle, lineLimit, listRowBackground, listStyle, scrollContentBackground, scrollDismissesKeyboard, tint } from "@expo/ui/swift-ui/modifiers";
 import { Icon, IconButton } from "@expo/ui/jetpack-compose";
 
 import { useState, useEffect, useCallback, useMemo } from "react";
@@ -19,6 +20,19 @@ export type QuickLink = {
   };
   icon: keyof typeof IonIcons.glyphMap | null;
   title: string;
+};
+
+export const PAGE_SYMBOLS: Record<string, SFSymbol> = {
+  "radio-outline": "dot.radiowaves.left.and.right",
+  "eye-outline": "eye",
+  "speedometer-outline": "speedometer",
+  "flash-outline": "bolt",
+  "bug-outline": "ladybug",
+  "information-circle-outline": "info.circle",
+  "build-outline": "wrench",
+  "color-fill-outline": "paintpalette",
+  "settings-outline": "gearshape",
+  "document-text-outline": "doc.text",
 };
 
 type RouteType = QuickLink & { display: string; visible: boolean; };
@@ -342,12 +356,12 @@ export function EditQuickLinksModal({
       <BottomSheet
         isPresented={visible}
         onDismiss={() => visible && __saveLinksOnClose()}
-        containerColor={Platform.OS === "android" ? colorTheme.backgroundSecondaryColor : undefined}
+        containerColor={Platform.OS === "android" ? colorTheme.backgroundSecondaryColor : colorTheme.backgroundPrimaryColor}
         contentPadding={0}
         snapPoints={Platform.OS === "ios" ? ["half", "full"] : undefined}
       >
         <Column
-          spacing={Platform.OS === "ios" ? 20 : 16}
+          spacing={Platform.OS === "ios" ? 12 : 16}
           style={{ paddingTop: Platform.OS === "ios" ? 20 : 0, paddingBottom: Platform.OS === "ios" ? 20 : 24, paddingHorizontal: Platform.OS === "ios" ? 0 : 24 }}
         >
           {
@@ -415,7 +429,7 @@ export function EditQuickLinksModal({
                   onFilteredItemsUpdate={(filteredRoutes) => {
                     setFilteredLinks(filteredRoutes);
                   }}
-                  backgroundColor={colorTheme.backgroundPrimaryColor}
+                  backgroundColor={Platform.OS === "android" ? colorTheme.backgroundPrimaryColor : colorTheme.backgroundSecondaryColor}
                 />
               </View>
 
@@ -444,7 +458,7 @@ export function EditQuickLinksModal({
 
           {
             Platform.OS === "ios" &&
-            <List modifiers={[listStyle("insetGrouped"), scrollContentBackground("hidden"), environment("editMode", "active")]}>
+            <List modifiers={[listStyle("insetGrouped"), scrollContentBackground("hidden"), scrollDismissesKeyboard("interactively"), environment("editMode", "active")]}>
               <List.ForEach
                 data={filteredLinks}
                 keyExtractor={(item) => `${item.title}-draggable`}
@@ -455,7 +469,7 @@ export function EditQuickLinksModal({
                 }}
               >
                 {({ item }) => (
-                  <Row alignment="center" spacing={10} modifiers={[listRowBackground(colorTheme.backgroundPrimaryColor)]}>
+                  <Row alignment="center" spacing={10} modifiers={[listRowBackground(colorTheme.backgroundSecondaryColor)]}>
                     <RNHostView matchContents>
                       <View
                         style={{
@@ -467,10 +481,10 @@ export function EditQuickLinksModal({
                           borderRadius: 7,
                         }}
                       >
-                        <IonIcons
-                          name={item.icon!}
+                        <SymbolView
+                          name={PAGE_SYMBOLS[item.icon!]}
                           size={19}
-                          color={colorTheme.textColor}
+                          tintColor={colorTheme.textColor}
                         />
                       </View>
                     </RNHostView>
@@ -478,7 +492,7 @@ export function EditQuickLinksModal({
                       <SwiftText modifiers={[lineLimit(1), foregroundStyle(colorTheme.textColor)]}>
                         {item.title}
                       </SwiftText>
-                      <SwiftText modifiers={[font({ textStyle: "footnote" }), foregroundStyle(item.visible ? colorTheme.disabledButtonColor : `${colorTheme.disabledButtonColor}80`)]}>
+                      <SwiftText modifiers={[font({ textStyle: "footnote" }), foregroundStyle(`${colorTheme.textColor}${item.visible ? "99" : "66"}`)]}>
                         {item.visible ? "Visible on home page" : "Hidden from home page"}
                       </SwiftText>
                     </Column>

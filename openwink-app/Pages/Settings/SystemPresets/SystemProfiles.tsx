@@ -12,8 +12,8 @@ import { File } from "expo-file-system";
 import RNHapticFeedback from "react-native-haptic-feedback";
 import Toast from "react-native-toast-message";
 import { FieldGroup, Host, ListItem } from "@expo/ui";
-import { buttonBorderShape, buttonStyle, contentShape, controlSize, foregroundStyle, imageScale, labelStyle, listRowBackground, onLongPressGesture, onTapGesture, scrollContentBackground, shapes, tint } from "@expo/ui/swift-ui/modifiers";
-import { Button as SwiftButton, HStack, Spacer, Text as SwiftText, VStack } from "@expo/ui/swift-ui";
+import { buttonBorderShape, buttonStyle, contentShape, controlSize, foregroundStyle, imageScale, labelStyle, listRowBackground, onLongPressGesture, onTapGesture, scrollContentBackground, scrollDismissesKeyboard, shapes, tint } from "@expo/ui/swift-ui/modifiers";
+import { Button as SwiftButton, HStack, Spacer, SwipeActions, Text as SwiftText, VStack } from "@expo/ui/swift-ui";
 import { combinedClickable } from "@expo/ui/jetpack-compose/modifiers";
 import { Icon, IconButton, Row as ComposeRow } from "@expo/ui/jetpack-compose";
 
@@ -192,10 +192,10 @@ export function SystemProfiles() {
 
   return (
     <>
-      <View style={theme.container}>
+      <View style={[theme.container, Platform.OS === "ios" && { paddingBottom: 0 }]}>
         <TooltipHeader
           tooltipTitle="System Profiles"
-          titleStyle={{ marginLeft: 32 }}
+          titleStyle={{ marginLeft: Platform.OS === "ios" ? 21 : 32 }}
           tooltipContent={
             <Text style={theme.tooltipContainerText}>
               Presets save your settings and device pairing, making it easy to switch between multiple cars or settings setups.
@@ -210,7 +210,8 @@ export function SystemProfiles() {
           alignItems: "center",
           justifyContent: "center",
           paddingHorizontal: 5,
-          columnGap: 10
+          columnGap: 10,
+          zIndex: 1,
         }}>
 
           <Host
@@ -273,13 +274,13 @@ export function SystemProfiles() {
 
 
         <Host
-          style={{ flex: 1, width: "100%" }}
+          style={{ flex: 1, alignSelf: "stretch", marginHorizontal: Platform.OS === "ios" ? -15 : 0 }}
           colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
           seedColor={colorTheme.buttonColor}
         >
           <FieldGroup
             style={{ backgroundColor: colorTheme.backgroundPrimaryColor }}
-            modifiers={Platform.OS === "ios" ? [scrollContentBackground("hidden")] : undefined}
+            modifiers={Platform.OS === "ios" ? [scrollContentBackground("hidden"), scrollDismissesKeyboard("interactively")] : undefined}
           >
             <FieldGroup.Section>
               {
@@ -288,30 +289,35 @@ export function SystemProfiles() {
                     const editPreset = () => { setProfileNameForEdit(preset.name); setConfirmationModalOpen(true); RNHapticFeedback.trigger("longPress", { ignoreAndroidSystemSettings: false }); };
                     return Platform.OS === "ios" ? (
                       // tap and long press live on the text, share and delete are their own native buttons
-                      <HStack spacing={20} modifiers={rowBackground} key={`${preset.name}-${preset.createdAt}`}>
-                        <HStack modifiers={[contentShape(shapes.rectangle()), onTapGesture(() => setPresetToApply(preset.name)), onLongPressGesture(editPreset)]}>
-                          <VStack alignment="leading" spacing={2}>
-                            <SwiftText>{preset.name}</SwiftText>
-                            <SwiftText modifiers={[foregroundStyle({ type: "hierarchical", style: "secondary" })]}>
-                              {`Modified ${new Date(preset.updatedAt).toLocaleDateString()}`}
-                            </SwiftText>
-                          </VStack>
-                          <Spacer />
+                      <SwipeActions key={`${preset.name}-${preset.createdAt}`}>
+                        <HStack spacing={20} modifiers={rowBackground}>
+                          <HStack modifiers={[contentShape(shapes.rectangle()), onTapGesture(() => setPresetToApply(preset.name)), onLongPressGesture(editPreset)]}>
+                            <VStack alignment="leading" spacing={2}>
+                              <SwiftText>{preset.name}</SwiftText>
+                              <SwiftText modifiers={[foregroundStyle({ type: "hierarchical", style: "secondary" })]}>
+                                {`Modified ${new Date(preset.updatedAt).toLocaleDateString()}`}
+                              </SwiftText>
+                            </VStack>
+                            <Spacer />
+                          </HStack>
+                          <SwiftButton
+                            label="Share"
+                            systemImage="square.and.arrow.up"
+                            onPress={() => { setProfileNameForExport(preset.name); setExportOptionsOpen(true); }}
+                            modifiers={[labelStyle("iconOnly"), buttonStyle("borderless"), imageScale("large"), tint(colorTheme.headerTextColor)]}
+                          />
+                          <SwiftButton
+                            label="Delete"
+                            systemImage="trash"
+                            role="destructive"
+                            onPress={() => { setProfileNameForEdit(preset.name); setDeleteConfirmationOpen(true) }}
+                            modifiers={[labelStyle("iconOnly"), buttonStyle("borderless"), imageScale("large"), tint(colorTheme.warning)]}
+                          />
                         </HStack>
-                        <SwiftButton
-                          label="Share"
-                          systemImage="square.and.arrow.up"
-                          onPress={() => { setProfileNameForExport(preset.name); setExportOptionsOpen(true); }}
-                          modifiers={[labelStyle("iconOnly"), buttonStyle("borderless"), imageScale("large"), tint(colorTheme.headerTextColor)]}
-                        />
-                        <SwiftButton
-                          label="Delete"
-                          systemImage="trash"
-                          role="destructive"
-                          onPress={() => { setProfileNameForEdit(preset.name); setDeleteConfirmationOpen(true) }}
-                          modifiers={[labelStyle("iconOnly"), buttonStyle("borderless"), imageScale("large"), tint(colorTheme.warning)]}
-                        />
-                      </HStack>
+                        <SwipeActions.Actions allowsFullSwipe={false}>
+                          <SwiftButton label="Delete" systemImage="trash" onPress={() => { setProfileNameForEdit(preset.name); setDeleteConfirmationOpen(true) }} modifiers={[tint(colorTheme.warning)]} />
+                        </SwipeActions.Actions>
+                      </SwipeActions>
                     ) : (
                       <ListItem
                         key={`${preset.name}-${preset.createdAt}`}
@@ -335,7 +341,7 @@ export function SystemProfiles() {
                     )
                   })
                   : <ListItem
-                    supportingText="Create one above!"
+                    supportingText={Platform.OS === "ios" ? <SwiftText modifiers={[foregroundStyle({ type: "hierarchical", style: "secondary" })]}>Create one above!</SwiftText> : "Create one above!"}
                     modifiers={rowBackground}
                     colors={rowColors}
                   >

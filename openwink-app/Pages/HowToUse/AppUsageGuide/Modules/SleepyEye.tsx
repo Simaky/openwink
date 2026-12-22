@@ -1,8 +1,7 @@
 import { Image, Platform, Text, View } from "react-native";
-import { AccordionDropdown, MiataHeadlights } from "../../../../Components";
+import { AccordionDropdown } from "../../../../Components";
 import { useColorTheme } from "../../../../hooks/useColorTheme";
 import { useBleMonitor } from "../../../../Providers/BleMonitorProvider";
-import { SleepyQuickAdjustSVG, SleepyEyeSVG } from "../../../../Components/SVG";
 
 export function SleepyEye() {
   const { colorTheme } = useColorTheme();
@@ -88,34 +87,10 @@ export function SleepyEye() {
                 source={require("../../../../assets/help/android/SleepyEye.png")}
                 style={{ width: "100%", height: undefined, aspectRatio: 720 / 481, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
               />
-              : <View
-                style={{
-                  position: "relative",
-                  alignItems: "center",
-                  justifyContent: "center"
-                }}
-              >
-                <SleepyEyeSVG />
-                <View
-                  style={{
-                    position: "absolute",
-                    zIndex: 10,
-                    top: 40,
-                    // backgroundColor: "pink",
-                  }}
-                >
-                  <MiataHeadlights
-                    width={180}
-                    headlightScale={0.23}
-                    headlightPadding={{
-                      bottom: 37,
-                      horizontal: 86,
-                    }}
-                    rightStatus={50 / 100}
-                    leftStatus={61 / 100}
-                  />
-                </View>
-              </View>
+              : <Image
+                source={require("../../../../assets/help/ios/SleepyEye.png")}
+                style={{ width: "100%", minWidth: 240, height: undefined, aspectRatio: 720 / 406, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
+              />
           }
 
 
@@ -139,7 +114,10 @@ export function SleepyEye() {
                 source={require("../../../../assets/help/android/SleepyQuickAdjust.png")}
                 style={{ width: "100%", height: undefined, aspectRatio: 720 / 436, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
               />
-              : <SleepyQuickAdjustSVG />
+              : <Image
+                source={require("../../../../assets/help/ios/SleepyQuickAdjust.png")}
+                style={{ width: "100%", minWidth: 240, height: undefined, aspectRatio: 720 / 386, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
+              />
           }
         </>
       }

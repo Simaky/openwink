@@ -1,7 +1,11 @@
+import { useEffect, useState } from "react";
 import { Platform } from "react-native"
+import { useIsFocused, useNavigation } from "@react-navigation/native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FieldGroup, Host } from "@expo/ui";
-import { font, foregroundStyle, listRowBackground, listRowInsets, scrollContentBackground, scrollEdgeEffectStyle } from "@expo/ui/swift-ui/modifiers";
+import { font, foregroundStyle, opacity, padding as swiftPadding, scrollContentBackground, scrollEdgeEffectStyle, useScrollGeometryChange } from "@expo/ui/swift-ui/modifiers";
 import { Text as SwiftText } from "@expo/ui/swift-ui";
+import Animated from "react-native-reanimated";
 import { Column, LazyColumn, Text } from "@expo/ui/jetpack-compose";
 import { background, clip, fillMaxSize, fillMaxWidth, padding, Shapes } from "@expo/ui/jetpack-compose/modifiers";
 
@@ -12,6 +16,26 @@ import { TroubleshootingModules } from "./Troubleshooting/Modules";
 export function HowToUse() {
 
   const { colorTheme, themeName } = useColorTheme();
+  const insets = useSafeAreaInsets();
+  const navigate = useNavigation();
+  const isFocused = useIsFocused();
+  const [titleCollapsed, setTitleCollapsed] = useState(false);
+  const titleScroll = useScrollGeometryChange(({ contentOffsetY }) => setTitleCollapsed(contentOffsetY + insets.top > -14));
+
+  useEffect(() => {
+    if (Platform.OS !== "ios" || !isFocused) return;
+    navigate.getParent()?.setOptions({
+      headerTitle: () => (
+        <Animated.Text
+          accessibilityRole="header"
+          accessibilityElementsHidden={!titleCollapsed}
+          style={{ fontSize: 17, fontWeight: "600", color: colorTheme.headerTextColor, opacity: titleCollapsed ? 1 : 0, transitionProperty: "opacity", transitionDuration: 200 }}
+        >
+          Help
+        </Animated.Text>
+      ),
+    });
+  }, [titleCollapsed, isFocused, colorTheme]);
 
   // compose rows are clipped containers so the accordion ripple fills the whole row shape
   return (
@@ -24,12 +48,12 @@ export function HowToUse() {
         Platform.OS === "ios" ? (
           <FieldGroup
             style={{ backgroundColor: colorTheme.backgroundPrimaryColor }}
-            modifiers={[scrollContentBackground("hidden"), scrollEdgeEffectStyle("soft", "top")]}
+            modifiers={[scrollContentBackground("hidden"), scrollEdgeEffectStyle("soft", "top"), titleScroll!]}
           >
             <FieldGroup.Section>
-              <SwiftText modifiers={[font({ textStyle: "largeTitle", weight: "bold" }), foregroundStyle(colorTheme.headerTextColor), listRowBackground("transparent"), listRowInsets({ leading: 0 })]}>
-                Help
-              </SwiftText>
+              <FieldGroup.SectionHeader>
+                <SwiftText modifiers={[font({ textStyle: "largeTitle", weight: "bold" }), foregroundStyle(colorTheme.headerTextColor), swiftPadding({ leading: -20, bottom: -16 }), opacity(titleCollapsed ? 0 : 1)]}>Help</SwiftText>
+              </FieldGroup.SectionHeader>
             </FieldGroup.Section>
 
             <FieldGroup.Section title="App Usage">

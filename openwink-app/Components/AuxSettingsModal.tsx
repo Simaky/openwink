@@ -10,8 +10,8 @@ import IonIcons from "@expo/vector-icons/Ionicons";
 import { BottomSheet, Button, Column, FieldGroup, Host, ListItem, RNHostView, Switch, Text } from "@expo/ui";
 import { Button as ComposeButton, FilledTonalButton, SegmentedButton, SingleChoiceSegmentedButtonRow } from "@expo/ui/jetpack-compose";
 import { fillMaxWidth, weight } from "@expo/ui/jetpack-compose/modifiers";
-import { Button as SwiftButton, HStack, Picker, Spacer, Text as SwiftText } from "@expo/ui/swift-ui";
-import { buttonBorderShape, buttonStyle, contentShape, controlSize, font, foregroundStyle, frame, labelStyle, listRowBackground, padding, pickerStyle, scrollContentBackground, shapes, tag, tint } from "@expo/ui/swift-ui/modifiers";
+import { Button as SwiftButton, HStack, Image, Picker, Spacer, Text as SwiftText } from "@expo/ui/swift-ui";
+import { buttonBorderShape, buttonStyle, controlSize, font, foregroundStyle, frame, labelStyle, listRowBackground, padding, pickerStyle, scrollContentBackground, scrollDismissesKeyboard, tag, tint } from "@expo/ui/swift-ui/modifiers";
 
 const auxCategories = ["Actions", "Config"] as const;
 
@@ -80,11 +80,11 @@ export function AuxSettingsModal({
   }, [visible, initialValues.action, initialValues.buttonType, initialValues.looping]);
 
 
-  // ios wraps row icons itself, compose stretches them unless hosted
-  const hostIcon = (icon: React.ReactElement) => Platform.OS === "android" ? <RNHostView matchContents>{icon}</RNHostView> : icon;
-  const radio = (on: boolean) => hostIcon(
-    <IonIcons name={on ? "radio-button-on-outline" : "radio-button-off-outline"} size={22} color={on ? colorTheme.headerTextColor : colorTheme.disabledButtonColor} />
-  );
+  const radio = (on: boolean) => Platform.OS === "android" ?
+    <RNHostView matchContents>
+      <IonIcons name={on ? "radio-button-on-outline" : "radio-button-off-outline"} size={22} color={on ? colorTheme.headerTextColor : colorTheme.disabledButtonColor} />
+    </RNHostView>
+    : on ? <Image systemName="checkmark" color={colorTheme.headerTextColor} /> : undefined;
 
   return (
     <Host
@@ -96,10 +96,10 @@ export function AuxSettingsModal({
         isPresented={visible}
         onDismiss={close}
         snapPoints={Platform.OS === "android" ? ["full"] : ["half", "full"]}
-        containerColor={Platform.OS === "android" ? colorTheme.backgroundPrimaryColor : undefined}
+        containerColor={colorTheme.backgroundPrimaryColor}
         contentPadding={0}
       >
-        <Column spacing={Platform.OS === "ios" ? 20 : 16} style={{ paddingTop: Platform.OS === "ios" ? 20 : 0, paddingBottom: Platform.OS === "ios" ? 20 : 24 }}>
+        <Column spacing={Platform.OS === "ios" ? 12 : 16} style={{ paddingTop: Platform.OS === "ios" ? 20 : 0, paddingBottom: Platform.OS === "ios" ? 20 : 24 }}>
           {
             Platform.OS === "android" ?
               <Text
@@ -178,7 +178,7 @@ export function AuxSettingsModal({
 
           <FieldGroup
             style={{ backgroundColor: Platform.OS === "android" ? colorTheme.backgroundPrimaryColor : undefined }}
-            modifiers={Platform.OS === "android" ? [weight(1)] : [scrollContentBackground("hidden")]}
+            modifiers={Platform.OS === "android" ? [weight(1)] : [scrollContentBackground("hidden"), padding({ bottom: -120 }), scrollDismissesKeyboard("interactively")]}
           >
             {
               selectedCategory === "Actions" ?
@@ -233,7 +233,7 @@ export function AuxSettingsModal({
                       modifiers={Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor)] : undefined}
                       colors={{ containerColor: colorTheme.backgroundSecondaryColor }}
                     >
-                      {looping ? "Enabled" : "Disabled"}
+                      Loop Macro
                     </ListItem>
                     <FieldGroup.SectionFooter>
                       <Text textStyle={Platform.OS === "android" ? { fontSize: 14, color: colorTheme.disabledButtonColor } : undefined}>
@@ -242,6 +242,15 @@ export function AuxSettingsModal({
                     </FieldGroup.SectionFooter>
                   </FieldGroup.Section>
                 </>
+            }
+
+            {
+              Platform.OS === "ios" &&
+              <FieldGroup.Section>
+                <FieldGroup.SectionFooter>
+                  <Spacer modifiers={[frame({ height: 100 })]} />
+                </FieldGroup.SectionFooter>
+              </FieldGroup.Section>
             }
           </FieldGroup>
 
@@ -279,9 +288,6 @@ export function AuxSettingsModal({
                   }}
                 >
                   <Text modifiers={[font({ textStyle: "headline" }), foregroundStyle(colorTheme.buttonTextColor), frame({ maxWidth: Infinity })]}>Apply Changes</Text>
-                </Button>
-                <Button modifiers={[buttonStyle("plain")]} onPress={close}>
-                  <Text modifiers={[foregroundStyle(colorTheme.headerTextColor), frame({ maxWidth: Infinity }), padding({ vertical: 12 }), contentShape(shapes.rectangle())]}>Cancel</Text>
                 </Button>
               </Column>
           }

@@ -3,8 +3,8 @@ import { ImageSourcePropType, Platform, Text, View } from "react-native";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect, useNavigation, usePreventRemove } from "@react-navigation/native";
 import { FieldGroup, Host, ListItem, RNHostView, Row, Slider, Spacer, Switch, Text as NativeText } from "@expo/ui";
-import { buttonStyle, contentShape, disabled, foregroundStyle, imageScale, labelStyle, listRowBackground, scrollContentBackground, shapes, tint } from "@expo/ui/swift-ui/modifiers";
-import { Button as SwiftButton, HStack, Spacer as SwiftSpacer, Text as SwiftText, VStack } from "@expo/ui/swift-ui";
+import { accessibilityRemoveTraits, buttonStyle, contentShape, disabled, foregroundStyle, frame, imageScale, labelStyle, listRowBackground, scrollContentBackground, shapes, tint } from "@expo/ui/swift-ui/modifiers";
+import { Button as SwiftButton, HStack, Image, ImageProps, Spacer as SwiftSpacer, SwipeActions, Text as SwiftText, VStack } from "@expo/ui/swift-ui";
 import { fillMaxWidth } from "@expo/ui/jetpack-compose/modifiers";
 import { Icon, IconButton } from "@expo/ui/jetpack-compose";
 
@@ -90,6 +90,11 @@ export function CustomWinkButton() {
 
   usePreventRemove(hasUnsavedChanges && !confirmationVisible, () => setConfirmationVisible(true));
 
+  // a prevented ios swipe pops the screen and pushes it back
+  useEffect(() => {
+    navigation.setOptions({ gestureEnabled: !hasUnsavedChanges });
+  }, [hasUnsavedChanges]);
+
   const fetchActionsFromStorage = () => {
     const storedActions = CustomOEMButtonStore.getAll();
     if (storedActions !== null && storedActions.length > 0) {
@@ -140,9 +145,13 @@ export function CustomWinkButton() {
   }
 
   const rowBackground = Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor)] : undefined;
+  // list items are buttons on ios, voiceover should not announce plain status rows as such
+  const statusRow = Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor), accessibilityRemoveTraits(["isButton"])] : undefined;
   const rowColors = { containerColor: colorTheme.backgroundSecondaryColor, supportingContentColor: `${colorTheme.textColor}99` };
   // ios wraps row icons itself, compose stretches them unless hosted
-  const hostIcon = (icon: React.ReactElement) => Platform.OS === "android" ? <RNHostView matchContents>{icon}</RNHostView> : icon;
+  const hostIcon = (icon: React.ReactElement<{ size: number; color: string }>, symbol?: ImageProps["systemName"]) => Platform.OS === "android" ?
+    <RNHostView matchContents>{icon}</RNHostView>
+    : symbol ? <Image systemName={symbol} size={icon.props.size - 3} color={icon.props.color} modifiers={[frame({ width: icon.props.size + 6, height: icon.props.size })]} /> : icon;
   // compose rows take the theme colour from a list item, swiftui rows from the modifier
   const controlRow = (control: React.ReactElement) => Platform.OS === "android" ? <ListItem colors={rowColors}>{control}</ListItem> : control;
   const sectionTitle = { fontSize: 16, fontFamily: "IBMPlexSans_500Medium" };
@@ -166,7 +175,7 @@ export function CustomWinkButton() {
                 modifiers={rowBackground}
                 colors={rowColors}
               >
-                {`Custom Button ${oemCustomButtonEnabled ? "Enabled" : "Disabled"}`}
+                Custom Button
               </ListItem>
             </FieldGroup.Section>
 
@@ -192,7 +201,7 @@ export function CustomWinkButton() {
                 modifiers={rowBackground}
                 colors={rowColors}
               >
-                {`Headlights Bypass ${headlightBypass ? "Enabled" : "Disabled"}`}
+                Headlights Bypass
               </ListItem>
             </FieldGroup.Section>
 
@@ -257,36 +266,41 @@ export function CustomWinkButton() {
                 actions.length > 0 ?
                   actions.map((action) => Platform.OS === "ios" ? (
                     // the row edits, the x is its own native button so it fires alone
-                    <HStack
-                      spacing={20}
-                      modifiers={[listRowBackground(colorTheme.backgroundSecondaryColor), disabled(!isConnected || !oemCustomButtonEnabled)]}
-                      key={`${action.presses}-${action.customCommand ? action.customCommand.name : action.behaviorHumanReadable}`}
-                    >
-                      <SwiftButton
-                        onPress={() => {
-                          setModalType("edit");
-                          setAction(action);
-                          setModalVisible(true);
-                        }}
-                        modifiers={[buttonStyle("plain")]}
+                    <SwipeActions key={`${action.presses}-${action.customCommand ? action.customCommand.name : action.behaviorHumanReadable}`}>
+                      <HStack
+                        spacing={20}
+                        modifiers={[listRowBackground(colorTheme.backgroundSecondaryColor), disabled(!isConnected || !oemCustomButtonEnabled)]}
+                       
                       >
-                        <HStack modifiers={[contentShape(shapes.rectangle())]}>
-                          <VStack alignment="leading" spacing={2}>
-                            <SwiftText>{countToEnglish[action.presses]}</SwiftText>
-                            <SwiftText modifiers={[foregroundStyle({ type: "hierarchical", style: "secondary" })]}>
-                              {action.customCommand ? (action.customCommand.name || "Deleted Command") : action.behaviorHumanReadable}
-                            </SwiftText>
-                          </VStack>
-                          <SwiftSpacer />
-                        </HStack>
-                      </SwiftButton>
-                      <SwiftButton
-                        label="Delete"
-                        systemImage="xmark"
-                        onPress={() => deleteButtonActionLocal(action)}
-                        modifiers={[labelStyle("iconOnly"), buttonStyle("borderless"), imageScale("large"), tint(colorTheme.headerTextColor)]}
-                      />
-                    </HStack>
+                        <SwiftButton
+                          onPress={() => {
+                            setModalType("edit");
+                            setAction(action);
+                            setModalVisible(true);
+                          }}
+                          modifiers={[buttonStyle("plain")]}
+                        >
+                          <HStack modifiers={[contentShape(shapes.rectangle())]}>
+                            <VStack alignment="leading" spacing={2}>
+                              <SwiftText>{countToEnglish[action.presses]}</SwiftText>
+                              <SwiftText modifiers={[foregroundStyle({ type: "hierarchical", style: "secondary" })]}>
+                                {action.customCommand ? (action.customCommand.name || "Deleted Command") : action.behaviorHumanReadable}
+                              </SwiftText>
+                            </VStack>
+                            <SwiftSpacer />
+                          </HStack>
+                        </SwiftButton>
+                        <SwiftButton
+                          label="Delete"
+                          systemImage="xmark"
+                          onPress={() => deleteButtonActionLocal(action)}
+                          modifiers={[labelStyle("iconOnly"), buttonStyle("borderless"), imageScale("large"), tint(colorTheme.headerTextColor)]}
+                        />
+                      </HStack>
+                      <SwipeActions.Actions allowsFullSwipe={false}>
+                        <SwiftButton label="Delete" systemImage="trash" onPress={() => deleteButtonActionLocal(action)} modifiers={[tint(colorTheme.warning)]} />
+                      </SwipeActions.Actions>
+                    </SwipeActions>
                   ) : (
                     <ListItem
                       key={`${action.presses}-${action.customCommand ? action.customCommand.name : action.behaviorHumanReadable}`}
@@ -316,8 +330,8 @@ export function CustomWinkButton() {
                   ))
                   : (
                     <ListItem
-                      supportingText="Create one now!"
-                      modifiers={rowBackground}
+                      supportingText={Platform.OS === "ios" ? <SwiftText modifiers={[foregroundStyle({ type: "hierarchical", style: "secondary" })]}>Create one now!</SwiftText> : "Create one now!"}
+                      modifiers={statusRow}
                       colors={rowColors}
                     >
                       No Actions Created
@@ -349,7 +363,7 @@ export function CustomWinkButton() {
                   setModalType("create");
                   setModalVisible(true);
                 }}
-                leading={hostIcon(<IonIcons size={22} name="add" color={(!isConnected || !oemCustomButtonEnabled || actions.length >= 8) ? colorTheme.disabledButtonColor : colorTheme.headerTextColor} />)}
+                leading={hostIcon(<IonIcons size={22} name="add" color={(!isConnected || !oemCustomButtonEnabled || actions.length >= 8) ? colorTheme.disabledButtonColor : colorTheme.headerTextColor} />, "plus")}
                 modifiers={rowBackground}
                 colors={rowColors}
               >
@@ -358,6 +372,15 @@ export function CustomWinkButton() {
                 </NativeText>
               </ListItem>
             </FieldGroup.Section>
+
+            {
+              Platform.OS === "ios" &&
+              <FieldGroup.Section>
+                <FieldGroup.SectionFooter>
+                  <Spacer size={60} />
+                </FieldGroup.SectionFooter>
+              </FieldGroup.Section>
+            }
           </FieldGroup>
         </Host>
 

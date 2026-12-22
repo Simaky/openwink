@@ -4,11 +4,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import IonIcons from "@expo/vector-icons/Ionicons";
+import { SymbolView } from "expo-symbols";
 import { useFocusEffect, usePreventRemove } from "@react-navigation/native";
 import DragList, { DragListRenderItemInfo } from 'react-native-draglist';
 import Toast from "react-native-toast-message";
 import { Button, Column, Host, Row, Text as NativeText, TextInput, useNativeState } from "@expo/ui";
-import { buttonStyle, controlSize, foregroundStyle, frame, imageScale, labelStyle, tint } from "@expo/ui/swift-ui/modifiers";
+import { buttonBorderShape, buttonStyle, controlSize, disabled, foregroundStyle, frame, imageScale, labelStyle, tint } from "@expo/ui/swift-ui/modifiers";
 import { weight } from "@expo/ui/jetpack-compose/modifiers";
 import { Button as ComposeButton, FilledTonalButton, Icon, IconButton } from "@expo/ui/jetpack-compose";
 import { Button as SwiftButton } from "@expo/ui/swift-ui";
@@ -208,7 +209,9 @@ export function ModifyView({ type, commandName, onDiscard, onSave }: IModifyView
                   >
                     {
                       ({ pressed }) =>
-                        <MaterialIcons name="drag-indicator" size={23} color={pressed ? colorTheme.buttonColor : colorTheme.headerTextColor} />
+                        Platform.OS === "ios" ?
+                          <SymbolView name="line.3.horizontal" size={22} tintColor={pressed ? colorTheme.buttonColor : `${colorTheme.textColor}66`} />
+                          : <MaterialIcons name="drag-indicator" size={23} color={pressed ? colorTheme.buttonColor : colorTheme.headerTextColor} />
                     }
                   </Pressable>
                   :
@@ -338,9 +341,7 @@ export function ModifyView({ type, commandName, onDiscard, onSave }: IModifyView
 
   // ios stretches with a flexible frame, compose with weight
   const fill = Platform.OS === "ios" ? [frame({ maxWidth: Infinity })] : [weight(1)];
-  // ios uses prominent glass for the main action and regular glass with a readable label for the rest
-  const toolbarButton = (primary: boolean) => Platform.OS === "ios" ? [buttonStyle(primary ? "glassProminent" : "glass"), controlSize("large")] : undefined;
-  const toolbarLabel = (primary: boolean, off?: boolean) => Platform.OS === "ios" ? [frame({ maxWidth: Infinity }), foregroundStyle(off ? { type: "hierarchical", style: "tertiary" } : primary ? colorTheme.buttonTextColor : colorTheme.headerTextColor)] : undefined;
+  const toolbarIcon = (color: string) => [labelStyle("iconOnly"), buttonStyle("glass"), buttonBorderShape("circle"), controlSize("large"), tint(color)];
   // compose takes the button colours from the theme
   const toolbarColors = (primary: boolean) => ({
     containerColor: primary ? colorTheme.buttonColor : colorTheme.backgroundSecondaryColor,
@@ -351,7 +352,7 @@ export function ModifyView({ type, commandName, onDiscard, onSave }: IModifyView
 
 
   return (
-    <View style={theme.container}>
+    <View style={[theme.container, Platform.OS === "ios" && { paddingLeft: 20, paddingRight: 20, paddingBottom: 0 }]}>
       {/* MAIN Modify VIEW */}
 
       <View style={{
@@ -455,7 +456,11 @@ export function ModifyView({ type, commandName, onDiscard, onSave }: IModifyView
               >
                 Add Component
               </Text>
-              <IonIcons name="add" color={(command.command?.length ?? 0) >= MAX_CUSTOM_CMD_SEQUENCE_LENGTH ? colorTheme.disabledButtonColor : colorTheme.headerTextColor} size={24} />
+              {
+                Platform.OS === "ios" ?
+                  <SymbolView name="plus" tintColor={(command.command?.length ?? 0) >= MAX_CUSTOM_CMD_SEQUENCE_LENGTH ? colorTheme.disabledButtonColor : colorTheme.headerTextColor} size={20} />
+                  : <IonIcons name="add" color={(command.command?.length ?? 0) >= MAX_CUSTOM_CMD_SEQUENCE_LENGTH ? colorTheme.disabledButtonColor : colorTheme.headerTextColor} size={24} />
+              }
             </Pressable>
           }
           data={command.command ?? []}
@@ -471,9 +476,9 @@ export function ModifyView({ type, commandName, onDiscard, onSave }: IModifyView
         zIndex: 10,
         position: "absolute",
         bottom: 0,
-        padding: 15,
+        padding: Platform.OS === "ios" ? 20 : 15,
         paddingBottom: 10 + insets.bottom,
-        backgroundColor: colorTheme.backgroundPrimaryColor,
+        backgroundColor: Platform.OS === "ios" ? undefined : colorTheme.backgroundPrimaryColor,
         left: 0,
         right: 0,
       }}>
@@ -497,37 +502,27 @@ export function ModifyView({ type, commandName, onDiscard, onSave }: IModifyView
                   </FilledTonalButton>
                 </>
                 : <>
+                  <SwiftButton
+                    label="Discard"
+                    systemImage="xmark"
+                    onPress={() => setConfirmationVisible(true)}
+                    modifiers={toolbarIcon(colorTheme.headerTextColor)}
+                  />
+                  <SwiftButton
+                    label="Undo"
+                    systemImage="arrow.uturn.backward"
+                    onPress={undo}
+                    modifiers={[...toolbarIcon(colorTheme.headerTextColor), disabled(!canUndo)]}
+                  />
+
                   <Column modifiers={fill}>
                     <Button
                       style={{ width: "100%" }}
-                      modifiers={toolbarButton(true)}
+                      modifiers={[buttonStyle("glassProminent"), controlSize("large")]}
                       disabled={!canSave}
                       onPress={saveCommand}
                     >
-                      <NativeText modifiers={toolbarLabel(true, !canSave)}>Save</NativeText>
-                    </Button>
-                  </Column>
-
-                  <Column modifiers={fill}>
-                    <Button
-                      variant="outlined"
-                      style={{ width: "100%" }}
-                      modifiers={toolbarButton(false)}
-                      disabled={!canUndo}
-                      onPress={undo}
-                    >
-                      <NativeText modifiers={toolbarLabel(false, !canUndo)}>Undo</NativeText>
-                    </Button>
-                  </Column>
-
-                  <Column modifiers={fill}>
-                    <Button
-                      variant="outlined"
-                      style={{ width: "100%" }}
-                      modifiers={toolbarButton(false)}
-                      onPress={() => setConfirmationVisible(true)}
-                    >
-                      <NativeText modifiers={toolbarLabel(false)}>Discard</NativeText>
+                      <NativeText modifiers={[frame({ maxWidth: Infinity }), foregroundStyle(!canSave ? { type: "hierarchical", style: "tertiary" } : colorTheme.buttonTextColor)]}>Save</NativeText>
                     </Button>
                   </Column>
                 </>

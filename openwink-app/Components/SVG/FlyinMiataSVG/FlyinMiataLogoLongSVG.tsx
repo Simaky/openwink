@@ -1,11 +1,13 @@
 import * as React from "react"
+import { Platform } from "react-native"
 import Svg, { Defs, ClipPath, Path, G } from "react-native-svg"
 import { useColorTheme } from "../../../hooks/useColorTheme"
 import { useSvgWidth } from "../../../helper/Constants";
 
 export function FlyinMiataLogoLongSVG() {
   const { colorTheme } = useColorTheme();
-  const svgWidth = useSvgWidth() * 0.5;
+  // a wider logo would run into the centered ios title
+  const svgWidth = useSvgWidth() * (Platform.OS === "ios" ? 0.34 : 0.5);
   return (
     <Svg
       id="Layer_1"

@@ -4,9 +4,10 @@ import { Pressable as Press } from "react-native";
 import { Pressable } from "react-native-gesture-handler";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import IonIcons from "@expo/vector-icons/Ionicons";
+import { SymbolView } from "expo-symbols";
 import * as Application from "expo-application";
 import { FieldGroup, Host, ListItem, RNHostView } from "@expo/ui";
-import { buttonStyle, imageScale, labelStyle, listRowBackground, scrollContentBackground, tint } from "@expo/ui/swift-ui/modifiers";
+import { accessibilityRemoveTraits, accessibilityValue, buttonStyle, imageScale, labelStyle, listRowBackground, scrollContentBackground, tint } from "@expo/ui/swift-ui/modifiers";
 import { Button as SwiftButton } from "@expo/ui/swift-ui";
 import { Icon, IconButton } from "@expo/ui/jetpack-compose";
 
@@ -142,10 +143,12 @@ export function Information() {
   const navigation = useNavigation();
 
   const rowBackground = Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor)] : undefined;
+  // list items are buttons on ios, voiceover should read plain rows as a label with its value
+  const statusRow = (value: string) => Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor), accessibilityRemoveTraits(["isButton"]), accessibilityValue(value)] : undefined;
   const rowColors = { containerColor: colorTheme.backgroundSecondaryColor };
   // ios wraps row icons itself, compose stretches them unless hosted
   const hostIcon = (icon: React.ReactElement) => Platform.OS === "android" ? <RNHostView matchContents>{icon}</RNHostView> : icon;
-  const valueText = { color: `${colorTheme.headerTextColor}99`, fontSize: 15, maxWidth: 190, textAlign: "right" as const };
+  const valueText = { color: `${colorTheme.headerTextColor}99`, fontSize: Platform.OS === "ios" ? 17 : 15, maxWidth: 190, textAlign: "right" as const };
 
   const infoRows = (data: Array<Record<string, any>>) => data.map((row) => Object.keys(row).map((key) => (
     <ListItem
@@ -155,7 +158,7 @@ export function Information() {
           {row[key]}
         </Text>
       )}
-      modifiers={rowBackground}
+      modifiers={statusRow(`${row[key]}`)}
       colors={rowColors}
     >
       {key}
@@ -181,7 +184,7 @@ export function Information() {
                     numberOfLines={1}
                     adjustsFontSizeToFit
                     minimumFontScale={0.6}
-                    style={[valueText, { color: showPairingKey ? colorTheme.headerTextColor : colorTheme.disabledButtonColor }]}
+                    style={[valueText, { color: showPairingKey ? colorTheme.headerTextColor : Platform.OS === "ios" ? `${colorTheme.textColor}99` : colorTheme.disabledButtonColor }]}
                   >
                     {
                       pairingKey === "Not Paired" ? "Not Paired" : showPairingKey ? pairingKey : "[ Key Hidden ]"
@@ -191,11 +194,17 @@ export function Information() {
                     pairingKey !== "Not Paired" ? (
                       <Press hitSlop={15} onPress={() => setShowPairingKey(!showPairingKey)}>
                         {({ pressed }) => (
-                          <IonIcons
-                            color={pressed ? colorTheme.buttonColor : showPairingKey ? colorTheme.headerTextColor : colorTheme.disabledButtonColor}
-                            name={showPairingKey ? "eye-off-outline" : "eye-outline"}
-                            size={20}
-                          />
+                          Platform.OS === "ios" ?
+                            <SymbolView
+                              tintColor={pressed ? colorTheme.buttonColor : showPairingKey ? colorTheme.headerTextColor : `${colorTheme.textColor}99`}
+                              name={showPairingKey ? "eye.slash" : "eye"}
+                              size={22}
+                            />
+                            : <IonIcons
+                              color={pressed ? colorTheme.buttonColor : showPairingKey ? colorTheme.headerTextColor : colorTheme.disabledButtonColor}
+                              name={showPairingKey ? "eye-off-outline" : "eye-outline"}
+                              size={20}
+                            />
                         )}
                       </Press>
                     ) : <></>
@@ -223,7 +232,7 @@ export function Information() {
           <FieldGroup.Section title="Button Quick Actions">
             <ListItem
               trailing={hostIcon(<Text style={valueText}>Default Behavior</Text>)}
-              modifiers={rowBackground}
+              modifiers={statusRow("Default Behavior")}
               colors={rowColors}
             >
               Single Press
@@ -245,16 +254,22 @@ export function Information() {
                       {
                         action.customCommand ?
                           // TODO: Make pressable --> Open bottom drawer and show sequence
-                          <IonIcons name="sparkles-outline" size={18} color={colorTheme.textColor} /> : <></>
+                          Platform.OS === "ios" ?
+                            <SymbolView name="sparkles" size={18} tintColor={colorTheme.textColor} />
+                            : <IonIcons name="sparkles-outline" size={18} color={colorTheme.textColor} />
+                          : <></>
                       }
 
                       {
                         CustomOEMButtonStore.getLooping(action.presses) ?
-                          <IonIcons name="infinite-outline" size={18} color={colorTheme.textColor} /> : <></>
+                          Platform.OS === "ios" ?
+                            <SymbolView name="infinity" size={18} tintColor={colorTheme.textColor} />
+                            : <IonIcons name="infinite-outline" size={18} color={colorTheme.textColor} />
+                          : <></>
                       }
                     </View>
                   )}
-                  modifiers={rowBackground}
+                  modifiers={statusRow(action.customCommand ? (action.customCommand.name || "Deleted Command") : `${action.behaviorHumanReadable}`)}
                   colors={rowColors}
                 >
                   {countToEnglish[action.presses]}

@@ -2,7 +2,7 @@ import { Fragment, useCallback, useEffect, useReducer, useState } from "react";
 import { Text, View, Pressable, Platform } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import VerticalSlider from "rn-vertical-slider-matyno";
-import { Checkbox, Column, FieldGroup, Host, ListItem, RNHostView, Text as NativeText } from "@expo/ui";
+import { Checkbox, Column, FieldGroup, Host, ListItem, RNHostView, Text as NativeText, Spacer } from "@expo/ui";
 import { disabled, listRowBackground, pickerStyle, scrollContentBackground, tag } from "@expo/ui/swift-ui/modifiers";
 import { fillMaxWidth, weight } from "@expo/ui/jetpack-compose/modifiers";
 import { SegmentedButton, SingleChoiceSegmentedButtonRow } from "@expo/ui/jetpack-compose";
@@ -139,14 +139,16 @@ export function SleepyEyeSettings() {
                   hitSlop={15}
                   onPress={() => {
                     setPositionTooltipOpen(false);
-                    setTutorialWalkthroughIndex(0);
+                    // the walkthrough modal cannot present while the ios popover is still dismissing
+                    setTimeout(() => setTutorialWalkthroughIndex(0), Platform.OS === "ios" ? 500 : 0);
                   }}
                 >
                   {({ pressed }) => (
                     <Text
                       style={{
                         textAlign: "center",
-                        fontFamily: "IBMPlexSans_500Medium",
+                        fontFamily: Platform.OS === "ios" ? "System" : "IBMPlexSans_500Medium",
+                        fontWeight: Platform.OS === "ios" ? "600" : undefined,
                         fontSize: 16,
                         textDecorationColor: pressed ? colorTheme.buttonColor : colorTheme.headerTextColor,
                         textDecorationLine: "underline",
@@ -163,7 +165,7 @@ export function SleepyEyeSettings() {
             </>
           }
           tooltipTitle="Headlight Position"
-          titleStyle={{ marginLeft: 16 }}
+          titleStyle={{ marginLeft: Platform.OS === "ios" ? 17 : 16 }}
         />
 
         <View
@@ -269,7 +271,8 @@ export function SleepyEyeSettings() {
                         {({ pressed }) => (
                           <Text
                             style={{
-                              fontFamily: "IBMPlexSans_500Medium",
+                              fontFamily: Platform.OS === "ios" ? "System" : "IBMPlexSans_500Medium",
+                              fontWeight: Platform.OS === "ios" ? "600" : undefined,
                               fontSize: 16,
                               textDecorationColor: pressed ? colorTheme.buttonColor : colorTheme.headerTextColor,
                               textDecorationLine: "underline",
@@ -297,7 +300,8 @@ export function SleepyEyeSettings() {
                           <Text
                             style={{
                               // textAlign: "center",
-                              fontFamily: "IBMPlexSans_500Medium",
+                              fontFamily: Platform.OS === "ios" ? "System" : "IBMPlexSans_500Medium",
+                              fontWeight: Platform.OS === "ios" ? "600" : undefined,
                               fontSize: 16,
                               textDecorationColor: pressed ? colorTheme.buttonColor : colorTheme.headerTextColor,
                               textDecorationLine: "underline",
@@ -323,7 +327,8 @@ export function SleepyEyeSettings() {
                         {({ pressed }) => (
                           <Text
                             style={{
-                              fontFamily: "IBMPlexSans_500Medium",
+                              fontFamily: Platform.OS === "ios" ? "System" : "IBMPlexSans_500Medium",
+                              fontWeight: Platform.OS === "ios" ? "600" : undefined,
                               fontSize: 16,
                               textDecorationColor: pressed ? colorTheme.buttonColor : colorTheme.headerTextColor,
                               textDecorationLine: "underline",
@@ -378,7 +383,8 @@ export function SleepyEyeSettings() {
               <Text
                 style={{
                   color: disabledStatus ? colorTheme.disabledButtonColor : colorTheme.headerTextColor,
-                  fontFamily: "IBMPlexSans_700Bold",
+                  fontFamily: Platform.OS === "ios" ? "System" : "IBMPlexSans_700Bold",
+                  fontWeight: Platform.OS === "ios" ? "700" : undefined,
                   fontSize: leftActive ? 16 : 14,
                   textShadowColor: leftActive ? colorTheme.disabledButtonColor : `#00000000`,
                   textShadowOffset: leftActive ? { height: 2, width: 2 } : undefined,
@@ -467,7 +473,8 @@ export function SleepyEyeSettings() {
                         <Text
                           style={{
                             // textAlign: "center",
-                            fontFamily: "IBMPlexSans_500Medium",
+                            fontFamily: Platform.OS === "ios" ? "System" : "IBMPlexSans_500Medium",
+                            fontWeight: Platform.OS === "ios" ? "600" : undefined,
                             fontSize: 16,
                             textDecorationColor: pressed ? colorTheme.buttonColor : colorTheme.headerTextColor,
                             textDecorationLine: "underline",
@@ -493,7 +500,8 @@ export function SleepyEyeSettings() {
                       {({ pressed }) => (
                         <Text
                           style={{
-                            fontFamily: "IBMPlexSans_500Medium",
+                            fontFamily: Platform.OS === "ios" ? "System" : "IBMPlexSans_500Medium",
+                            fontWeight: Platform.OS === "ios" ? "600" : undefined,
                             fontSize: 16,
                             textDecorationColor: pressed ? colorTheme.buttonColor : colorTheme.headerTextColor,
                             textDecorationLine: "underline",
@@ -613,7 +621,8 @@ export function SleepyEyeSettings() {
               <Text
                 style={{
                   color: disabledStatus ? colorTheme.disabledButtonColor : colorTheme.headerTextColor,
-                  fontFamily: "IBMPlexSans_700Bold",
+                  fontFamily: Platform.OS === "ios" ? "System" : "IBMPlexSans_700Bold",
+                  fontWeight: Platform.OS === "ios" ? "700" : undefined,
                   fontSize: (rightActive) ? 16 : 14,
                   textShadowColor: rightActive ? colorTheme.disabledButtonColor : `#00000000`,
                   textShadowOffset: { height: 2, width: 2 },
@@ -703,7 +712,8 @@ export function SleepyEyeSettings() {
                       <Text
                         style={{
                           // textAlign: "center",
-                          fontFamily: "IBMPlexSans_500Medium",
+                          fontFamily: Platform.OS === "ios" ? "System" : "IBMPlexSans_500Medium",
+                          fontWeight: Platform.OS === "ios" ? "600" : undefined,
                           fontSize: 16,
                           textDecorationColor: pressed ? colorTheme.buttonColor : colorTheme.headerTextColor,
                           textDecorationLine: "underline",
@@ -729,7 +739,8 @@ export function SleepyEyeSettings() {
                     {({ pressed }) => (
                       <Text
                         style={{
-                          fontFamily: "IBMPlexSans_500Medium",
+                          fontFamily: Platform.OS === "ios" ? "System" : "IBMPlexSans_500Medium",
+                          fontWeight: Platform.OS === "ios" ? "600" : undefined,
                           fontSize: 16,
                           textDecorationColor: pressed ? colorTheme.buttonColor : colorTheme.headerTextColor,
                           textDecorationLine: "underline",
@@ -853,6 +864,15 @@ export function SleepyEyeSettings() {
                 })
               }
             </FieldGroup.Section>
+
+            {
+              Platform.OS === "ios" &&
+              <FieldGroup.Section>
+                <FieldGroup.SectionFooter>
+                  <Spacer size={60} />
+                </FieldGroup.SectionFooter>
+              </FieldGroup.Section>
+            }
           </FieldGroup>
         </Host>
       </View>

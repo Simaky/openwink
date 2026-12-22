@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, ImageSourcePropType, Platform, Pressable, StatusBar, View } from 'react-native';
+import { ActivityIndicator, Appearance, ImageSourcePropType, Platform, Pressable, StatusBar, View } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createNativeBottomTabNavigator } from '@react-navigation/bottom-tabs/unstable';
 import { SafeAreaView } from 'react-native-screens/experimental';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { getFocusedRouteNameFromRoute } from '@react-navigation/native';
+import { DefaultTheme, getFocusedRouteNameFromRoute, ThemeProvider } from '@react-navigation/native';
 import { Text } from "@react-navigation/elements";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { GlassView } from "expo-glass-effect";
+import LinearGradient from "react-native-linear-gradient";
+import { SymbolView } from "expo-symbols";
 import { useColorTheme } from "./hooks/useColorTheme";
 
 import {
@@ -59,11 +61,11 @@ function DeviceStatus() {
     <View style={{ width: 24, height: 24, alignItems: "center", justifyContent: "center" }}>
       {
         isConnected ? (
-          <Ionicons name="wifi-outline" color="#367024" size={20} />
+          Platform.OS === "ios" ? <SymbolView name="wifi" tintColor={colorTheme.headerTextColor} size={22} /> : <Ionicons name="wifi-outline" color="#367024" size={20} />
         ) : (isConnecting || isScanning) ? (
           <ActivityIndicator color={colorTheme.headerTextColor} />
         ) : (
-          <Ionicons name="cloud-offline-outline" color="#b3b3b3" size={21} />
+          Platform.OS === "ios" ? <SymbolView name="wifi.slash" tintColor={`${colorTheme.textColor}99`} size={22} /> : <Ionicons name="cloud-offline-outline" color="#b3b3b3" size={21} />
         )
       }
     </View>
@@ -94,7 +96,7 @@ function BottomTabs() {
       screenOptions={{
         // the stack draws the header so push and pop stay in one navigation bar
         headerShown: false,
-        tabBarActiveTintColor: Platform.OS === "ios" ? colorTheme.buttonColor : colorTheme.headerTextColor,
+        tabBarActiveTintColor: colorTheme.headerTextColor,
         tabBarInactiveTintColor: colorTheme.bottomTabsTextColor,
         tabBarActiveIndicatorColor: `${colorTheme.buttonColor}80`,
         tabBarStyle: { backgroundColor: colorTheme.bottomTabsBackground },
@@ -144,7 +146,7 @@ export function AppNavigator() {
       <GlassView glassEffectStyle="regular" colorScheme={themeName === "crystalWhite" ? "light" : "dark"} style={{ width: "92%", borderRadius: 26 }}>
         <BaseToast
           {...props}
-          renderLeadingIcon={() => <Ionicons name="close-circle" size={24} color={colorTheme.warning} style={{ alignSelf: "center", marginLeft: 16 }} />}
+          renderLeadingIcon={() => <SymbolView name="xmark.circle.fill" size={24} tintColor={colorTheme.warning} style={{ alignSelf: "center", marginLeft: 16 }} />}
           text1Style={{ fontSize: 15, fontWeight: "600", color: colorTheme.headerTextColor }}
           text2Style={{ fontSize: 13, color: colorTheme.textColor }}
           text2NumberOfLines={4}
@@ -165,7 +167,7 @@ export function AppNavigator() {
       <GlassView glassEffectStyle="regular" colorScheme={themeName === "crystalWhite" ? "light" : "dark"} style={{ width: "92%", borderRadius: 26 }}>
         <BaseToast
           {...props}
-          renderLeadingIcon={() => <Ionicons name="checkmark-circle" size={24} color={"#367024"} style={{ alignSelf: "center", marginLeft: 16 }} />}
+          renderLeadingIcon={() => <SymbolView name="checkmark.circle.fill" size={24} tintColor={"#367024"} style={{ alignSelf: "center", marginLeft: 16 }} />}
           text1Style={{ fontSize: 15, fontWeight: "600", color: colorTheme.headerTextColor }}
           text2Style={{ fontSize: 13, color: colorTheme.textColor }}
           text2NumberOfLines={4}
@@ -186,7 +188,7 @@ export function AppNavigator() {
       <GlassView glassEffectStyle="regular" colorScheme={themeName === "crystalWhite" ? "light" : "dark"} style={{ width: "92%", borderRadius: 26 }}>
         <BaseToast
           {...props}
-          renderLeadingIcon={() => <Ionicons name="information-circle" size={24} color={colorTheme.headerTextColor} style={{ alignSelf: "center", marginLeft: 16 }} />}
+          renderLeadingIcon={() => <SymbolView name="info.circle.fill" size={24} tintColor={colorTheme.headerTextColor} style={{ alignSelf: "center", marginLeft: 16 }} />}
           text1Style={{ fontSize: 15, fontWeight: "600", color: colorTheme.headerTextColor }}
           text2Style={{ fontSize: 13, color: colorTheme.textColor }}
           text2NumberOfLines={4}
@@ -205,6 +207,7 @@ export function AppNavigator() {
     ),
     update: (props: ToastConfigParams<{
       downloadAction: () => void;
+      closeAction?: () => void;
     }>) => (
       <GlassView
         glassEffectStyle={Platform.OS === "ios" ? "regular" : "none"}
@@ -223,11 +226,15 @@ export function AppNavigator() {
           paddingHorizontal: 16
         }}
       >
-        <Text style={{
-          fontWeight: "500",
-          color: Platform.OS === "ios" ? colorTheme.headerTextColor : colorTheme.backgroundPrimaryColor,
-          fontSize: Platform.OS === "ios" ? 15 : 14
-        }}>
+        <Text
+          onPress={Platform.OS === "ios" ? () => { Toast.hide(); props.props.downloadAction() } : undefined}
+          style={{
+            fontWeight: "500",
+            color: Platform.OS === "ios" ? colorTheme.headerTextColor : colorTheme.backgroundPrimaryColor,
+            fontSize: Platform.OS === "ios" ? 15 : 14,
+            flex: Platform.OS === "ios" ? 1 : undefined,
+          }}
+        >
           {props.text2}
         </Text>
 
@@ -244,7 +251,9 @@ export function AppNavigator() {
           >
             {
               ({ pressed }) => (
-                <Ionicons name="download-outline" size={20} color={pressed ? colorTheme.buttonColor : Platform.OS === "ios" ? colorTheme.textColor : colorTheme.backgroundPrimaryColor} />
+                Platform.OS === "ios" ?
+                  <SymbolView name="square.and.arrow.down" size={20} tintColor={pressed ? colorTheme.buttonColor : colorTheme.textColor} />
+                  : <Ionicons name="download-outline" size={20} color={pressed ? colorTheme.buttonColor : colorTheme.backgroundPrimaryColor} />
               )
             }
           </Pressable>
@@ -252,11 +261,13 @@ export function AppNavigator() {
 
           <Pressable
             hitSlop={10}
-            onPress={() => Toast.hide()}
+            onPress={() => { Toast.hide(); props.props.closeAction?.() }}
           >
             {
               ({ pressed }) => (
-                <Ionicons name="close-outline" size={22} color={pressed ? colorTheme.buttonColor : Platform.OS === "ios" ? colorTheme.textColor : colorTheme.backgroundPrimaryColor} />
+                Platform.OS === "ios" ?
+                  <SymbolView name="xmark" size={16} tintColor={pressed ? colorTheme.buttonColor : colorTheme.textColor} />
+                  : <Ionicons name="close-outline" size={22} color={pressed ? colorTheme.buttonColor : colorTheme.backgroundPrimaryColor} />
               )
             }
           </Pressable>
@@ -271,12 +282,20 @@ export function AppNavigator() {
     return () => { disconnectFromModule() };
   }, []);
 
+  // sheets, popovers and alerts follow the window, not the host they come from
+  useEffect(() => {
+    if (Platform.OS === "ios") Appearance.setColorScheme(themeName === "crystalWhite" ? "light" : "dark");
+  }, [themeName]);
+
   return (
-    <>
+    <ThemeProvider value={Platform.OS === "ios" ? { ...DefaultTheme, dark: themeName !== "crystalWhite", colors: { ...DefaultTheme.colors, background: colorTheme.backgroundPrimaryColor } } : DefaultTheme}>
       <Stack.Navigator screenOptions={({ route }) => ({
-        animation: "slide_from_right",
+        animation: Platform.OS === "ios" ? "default" : "slide_from_right",
         animationDuration: 100,
-        headerStyle: { backgroundColor: colorTheme.backgroundPrimaryColor },
+        headerBackButtonDisplayMode: "minimal",
+        // full page lists scroll under the ios bar
+        headerTransparent: Platform.OS === "ios" && ["Theme", "Info", "TermsOfUse", "ModuleSettings", "CustomWinkButton", "AuxButtons"].includes(route.name),
+        headerStyle: { backgroundColor: Platform.OS === "ios" && ["Theme", "Info", "TermsOfUse", "ModuleSettings", "CustomWinkButton", "AuxButtons"].includes(route.name) ? "transparent" : colorTheme.backgroundPrimaryColor },
         headerTitleStyle: { color: colorTheme.headerTextColor },
         headerTintColor: colorTheme.headerTextColor,
         headerShadowVisible: false,
@@ -288,27 +307,35 @@ export function AppNavigator() {
           name="MainTabs"
           component={BottomTabs}
           options={({ route }) => ({
-            // ios draws the title inside each tab so it scrolls with the list
-            title: Platform.OS === "ios" ? "" : getFocusedRouteNameFromRoute(route) ?? "Home",
-            // opaque, a translucent bar minimizes on scroll on ios 27 and the title disappears
-            headerTransparent: false,
+            title: getFocusedRouteNameFromRoute(route) ?? "Home",
+            // hiding the bar here makes it jump on every push and swipe back
+            headerTransparent: Platform.OS === "ios",
+            headerStyle: { backgroundColor: Platform.OS === "ios" ? "transparent" : colorTheme.backgroundPrimaryColor },
+            headerTitle: Platform.OS === "ios" ? "" : undefined,
+            headerBackground: Platform.OS === "ios" ? () => (
+              <LinearGradient
+                style={{ flex: 1 }}
+                colors={[colorTheme.backgroundPrimaryColor, `${colorTheme.backgroundPrimaryColor}F2`, `${colorTheme.backgroundPrimaryColor}00`]}
+                locations={[0, 0.85, 1]}
+              />
+            ) : undefined,
             headerRight: () => <FlyinMiataLogoLongSVG />,
-            unstable_headerRightItems: () => [{ type: "custom", element: <FlyinMiataLogoLongSVG />, hidesSharedBackground: true }],
+            headerRightBackgroundVisible: false,
           })}
         />
-        <Stack.Screen name="Theme" component={AppTheme} options={{ title: "App Theme" }} />
-        <Stack.Screen name="Info" component={Information} options={{ title: "System Info" }} />
+        <Stack.Screen name="Theme" component={AppTheme} options={{ title: "Application Theme" }} />
+        <Stack.Screen name="Info" component={Information} options={{ title: "System Information" }} />
         <Stack.Screen name="TermsOfUse" component={TermsOfUse} options={{ title: "Terms of Use" }} />
 
-        <Stack.Screen name="CreateCustomCommands" component={CreateCustomCommand} options={{ title: "View Commands" }} />
-        <Stack.Screen name="CustomCommands" component={CustomCommands} options={{ title: "Run Custom", headerRight: () => <DeviceStatus />, headerRightBackgroundVisible: false }} />
-        <Stack.Screen name="StandardCommands" component={StandardCommands} options={{ title: "Commands", headerRight: () => <DeviceStatus />, headerRightBackgroundVisible: false }} />
+        <Stack.Screen name="CreateCustomCommands" component={CreateCustomCommand} options={{ title: "Create Custom Commands" }} />
+        <Stack.Screen name="CustomCommands" component={CustomCommands} options={{ title: "Custom Commands", headerRight: () => <DeviceStatus />, headerRightBackgroundVisible: false }} />
+        <Stack.Screen name="StandardCommands" component={StandardCommands} options={{ title: "Default Commands", headerRight: () => <DeviceStatus />, headerRightBackgroundVisible: false }} />
 
         <Stack.Screen name="ModuleSettings" component={ModuleSettings} options={{ title: "Module Settings", headerRight: () => <DeviceStatus />, headerRightBackgroundVisible: false }} />
-        <Stack.Screen name="WaveDelaySettings" component={WaveDelaySettings} options={{ title: "Wave Settings", headerRight: () => <DeviceStatus />, headerRightBackgroundVisible: false }} />
-        <Stack.Screen name="SleepyEyeSettings" component={SleepyEyeSettings} options={{ title: "Sleepy Settings", headerRight: () => <DeviceStatus />, headerRightBackgroundVisible: false }} />
-        <Stack.Screen name="CustomWinkButton" component={CustomWinkButton} options={{ title: "Customize Retractor", headerRight: () => <DeviceStatus />, headerRightBackgroundVisible: false }} />
-        <Stack.Screen name="SettingsProfiles" component={SystemProfiles} options={{ title: "Profiles" }} />
+        <Stack.Screen name="WaveDelaySettings" component={WaveDelaySettings} options={{ title: "Wave Delay Settings", headerRight: () => <DeviceStatus />, headerRightBackgroundVisible: false }} />
+        <Stack.Screen name="SleepyEyeSettings" component={SleepyEyeSettings} options={{ title: "Sleepy Eye Settings", headerRight: () => <DeviceStatus />, headerRightBackgroundVisible: false }} />
+        <Stack.Screen name="CustomWinkButton" component={CustomWinkButton} options={{ title: "Customize Button Actions", headerRight: () => <DeviceStatus />, headerRightBackgroundVisible: false }} />
+        <Stack.Screen name="SettingsProfiles" component={SystemProfiles} options={{ title: "System Profiles" }} />
         <Stack.Screen name="AuxButtons" component={AuxButtons} options={{ title: "Auxiliary Buttons", headerRight: () => <DeviceStatus />, headerRightBackgroundVisible: false }} />
         <Stack.Screen name="Debugger" component={Debugger} options={{ title: "Debugger", headerRight: () => <DeviceStatus />, headerRightBackgroundVisible: false }} />
 
@@ -316,11 +343,10 @@ export function AppNavigator() {
 
       <Toast
         config={toastConfig}
-        position={Platform.OS === "ios" ? "top" : "bottom"}
-        topOffset={insets.top + 8}
+        position="bottom"
         bottomOffset={insets.bottom + 96}
       />
-    </>
+    </ThemeProvider>
   )
 }
 

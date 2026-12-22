@@ -4,8 +4,8 @@ import IonIcons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect } from "@react-navigation/native";
 import { FieldGroup, Host, ListItem } from "@expo/ui";
 import { Icon, IconButton, Row as ComposeRow } from "@expo/ui/jetpack-compose";
-import { buttonBorderShape, buttonStyle, controlSize, imageScale, labelStyle, listRowBackground, scrollContentBackground, tint } from "@expo/ui/swift-ui/modifiers";
-import { Button as SwiftButton, HStack, Spacer, Text as SwiftText } from "@expo/ui/swift-ui";
+import { buttonBorderShape, buttonStyle, controlSize, imageScale, labelStyle, listRowBackground, scrollContentBackground, scrollDismissesKeyboard, tint } from "@expo/ui/swift-ui/modifiers";
+import { Button as SwiftButton, HStack, Spacer, SwipeActions, Text as SwiftText } from "@expo/ui/swift-ui";
 
 import { DefaultCommandValueEnglish } from "../../../helper/Constants";
 import { AUX_ID, AuxButtonStore, CustomCommandStore, CustomOEMButtonStore } from "../../../Storage";
@@ -86,7 +86,7 @@ export function MainView({ setModifyType, setEditCommandName }: IMainViewProps) 
   const rowColors = { containerColor: colorTheme.backgroundSecondaryColor };
 
   return (
-    <View style={theme.container}>
+    <View style={[theme.container, Platform.OS === "ios" && { paddingBottom: 0 }]}>
 
       <View style={{
         width: "100%",
@@ -95,7 +95,7 @@ export function MainView({ setModifyType, setEditCommandName }: IMainViewProps) 
         flexDirection: "column",
         alignItems: "center",
         justifyContent: "flex-start",
-        rowGap: 20,
+        rowGap: Platform.OS === "ios" ? 0 : 20,
       }}>
 
         <View style={{
@@ -106,6 +106,7 @@ export function MainView({ setModifyType, setEditCommandName }: IMainViewProps) 
           paddingHorizontal: 5,
           columnGap: 10,
           marginTop: 10,
+          zIndex: 1,
         }}>
 
           <Host
@@ -173,36 +174,41 @@ export function MainView({ setModifyType, setEditCommandName }: IMainViewProps) 
         </View>
 
         <Host
-          style={{ flex: 1, width: "100%" }}
+          style={{ flex: 1, alignSelf: "stretch", marginHorizontal: Platform.OS === "ios" ? -15 : 0 }}
           colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
           seedColor={colorTheme.buttonColor}
         >
           <FieldGroup
             style={{ backgroundColor: colorTheme.backgroundPrimaryColor }}
-            modifiers={Platform.OS === "ios" ? [scrollContentBackground("hidden")] : undefined}
+            modifiers={Platform.OS === "ios" ? [scrollContentBackground("hidden"), scrollDismissesKeyboard("interactively")] : undefined}
           >
             <FieldGroup.Section>
               {
                 filteredCommands.length > 0 ?
                   filteredCommands.map(command => Platform.OS === "ios" ? (
                     // native borderless buttons so edit and delete each fire on their own
-                    <HStack spacing={20} modifiers={rowBackground} key={command.name}>
-                      <SwiftText>{command.name}</SwiftText>
-                      <Spacer />
-                      <SwiftButton
-                        label="Edit"
-                        systemImage="square.and.pencil"
-                        onPress={() => { setModifyType(ModifyType.EDIT); setEditCommandName(command.name); }}
-                        modifiers={[labelStyle("iconOnly"), buttonStyle("borderless"), imageScale("large"), tint(colorTheme.headerTextColor)]}
-                      />
-                      <SwiftButton
-                        label="Delete"
-                        systemImage="trash"
-                        role="destructive"
-                        onPress={() => handleDeleteCommand(command.name)}
-                        modifiers={[labelStyle("iconOnly"), buttonStyle("borderless"), imageScale("large"), tint(colorTheme.warning)]}
-                      />
-                    </HStack>
+                    <SwipeActions key={command.name}>
+                      <HStack spacing={20} modifiers={rowBackground}>
+                        <SwiftText>{command.name}</SwiftText>
+                        <Spacer />
+                        <SwiftButton
+                          label="Edit"
+                          systemImage="square.and.pencil"
+                          onPress={() => { setModifyType(ModifyType.EDIT); setEditCommandName(command.name); }}
+                          modifiers={[labelStyle("iconOnly"), buttonStyle("borderless"), imageScale("large"), tint(colorTheme.headerTextColor)]}
+                        />
+                        <SwiftButton
+                          label="Delete"
+                          systemImage="trash"
+                          role="destructive"
+                          onPress={() => handleDeleteCommand(command.name)}
+                          modifiers={[labelStyle("iconOnly"), buttonStyle("borderless"), imageScale("large"), tint(colorTheme.warning)]}
+                        />
+                      </HStack>
+                      <SwipeActions.Actions allowsFullSwipe={false}>
+                        <SwiftButton label="Delete" systemImage="trash" onPress={() => handleDeleteCommand(command.name)} modifiers={[tint(colorTheme.warning)]} />
+                      </SwipeActions.Actions>
+                    </SwipeActions>
                   ) : (
                     <ListItem
                       trailing={androidIcons.length > 0 &&

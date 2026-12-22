@@ -2,8 +2,8 @@ import React, { useEffect, useState } from "react";
 import { ImageSourcePropType, Platform, View } from "react-native";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import { RNHostView, Text } from "@expo/ui";
-import { DisclosureGroup } from "@expo/ui/swift-ui";
-import { listRowBackground, tint } from "@expo/ui/swift-ui/modifiers";
+import { DisclosureGroup, VStack } from "@expo/ui/swift-ui";
+import { listRowBackground, listRowInsets } from "@expo/ui/swift-ui/modifiers";
 import { AnimatedVisibility, Column, EnterTransition, ExitTransition, Icon, ListItem } from "@expo/ui/jetpack-compose";
 import { animated, clickable, fillMaxWidth, graphicsLayer, padding, spring } from "@expo/ui/jetpack-compose/modifiers";
 
@@ -48,14 +48,15 @@ export function AccordionDropdown({
     <DisclosureGroup
       isExpanded={open}
       onIsExpandedChange={setOpen}
-      // the chevron takes the tint, which is too dark to read in most themes
-      modifiers={[listRowBackground(colorTheme.backgroundSecondaryColor), tint(colorTheme.headerTextColor)]}
+      modifiers={[listRowBackground(colorTheme.backgroundSecondaryColor)]}
     >
       <DisclosureGroup.Label>
         <Text>{headerText}</Text>
       </DisclosureGroup.Label>
       {/* always mounted so swiftui already knows the height when it animates open */}
-      {content}
+      <VStack modifiers={[listRowInsets({ top: 12, leading: 0, bottom: 12, trailing: 20 })]}>
+        {content}
+      </VStack>
     </DisclosureGroup>
   ) : (
     <Column modifiers={[fillMaxWidth()]}>

@@ -18,7 +18,11 @@ export function CreateCustomCommand() {
 
   const navigation = useNavigation();
   useEffect(() => {
-    navigation.setOptions({ title: pageState === PageType.MAIN ? "View Commands" : modifyType === ModifyType.CREATE ? "Create Command" : "Edit Command" });
+    navigation.setOptions({
+      title: pageState === PageType.MAIN ? "Create Custom Commands" : modifyType === ModifyType.CREATE ? "Create Command" : "Edit Command",
+      // a prevented ios swipe pops the screen and pushes it back
+      gestureEnabled: pageState === PageType.MAIN,
+    });
   }, [pageState, modifyType]);
 
   return (

@@ -339,9 +339,6 @@ export function ModuleUpdateModal({
                 <Button modifiers={[buttonStyle("glassProminent"), controlSize("large")]} onPress={() => __startUpdate(0)}>
                   <SwiftText modifiers={[font({ textStyle: "headline" }), foregroundStyle(colorTheme.buttonTextColor), frame({ maxWidth: Infinity })]}>{`Install Update${totalUpdateCount > 1 ? "s" : ""}`}</SwiftText>
                 </Button>
-                <Button modifiers={[buttonStyle("plain")]} onPress={() => close(true)}>
-                  <SwiftText modifiers={[foregroundStyle(colorTheme.headerTextColor), frame({ maxWidth: Infinity }), padding({ vertical: 12 }), contentShape(shapes.rectangle())]}>Not Now</SwiftText>
-                </Button>
               </VStack>
             </>
           ) : modalState === ModalState.WAITING ? (
@@ -445,6 +442,7 @@ export function ModuleUpdateModal({
           : <BottomSheet
             isPresented={visible}
             onDismiss={() => visible && __requestClose()}
+            containerColor={colorTheme.backgroundPrimaryColor}
             contentPadding={0}
             modifiers={[interactiveDismissDisabled(busy)]}
           >

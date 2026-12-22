@@ -1,6 +1,5 @@
 import { Image, Platform, Text } from "react-native";
 import { AccordionDropdown } from "../../../../Components";
-import { ConfirmationPanelSVG, ModuleManagementSVG } from "../../../../Components/SVG";
 import { useColorTheme } from "../../../../hooks/useColorTheme";
 
 export function ModuleManagement() {
@@ -28,7 +27,10 @@ export function ModuleManagement() {
                 source={require("../../../../assets/help/android/ModuleManagement.png")}
                 style={{ width: "100%", height: undefined, aspectRatio: 720 / 476, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
               />
-              : <ModuleManagementSVG />
+              : <Image
+                source={require("../../../../assets/help/ios/ModuleManagement.png")}
+                style={{ width: "100%", minWidth: 240, height: undefined, aspectRatio: 720 / 454, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
+              />
           }
 
           <Text
@@ -71,7 +73,10 @@ export function ModuleManagement() {
                 source={require("../../../../assets/help/android/ConfirmationPanel.png")}
                 style={{ width: "100%", height: undefined, aspectRatio: 720 / 441, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
               />
-              : <ConfirmationPanelSVG />
+              : <Image
+                source={require("../../../../assets/help/ios/ConfirmationPanel.png")}
+                style={{ width: "100%", minWidth: 240, height: undefined, aspectRatio: 720 / 430, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
+              />
           }
 
           <Text
