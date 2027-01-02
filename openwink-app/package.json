@@ -29,7 +29,6 @@
     "@expo-google-fonts/ibm-plex-sans": "^0.4.0",
     "@expo/ui": "~58.2.0",
     "@expo/vector-icons": "^15.0.3",
-    "@gorhom/bottom-sheet": "^5.2.14",
     "@gorhom/portal": "^1.0.14",
     "@howincodes/expo-dynamic-app-icon": "^3.0.2",
     "@ptomasroos/react-native-multi-slider": "^2.2.2",
@@ -40,7 +39,6 @@
     "@react-navigation/native-stack": "^7.21.3",
     "expo": "^58.0.0",
     "expo-application": "~58.1.2",
-    "expo-blur": "~58.0.7",
     "expo-build-properties": "~58.0.12",
     "expo-dev-client": "~58.0.23",
     "expo-device": "~58.0.5",
@@ -68,13 +66,11 @@
     "react-native-reanimated": "4.7.1",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.31.0",
-    "react-native-sticky-range-slider": "^0.1.7",
     "react-native-svg": "15.16.0",
     "react-native-toast-message": "^2.3.3",
     "react-native-walkthrough-tooltip": "^1.6.0",
     "react-native-worklets": "0.13.3",
-    "rn-vertical-slider-matyno": "^1.0.1",
-    "toggle-switch-react-native": "^3.3.0"
+    "rn-vertical-slider-matyno": "^1.0.1"
   },
   "devDependencies": {
     "@babel/core": "^7.29.7",
