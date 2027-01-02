@@ -37,7 +37,6 @@ export function HowToUse() {
     });
   }, [titleCollapsed, isFocused, colorTheme]);
 
-  // compose rows are clipped containers so the accordion ripple fills the whole row shape
   return (
     <Host
       style={{ flex: 1 }}

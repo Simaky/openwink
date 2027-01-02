@@ -2,13 +2,14 @@ import { useCallback, useEffect, useState } from "react";
 import { ImageSourcePropType, Platform, View } from "react-native";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect } from "@react-navigation/native";
-import { FieldGroup, Host, ListItem, RNHostView, Switch, Text } from "@expo/ui";
-import { buttonStyle, contentShape, foregroundStyle, frame, imageScale, labelStyle, listRowBackground, scrollContentBackground, scrollDismissesKeyboard, shapes, tint } from "@expo/ui/swift-ui/modifiers";
-import { Button as SwiftButton, HStack, Image, ImageProps, Spacer, Text as SwiftText } from "@expo/ui/swift-ui";
+import { FieldGroup, Host, ListItem, Switch, Text } from "@expo/ui";
+import { buttonStyle, contentShape, foregroundStyle, imageScale, labelStyle, listRowBackground, scrollContentBackground, scrollDismissesKeyboard, shapes, tint } from "@expo/ui/swift-ui/modifiers";
+import { Button as SwiftButton, HStack, Image, Spacer, Text as SwiftText } from "@expo/ui/swift-ui";
 import { Icon, IconButton, Row as ComposeRow } from "@expo/ui/jetpack-compose";
 
 import {
   CommandSequenceBottomSheet,
+  HostIcon,
   SearchBarFilter,
 } from "../../Components";
 import { CustomCommandStore } from "../../Storage";
@@ -113,10 +114,6 @@ export function CustomCommands() {
 
   const rowBackground = Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor)] : undefined;
   const rowColors = { containerColor: colorTheme.backgroundSecondaryColor };
-  // ios wraps row icons itself, compose stretches them unless hosted
-  const hostIcon = (icon: React.ReactElement<{ size: number; color: string }>, symbol?: ImageProps["systemName"]) => Platform.OS === "android" ?
-    <RNHostView matchContents>{icon}</RNHostView>
-    : symbol ? <Image systemName={symbol} size={icon.props.size - 3} color={icon.props.color} modifiers={[frame({ width: icon.props.size + 6, height: icon.props.size })]} /> : icon;
 
   return (
     <View style={[theme.container, Platform.OS === "ios" && { paddingBottom: 0 }]}>
@@ -196,7 +193,7 @@ export function CustomCommands() {
           >
             <FieldGroup.Section>
               <ListItem
-                leading={hostIcon(<IonIcons name="infinite-outline" size={24} color={colorTheme.headerTextColor} />, "infinity")}
+                leading={<HostIcon symbol="infinity"><IonIcons name="infinite-outline" size={24} color={colorTheme.headerTextColor} /></HostIcon>}
                 trailing={<Switch value={commandLoop} onValueChange={(isOn) => { setCommandLoop(isOn) }} />}
                 modifiers={rowBackground}
                 colors={rowColors}
@@ -208,7 +205,6 @@ export function CustomCommands() {
             <FieldGroup.Section>
               {filteredCommands.length > 0 ?
                 filteredCommands.map((command) => Platform.OS === "ios" ? (
-                  // the row runs the command, the eye is its own native button so it fires alone
                   <HStack spacing={20} modifiers={rowBackground} key={command.name}>
                     <SwiftButton
                       onPress={() => { if (!isPlayButtonDisabled(command)) handleCommandInteraction(command, getCommandAction(command)); }}
@@ -261,7 +257,6 @@ export function CustomCommands() {
                         </IconButton>
                       </ComposeRow>
                     }
-                    modifiers={rowBackground}
                     colors={rowColors}
                   >
                     <Text textStyle={{ color: getCommandTextColor(command) }}>{command.name}</Text>

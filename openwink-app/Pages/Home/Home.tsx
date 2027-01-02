@@ -5,15 +5,16 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import Octicons from "@react-native-vector-icons/octicons";
-import { FieldGroup, Host, ListItem, RNHostView } from "@expo/ui";
-import { accessibilityRemoveTraits, font, foregroundStyle, frame, listRowBackground, opacity, padding, scrollContentBackground, scrollEdgeEffectStyle, useScrollGeometryChange } from "@expo/ui/swift-ui/modifiers";
-import { Image, ImageProps, Text as SwiftText } from "@expo/ui/swift-ui";
+import { FieldGroup, Host, ListItem } from "@expo/ui";
+import { accessibilityRemoveTraits, font, foregroundStyle, listRowBackground, opacity, padding, scrollContentBackground, scrollEdgeEffectStyle, useScrollGeometryChange } from "@expo/ui/swift-ui/modifiers";
+import { Image, Text as SwiftText } from "@expo/ui/swift-ui";
 import Animated from "react-native-reanimated";
 
 import { AutoConnectStore, CustomOEMButtonStore, CustomWaveStore, OnboardingStore, QuickLinksStore, SleepyEyeStore } from "../../Storage";
 
 import {
   EditQuickLinksModal,
+  HostIcon,
   QuickLink,
   ModuleUpdateModal,
   AppUpdateModal,
@@ -221,17 +222,12 @@ export function Home() {
   }, [isConnected]);
 
   const rowBackground = Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor)] : undefined;
-  // list items are buttons on ios, voiceover should not announce plain status rows as such
+  // voiceover announces list items as buttons
   const statusRow = Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor), accessibilityRemoveTraits(["isButton"])] : undefined;
   const rowColors = { containerColor: colorTheme.backgroundSecondaryColor };
-  // ios wraps row icons itself, compose stretches them unless hosted
-  const hostIcon = (icon: React.ReactElement<{ size: number; color: string }>, symbol?: ImageProps["systemName"]) => Platform.OS === "android" ?
-    <RNHostView matchContents>{icon}</RNHostView>
-    : symbol ? <Image systemName={symbol} size={icon.props.size - 3} color={icon.props.color} modifiers={[frame({ width: icon.props.size + 6, height: icon.props.size })]} /> : icon;
-  // ios gets the system disclosure chevron
   const chevron = Platform.OS === "ios" ?
     <Image systemName="chevron.right" modifiers={[font({ textStyle: "footnote", weight: "semibold" }), foregroundStyle({ type: "hierarchical", style: "tertiary" })]} />
-    : hostIcon(<IonIcons name="chevron-forward-outline" size={20} color={colorTheme.headerTextColor} />);
+    : <HostIcon><IonIcons name="chevron-forward-outline" size={20} color={colorTheme.headerTextColor} /></HostIcon>;
 
   return (
     <>
@@ -258,7 +254,7 @@ export function Home() {
                 <ListItem
                   onPress={() => disconnectFromModule()}
                   supportingText={Platform.OS === "ios" ? <SwiftText modifiers={[foregroundStyle({ type: "hierarchical", style: "secondary" })]}>Tap to disconnect</SwiftText> : undefined}
-                  trailing={hostIcon(<IonIcons name="checkmark-done-outline" size={20} color={colorTheme.headerTextColor} />, "checkmark")}
+                  trailing={<HostIcon symbol="checkmark"><IonIcons name="checkmark-done-outline" size={20} color={colorTheme.headerTextColor} /></HostIcon>}
                   modifiers={rowBackground}
                   colors={rowColors}
                 >
@@ -268,7 +264,7 @@ export function Home() {
               ) : (
                 isScanning || isConnecting ? (
                   <ListItem
-                    trailing={hostIcon(<ActivityIndicator color={colorTheme.headerTextColor} size="small" />)}
+                    trailing={<HostIcon><ActivityIndicator color={colorTheme.headerTextColor} size="small" /></HostIcon>}
                     modifiers={statusRow}
                     colors={rowColors}
                   >
@@ -277,7 +273,7 @@ export function Home() {
                 ) : (
                   <ListItem
                     onPress={() => scanForDevice()}
-                    trailing={hostIcon(<IonIcons name="wifi-outline" size={20} color={colorTheme.headerTextColor} />, "wifi")}
+                    trailing={<HostIcon symbol="wifi"><IonIcons name="wifi-outline" size={20} color={colorTheme.headerTextColor} /></HostIcon>}
                     modifiers={rowBackground}
                     colors={rowColors}
                   >
@@ -298,7 +294,7 @@ export function Home() {
               //@ts-ignore
               onPress={() => navigate.navigate("StandardCommands", { back: route.name })}
               key={"StandardCommands"}
-              leading={hostIcon(<IonIcons name="color-wand-outline" size={24} color={colorTheme.headerTextColor} />, "wand.and.stars")}
+              leading={<HostIcon symbol="wand.and.stars"><IonIcons name="color-wand-outline" size={24} color={colorTheme.headerTextColor} /></HostIcon>}
               trailing={chevron}
               modifiers={rowBackground}
               colors={rowColors}
@@ -311,7 +307,7 @@ export function Home() {
               //@ts-ignore
               onPress={() => navigate.navigate("CustomCommands", { back: route.name })}
               key={"CustomCommands"}
-              leading={hostIcon(<IonIcons name="sparkles-outline" size={24} color={colorTheme.headerTextColor} />, "sparkles")}
+              leading={<HostIcon symbol="sparkles"><IonIcons name="sparkles-outline" size={24} color={colorTheme.headerTextColor} /></HostIcon>}
               trailing={chevron}
               modifiers={rowBackground}
               colors={rowColors}
@@ -324,7 +320,7 @@ export function Home() {
               //@ts-ignore
               onPress={() => navigate.navigate("CreateCustomCommands", { back: route.name })}
               key={"CreateCustomCommands"}
-              leading={hostIcon(<IonIcons name="construct-outline" size={24} color={colorTheme.headerTextColor} />, "hammer")}
+              leading={<HostIcon symbol="hammer"><IonIcons name="construct-outline" size={24} color={colorTheme.headerTextColor} /></HostIcon>}
               trailing={chevron}
               modifiers={rowBackground}
               colors={rowColors}
@@ -342,7 +338,7 @@ export function Home() {
                     key={link.title}
                     //@ts-ignore
                     onPress={() => navigate.navigate(link.navigation.page, { back: link.navigation.back, backHumanReadable: link.navigation.backHumanReadable })}
-                    leading={hostIcon(<IonIcons name={link.icon as any} size={24} color={colorTheme.headerTextColor} />, PAGE_SYMBOLS[link.icon!])}
+                    leading={<HostIcon symbol={PAGE_SYMBOLS[link.icon!]}><IonIcons name={link.icon as any} size={24} color={colorTheme.headerTextColor} /></HostIcon>}
                     trailing={chevron}
                     modifiers={rowBackground}
                     colors={rowColors}
@@ -361,7 +357,7 @@ export function Home() {
             {/* EDIT Button */}
             <ListItem
               onPress={() => setQuickLinksModalVisible(true)}
-              leading={hostIcon(<Octicons name="sliders" size={24} color={colorTheme.headerTextColor} />, "slider.horizontal.3")}
+              leading={<HostIcon symbol="slider.horizontal.3"><Octicons name="sliders" size={24} color={colorTheme.headerTextColor} /></HostIcon>}
               modifiers={rowBackground}
               colors={rowColors}
             >
@@ -380,7 +376,7 @@ export function Home() {
                 appUpdateError === ERROR_TYPE.ERR_TIMEOUT ? (
                   <ListItem
                     onPress={() => checkAppUpdate()}
-                    trailing={hostIcon(<IonIcons name="alert-circle-outline" size={18} color={colorTheme.headerTextColor} />, "exclamationmark.circle")}
+                    trailing={<HostIcon symbol="exclamationmark.circle"><IonIcons name="alert-circle-outline" size={18} color={colorTheme.headerTextColor} /></HostIcon>}
                     modifiers={rowBackground}
                     colors={rowColors}
                   >
@@ -388,7 +384,7 @@ export function Home() {
                   </ListItem>
                 ) : (
                   <ListItem
-                    trailing={hostIcon(<IonIcons size={20} name="alert-circle-outline" color='#ff6b6b' />, "exclamationmark.circle")}
+                    trailing={<HostIcon symbol="exclamationmark.circle"><IonIcons size={20} name="alert-circle-outline" color='#ff6b6b' /></HostIcon>}
                     modifiers={statusRow}
                     colors={rowColors}
                   >
@@ -398,7 +394,7 @@ export function Home() {
               ) : appUpdateStatus === UPDATE_STATUS.AVAILABLE ? (
                 <ListItem
                   onPress={() => installAppUpdate()}
-                  trailing={hostIcon(<IonIcons name="cloud-download-outline" size={18} color={colorTheme.headerTextColor} />, "icloud.and.arrow.down")}
+                  trailing={<HostIcon symbol="icloud.and.arrow.down"><IonIcons name="cloud-download-outline" size={18} color={colorTheme.headerTextColor} /></HostIcon>}
                   modifiers={rowBackground}
                   colors={rowColors}
                 >
@@ -407,7 +403,7 @@ export function Home() {
               ) : appUpdateStatus === UPDATE_STATUS.UP_TO_DATE ? (
                 <ListItem
                   onPress={() => checkAppUpdate()}
-                  trailing={hostIcon(<IonIcons name="checkmark-done-outline" size={18} color={colorTheme.headerTextColor} />, "checkmark")}
+                  trailing={<HostIcon symbol="checkmark"><IonIcons name="checkmark-done-outline" size={18} color={colorTheme.headerTextColor} /></HostIcon>}
                   modifiers={rowBackground}
                   colors={rowColors}
                 >
@@ -415,7 +411,7 @@ export function Home() {
                 </ListItem>
               ) : appUpdateStatus === UPDATE_STATUS.INSTALLING ? (
                 <ListItem
-                  trailing={hostIcon(<ActivityIndicator size={"small"} color={colorTheme.headerTextColor} />)}
+                  trailing={<HostIcon><ActivityIndicator size={"small"} color={colorTheme.headerTextColor} /></HostIcon>}
                   modifiers={statusRow}
                   colors={rowColors}
                 >
@@ -423,7 +419,7 @@ export function Home() {
                 </ListItem>
               ) : appUpdateStatus === UPDATE_STATUS.FETCHING ? (
                 <ListItem
-                  trailing={hostIcon(<ActivityIndicator size={"small"} color={colorTheme.headerTextColor} />)}
+                  trailing={<HostIcon><ActivityIndicator size={"small"} color={colorTheme.headerTextColor} /></HostIcon>}
                   modifiers={statusRow}
                   colors={rowColors}
                 >
@@ -432,7 +428,7 @@ export function Home() {
               ) : (
                 <ListItem
                   onPress={() => checkAppUpdate()}
-                  trailing={hostIcon(<IonIcons name="repeat-outline" size={20} color={colorTheme.headerTextColor} />, "arrow.clockwise")}
+                  trailing={<HostIcon symbol="arrow.clockwise"><IonIcons name="repeat-outline" size={20} color={colorTheme.headerTextColor} /></HostIcon>}
                   modifiers={rowBackground}
                   colors={rowColors}
                 >
@@ -448,7 +444,7 @@ export function Home() {
                   // Specific case for timeout during fetch
                   <ListItem
                     onPress={() => { if (device !== null) fetchModuleUpdate() }}
-                    trailing={hostIcon(<IonIcons name="alert-circle-outline" size={18} color={colorTheme.headerTextColor} />, "exclamationmark.circle")}
+                    trailing={<HostIcon symbol="exclamationmark.circle"><IonIcons name="alert-circle-outline" size={18} color={colorTheme.headerTextColor} /></HostIcon>}
                     modifiers={rowBackground}
                     colors={rowColors}
                   >
@@ -456,7 +452,7 @@ export function Home() {
                   </ListItem>
                 ) : (
                   <ListItem
-                    trailing={hostIcon(<IonIcons size={20} name="alert-circle-outline" color='#ff6b6b' />, "exclamationmark.circle")}
+                    trailing={<HostIcon symbol="exclamationmark.circle"><IonIcons size={20} name="alert-circle-outline" color='#ff6b6b' /></HostIcon>}
                     modifiers={statusRow}
                     colors={rowColors}
                   >
@@ -465,7 +461,7 @@ export function Home() {
                 )
               ) : (updateStatus === UPDATE_STATUS.IDLE && !device) ? (
                 <ListItem
-                  trailing={hostIcon(<IonIcons size={18} name="cloud-offline-outline" color={colorTheme.textColor} />, "icloud.slash")}
+                  trailing={<HostIcon symbol="icloud.slash"><IonIcons size={18} name="cloud-offline-outline" color={colorTheme.textColor} /></HostIcon>}
                   modifiers={statusRow}
                   colors={rowColors}
                 >
@@ -474,7 +470,7 @@ export function Home() {
               ) : updateStatus === UPDATE_STATUS.AVAILABLE ? (
                 <ListItem
                   onPress={() => installModuleUpdate()}
-                  trailing={hostIcon(<IonIcons name="cloud-download-outline" size={18} color={colorTheme.headerTextColor} />, "icloud.and.arrow.down")}
+                  trailing={<HostIcon symbol="icloud.and.arrow.down"><IonIcons name="cloud-download-outline" size={18} color={colorTheme.headerTextColor} /></HostIcon>}
                   modifiers={rowBackground}
                   colors={rowColors}
                 >
@@ -483,7 +479,7 @@ export function Home() {
               ) : updateStatus === UPDATE_STATUS.UP_TO_DATE ? (
                 <ListItem
                   onPress={() => checkUpdateAvailable()}
-                  trailing={hostIcon(<IonIcons name="checkmark-done-outline" size={18} color={colorTheme.headerTextColor} />, "checkmark")}
+                  trailing={<HostIcon symbol="checkmark"><IonIcons name="checkmark-done-outline" size={18} color={colorTheme.headerTextColor} /></HostIcon>}
                   modifiers={rowBackground}
                   colors={rowColors}
                 >
@@ -491,7 +487,7 @@ export function Home() {
                 </ListItem>
               ) : updateStatus === UPDATE_STATUS.INSTALLING ? (
                 <ListItem
-                  trailing={hostIcon(<ActivityIndicator size={"small"} color={colorTheme.headerTextColor} />)}
+                  trailing={<HostIcon><ActivityIndicator size={"small"} color={colorTheme.headerTextColor} /></HostIcon>}
                   modifiers={statusRow}
                   colors={rowColors}
                 >
@@ -499,7 +495,7 @@ export function Home() {
                 </ListItem>
               ) : updateStatus === UPDATE_STATUS.FETCHING ? (
                 <ListItem
-                  trailing={hostIcon(<ActivityIndicator size={"small"} color={colorTheme.headerTextColor} />)}
+                  trailing={<HostIcon><ActivityIndicator size={"small"} color={colorTheme.headerTextColor} /></HostIcon>}
                   modifiers={statusRow}
                   colors={rowColors}
                 >
@@ -508,7 +504,7 @@ export function Home() {
               ) : updateStatus === UPDATE_STATUS.IDLE && isConnected ? (
                 <ListItem
                   onPress={() => checkUpdateAvailable()}
-                  trailing={hostIcon(<IonIcons name="repeat-outline" size={20} color={colorTheme.headerTextColor} />, "arrow.clockwise")}
+                  trailing={<HostIcon symbol="arrow.clockwise"><IonIcons name="repeat-outline" size={20} color={colorTheme.headerTextColor} /></HostIcon>}
                   modifiers={rowBackground}
                   colors={rowColors}
                 >
@@ -517,7 +513,7 @@ export function Home() {
               ) : (
                 // UNKNOWN STATE: SHOULD NOT REACH
                 <ListItem
-                  trailing={hostIcon(<IonIcons size={18} name="cloud-offline-outline" color={colorTheme.textColor} />, "icloud.slash")}
+                  trailing={<HostIcon symbol="icloud.slash"><IonIcons size={18} name="cloud-offline-outline" color={colorTheme.textColor} /></HostIcon>}
                   modifiers={statusRow}
                   colors={rowColors}
                 >
