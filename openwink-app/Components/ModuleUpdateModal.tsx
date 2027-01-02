@@ -1,8 +1,7 @@
-import { ActivityIndicator, Linking, Modal, Platform, Pressable, Text, View } from "react-native";
+import { ImageSourcePropType, Linking, Platform } from "react-native";
 import { useColorTheme } from "../hooks/useColorTheme";
 import { ANDROID_STORE_URL, IOS_STORE_URL } from "../helper/Constants";
 import { useBleMonitor } from "../Providers/BleMonitorProvider";
-import { ModalBlurBackground } from "./ModalBlurBackground";
 import { useCallback, useEffect, useState } from "react";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import { ERROR_TYPE, UPDATE_STATUS, UpdateData, useUpdateManager } from "../hooks/useUpdateManager";
@@ -11,8 +10,12 @@ import { useBleConnection } from "../Providers/BleConnectionProvider";
 import { AutoConnectStore } from "../Storage";
 import { compareVersions, getRunningAppVersion, sleep } from "../helper/Functions";
 import { useFocusEffect } from "@react-navigation/native";
-import Tooltip from "react-native-walkthrough-tooltip";
 import Toast from "react-native-toast-message";
+import { BottomSheet, Column, Host, RNHostView, Row, Text } from "@expo/ui";
+import { BasicAlertDialog, Button as ComposeButton, CircularProgressIndicator, FilledTonalButton, Icon, IconButton, LinearProgressIndicator, Row as ComposeRow } from "@expo/ui/jetpack-compose";
+import { fillMaxWidth, size } from "@expo/ui/jetpack-compose/modifiers";
+import { Button, HStack, Image, ProgressView, Spacer, Text as SwiftText, VStack } from "@expo/ui/swift-ui";
+import { buttonBorderShape, buttonStyle, controlSize, disabled, font, foregroundStyle, frame, interactiveDismissDisabled, labelStyle, multilineTextAlignment, tint } from "@expo/ui/swift-ui/modifiers";
 
 enum ModalState {
   DESCRIPTION,
@@ -36,7 +39,7 @@ export function ModuleUpdateModal({
 }: IModuleUpdateModal) {
 
 
-  const { colorTheme, theme } = useColorTheme();
+  const { colorTheme, themeName } = useColorTheme();
   const { updateProgress, updatingStatus, firmwareVersion } = useBleMonitor();
   const { isConnected, isConnecting, isScanning, scanForModule, disconnect } = useBleConnection();
   const { startUpdate, updateStatus, error } = useUpdateManager();
@@ -45,8 +48,15 @@ export function ModuleUpdateModal({
   const [displayIndex, setDisplayIndex] = useState(0);
   const [updateData, setUpdateData] = useState(updateInfo as UpdateData[] | null);
   const [waitingForDisconnect, setWaitingForDisconnect] = useState(false);
+  const [androidIcons, setAndroidIcons] = useState([] as ImageSourcePropType[]);
 
-  const [infoTooltipOpen, setInfoTooltipOpen] = useState(false);
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    Promise.all([
+      IonIcons.getImageSource("chevron-back-outline", 24, colorTheme.textColor),
+      IonIcons.getImageSource("chevron-forward-outline", 24, colorTheme.textColor),
+    ]).then((icons) => setAndroidIcons(icons as ImageSourcePropType[]));
+  }, []);
 
   const updateSizeKB = updateData !== null && updateData.length > 0 ? updateData[displayIndex].size / 1000 : 0;
   const version = updateData !== null && updateData.length > 0 ? updateData[displayIndex].version : "";
@@ -126,452 +136,229 @@ export function ModuleUpdateModal({
     }
   }, [visible]);
 
-  return (
-    <Modal
-      transparent
-      animationType="none"
-      visible={visible}
-      onRequestClose={__requestClose}
-    >
-      <ModalBlurBackground>
-        <View
-          style={{
-            width: "85%",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "flex-start",
-            backgroundColor: colorTheme.backgroundSecondaryColor,
-            borderRadius: 10,
-            paddingVertical: 15,
-            paddingHorizontal: 20,
-            rowGap: 17
-          }}
-        >
+  const busy = modalState === ModalState.UPDATE || modalState === ModalState.WAITING;
+
+  const updateApp = async () => {
+    if (onRequestAppUpdate) {
+      close(false);
+      onRequestAppUpdate();
+      return;
+    }
+    await Linking.openURL(
+      Platform.OS === "ios" ? IOS_STORE_URL : ANDROID_STORE_URL
+    );
+    close(false);
+  }
+
+  const paging = totalUpdateCount > 1 && (
+    Platform.OS === "android" ?
+      <Column spacing={8} style={{ width: "100%" }}>
+        <ComposeRow horizontalArrangement="spaceBetween" verticalAlignment="center" modifiers={[fillMaxWidth()]}>
           {
-            updateData !== null && (
-              modalState === ModalState.DESCRIPTION ? (
-                <>
-                  <View style={{
-                    flexDirection: "row",
-                    columnGap: 10,
-                  }}>
-                    <Text style={{
-                      color: colorTheme.textColor,
-                      fontFamily: "IBMPlexSans_700Bold",
-                      fontSize: 18,
-                    }}>
-                      Update Module Firmware
-                    </Text>
-                  </View>
-
-                  <View
-                    style={{
-                      flexDirection: "row",
-                      alignItems: "center",
-                      justifyContent: totalUpdateCount > 1 ? "space-between" : "center",
-                      width: "100%",
-                    }}
-                  >
-                    {
-                      totalUpdateCount > 1 &&
-                      <Pressable
-                        hitSlop={10}
-                        onPress={() => displayIndex > 0 ? setDisplayIndex(displayIndex - 1) : undefined}
-                        disabled={displayIndex === 0}
-                      >
-                        {
-                          ({ pressed }) => (
-                            <IonIcons
-                              name="chevron-back-outline"
-                              size={24}
-                              color={
-                                displayIndex === 0 ?
-                                  colorTheme.disabledButtonColor :
-                                  pressed ?
-                                    colorTheme.buttonColor :
-                                    colorTheme.textColor} />
-                          )
-                        }
-                      </Pressable>
-                    }
-
-
-                    <View
-                      style={{
-                        alignItems: "center",
-                        justifyContent: "center",
-                        rowGap: 6,
-                        width: "80%"
-                      }}
-                    >
-
-
-                      <Text
-                        style={{
-                          color: colorTheme.textColor,
-                          fontFamily: "IBMPlexSans_500Medium",
-                          fontSize: 16,
-                          textAlign: "center",
-                        }}
-                      >
-                        Update v{updateData![displayIndex]?.version}
-                      </Text>
-
-
-                      <Text
-                        style={{
-                          color: colorTheme.textColor,
-                          fontFamily: "IBMPlexSans_400Regular",
-                          fontSize: 14,
-                          textAlign: "center",
-                        }}
-                        numberOfLines={10}
-                      >
-                        {updateData![displayIndex]?.description}
-                      </Text>
-
-
-                    </View>
-
-                    {
-                      totalUpdateCount > 1 &&
-                      <Pressable
-                        hitSlop={10}
-                        onPress={() => displayIndex < totalUpdateCount - 1 ? setDisplayIndex(displayIndex + 1) : undefined}
-                        disabled={displayIndex === totalUpdateCount - 1}
-                      >
-                        {
-                          ({ pressed }) => (
-                            <IonIcons
-                              name="chevron-forward-outline"
-                              size={24}
-                              color={
-                                displayIndex === totalUpdateCount - 1 ?
-                                  colorTheme.disabledButtonColor :
-                                  pressed ?
-                                    colorTheme.buttonColor :
-                                    colorTheme.textColor} />
-                          )
-                        }
-                      </Pressable>
-                    }
-
-                  </View>
-
-                  <View style={{
-                    rowGap: 7,
-                    marginTop: 5,
-                  }}>
-                    <Pressable
-                      style={({ pressed }) => ({
-                        backgroundColor: pressed ? colorTheme.backgroundPrimaryColor : colorTheme.buttonColor,
-                        // width: "60%",
-                        paddingHorizontal: 18,
-                        paddingVertical: 6,
-                        borderRadius: 20,
-                        boxShadow: "0 2px 4px rgba(0, 0, 0, 0.2)"
-                      })}
-                      onPress={() => __startUpdate(0)}
-                    >
-                      {({ pressed }) =>
-                        <Text
-                          style={{
-                            textAlign: "center",
-                            fontSize: 18,
-                            fontFamily: "IBMPlexSans_500Medium",
-                            color: colorTheme.headerTextColor,
-                          }}
-                        >
-                          Install Update{totalUpdateCount > 1 ? "s" : ""}
-                        </Text>
-                      }
-                    </Pressable>
-
-
-                    <Pressable
-                      onPress={() => close(true)}
-                    >
-                      {({ pressed }) =>
-                        <Text
-                          style={{
-                            textAlign: "center",
-                            fontSize: 16,
-                            fontFamily: "IBMPlexSans_500Medium",
-                            color: pressed ? colorTheme.buttonColor : colorTheme.headerTextColor,
-                            textDecorationLine: "underline"
-                          }}
-                        >
-                          Not Now
-                        </Text>
-                      }
-                    </Pressable>
-                  </View>
-                </>
-              ) : modalState === ModalState.WAITING ? (
-                <View style={{
-                  rowGap: 5,
-                }}>
-
-                  <Text style={{
-                    color: colorTheme.textColor,
-                    fontFamily: "IBMPlexSans_700Bold",
-                    fontSize: 18,
-                    textAlign: "center"
-                  }}>
-                    Module Rebooting
-                  </Text>
-
-                  <View style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    columnGap: 15,
-                    marginVertical: 8,
-                  }}>
-                    <Text style={{
-                      color: colorTheme.textColor,
-                      fontFamily: "IBMPlexSans_500Medium",
-                      fontSize: 16,
-                      textAlign: "center"
-                    }}>
-                      {isConnecting ? "Reconnecting to Module..." : isScanning ? "Scanning for Module..." : (isConnected || (!isConnected && !isConnecting && !isScanning)) ? "Disconnecting from Module..." : "Unknown State"}
-                    </Text>
-
-                    <ActivityIndicator color={colorTheme.buttonColor} size={"small"} />
-                  </View>
-
-
-                  <Text style={{
-                    color: colorTheme.textColor,
-                    fontFamily: "IBMPlexSans_400Regular",
-                    fontSize: 14,
-                    textAlign: "center",
-                    // width: "80%",
-                  }}>
-                    Update {displayIndex + 1}/{totalUpdateCount} successfully installed.{"\n"}Waiting for module to reconnect.
-                  </Text>
-
-                  <View style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    columnGap: 5,
-                    marginTop: 10,
-                  }}>
-                    <IonIcons name="warning-outline" color={colorTheme.warning} size={17} />
-
-                    <Text style={{
-                      color: colorTheme.warning,
-                      fontFamily: "IBMPlexSans_500Medium",
-                      fontSize: 11,
-                      textAlign: "center",
-                    }}>
-                      Do not close the app while updates are in progress.
-                    </Text>
-                  </View>
-                </View>
-              ) : modalState === ModalState.ERROR_APP_VERSION ? (
-                <>
-                  <Text style={{
-                    color: colorTheme.textColor,
-                    fontFamily: "IBMPlexSans_700Bold",
-                    fontSize: 18,
-                    textAlign: "center"
-                  }}>
-                    App Out of Date
-                  </Text>
-
-                  <Text style={{
-                    color: colorTheme.textColor,
-                    fontFamily: "IBMPlexSans_400Regular",
-                    fontSize: 16,
-                    textAlign: "center"
-                  }}>
-                    Upgrading Module Firmware{"\n"}
-                    v{firmwareVersion} → v{updateData![displayIndex].version}
-                  </Text>
-
-                  <Text style={{
-                    color: colorTheme.textColor,
-                    fontFamily: "IBMPlexSans_400Regular",
-                    fontSize: 14,
-                    textAlign: "center",
-                    width: "80%",
-                  }}>
-                    App version v{updateData![displayIndex].app_version} is required before proceeding with updates.
-                  </Text>
-
-
-                  <Pressable
-                    style={({ pressed }) => ({
-                      backgroundColor: pressed ? colorTheme.backgroundPrimaryColor : colorTheme.buttonColor,
-                      paddingHorizontal: 18,
-                      paddingVertical: 6,
-                      borderRadius: 20,
-                      marginBottom: 5,
-                      boxShadow: "0 2px 4px rgba(0, 0, 0, 0.2)"
-                    })}
-                    onPress={async () => {
-                      if (onRequestAppUpdate) {
-                        close(false);
-                        onRequestAppUpdate();
-                        return;
-                      }
-                      await Linking.openURL(
-                        Platform.OS === "ios" ? IOS_STORE_URL : ANDROID_STORE_URL
-                      );
-                      close(false);
-                    }}
-                  >
-                    {({ pressed }) =>
-                      <Text
-                        style={{
-                          textAlign: "center",
-                          fontSize: 18,
-                          fontFamily: "IBMPlexSans_500Medium",
-                          color: colorTheme.headerTextColor,
-                        }}
-                      >
-                        Update App
-                      </Text>
-                    }
-                  </Pressable>
-
-
-                </>
-              ) : (
-                <>
-
-                  <Text style={{
-                    color: colorTheme.textColor,
-                    fontFamily: "IBMPlexSans_500Medium",
-                    fontSize: 16,
-                  }}>
-                    Updating Firmware... ({updateProgress}%)
-                  </Text>
-
-
-                  <View style={{
-                    width: "100%",
-                    marginHorizontal: 10,
-                    flexDirection: "row",
-                    alignItems: "center",
-                    position: "relative",
-                  }}>
-                    <View style={{
-                      width: "100%",
-                      backgroundColor: `${colorTheme.disabledButtonColor}80`,
-                      height: 16,
-                      position: "absolute",
-                      borderRadius: 10,
-                    }} />
-                    <View style={{
-                      width: `${updateProgress}%`,
-                      backgroundColor: colorTheme.buttonColor,
-                      height: 16,
-                      position: "absolute",
-                      borderRadius: 10,
-                    }} />
-                  </View>
-
-                  <Text style={{
-                    color: colorTheme.textColor,
-                    fontFamily: "IBMPlexSans_400Regular",
-                    fontSize: 14,
-                    textAlign: "center",
-                  }}>
-                    ({updateSizeKB ? ((updateSizeKB * updateProgress) / 100).toFixed(2) : "Unknown "}KB/{updateSizeKB ? (updateSizeKB).toFixed(2) : "Unknown "}KB) – {`v${version}`}
-                  </Text>
-
-                  <Text style={{
-                    marginTop: -10,
-                    color: colorTheme.textColor,
-                    fontFamily: "IBMPlexSans_400Regular",
-                    fontSize: 14,
-                    textAlign: "center"
-                  }}>
-                    {description}
-                  </Text>
-
-                  <View style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    columnGap: 5,
-                  }}>
-                    <IonIcons name="warning-outline" color={colorTheme.warning} size={15} />
-
-                    <Text style={{
-                      color: colorTheme.warning,
-                      fontFamily: "IBMPlexSans_400Regular",
-                      fontSize: 10,
-                      // backgroundColor: "orange",
-                      // width: "auto",
-                      // textAlign: "center"
-                    }}>
-                      Do not disconnect while module updates are in progress.
-                    </Text>
-                  </View>
-                </>
-              )
-            )}
-
-
-          {
-            totalUpdateCount > 1 &&
-            <View
-              style={{
-                alignItems: "flex-start",
-                width: "100%",
-                flexDirection: "row",
-                marginTop: -10,
-              }}
-            >
-              <Tooltip
-                isVisible={infoTooltipOpen}
-                onClose={() => setInfoTooltipOpen(false)}
-                content={
-                  <Text style={theme.tooltipContainerText}>
-                    All updates are required and will be installed sequentially. The module will restart multiple times throughout the process.
-                  </Text>
-                }
-                placement="bottom"
-                contentStyle={theme.tooltipContainer}
-                useReactNativeModal
-              >
-                <Pressable
-                  style={{
-                    flexDirection: "row",
-                    justifyContent: "flex-start",
-                    columnGap: 10,
-                  }}
-                  hitSlop={10}
-                  onPress={() => setInfoTooltipOpen(true)}
-                >
-                  {({ pressed }) => (
-                    <>
-                      <Text style={{
-                        color: pressed ? colorTheme.buttonColor : colorTheme.textColor,
-                        fontSize: 12,
-                        fontFamily: "IBMPlexSans_300Light",
-                        textAlign: "left",
-                      }}>
-                        Update {displayIndex + 1} / {totalUpdateCount}
-                      </Text>
-
-                      <IonIcons name="help-circle-outline" color={pressed ? colorTheme.buttonColor : colorTheme.textColor} size={17} />
-                    </>)
-                  }
-                </Pressable>
-              </Tooltip>
-
-              <View style={{ flex: 1 }} />
-
-            </View>
+            modalState === ModalState.DESCRIPTION && androidIcons.length > 1 &&
+            <IconButton enabled={displayIndex !== 0} onClick={() => displayIndex > 0 ? setDisplayIndex(displayIndex - 1) : undefined}>
+              <Icon source={androidIcons[0]} tint={displayIndex === 0 ? colorTheme.disabledButtonColor : colorTheme.textColor} size={24} />
+            </IconButton>
           }
-        </View>
-      </ModalBlurBackground>
-    </Modal>
+          <Text textStyle={{ color: colorTheme.headerTextColor, fontSize: 14, fontWeight: "500" }}>
+            {`Update ${displayIndex + 1} / ${totalUpdateCount}`}
+          </Text>
+          {
+            modalState === ModalState.DESCRIPTION && androidIcons.length > 1 &&
+            <IconButton enabled={displayIndex !== totalUpdateCount - 1} onClick={() => displayIndex < totalUpdateCount - 1 ? setDisplayIndex(displayIndex + 1) : undefined}>
+              <Icon source={androidIcons[1]} tint={displayIndex === totalUpdateCount - 1 ? colorTheme.disabledButtonColor : colorTheme.textColor} size={24} />
+            </IconButton>
+          }
+        </ComposeRow>
+        <Text textStyle={{ color: `${colorTheme.textColor}B3`, fontSize: 14 }}>
+          All updates are required and will be installed sequentially. The module will restart multiple times throughout the process.
+        </Text>
+      </Column>
+      : <VStack spacing={8}>
+        <HStack>
+          {
+            modalState === ModalState.DESCRIPTION &&
+            <Button onPress={() => displayIndex > 0 ? setDisplayIndex(displayIndex - 1) : undefined} modifiers={[buttonStyle("glass"), buttonBorderShape("circle"), disabled(displayIndex === 0)]}>
+              <Image systemName="chevron.left" size={17} color={colorTheme.headerTextColor} />
+            </Button>
+          }
+          <Spacer />
+          <SwiftText modifiers={[font({ textStyle: "footnote", weight: "semibold" }), foregroundStyle(colorTheme.textColor)]}>
+            {`Update ${displayIndex + 1} / ${totalUpdateCount}`}
+          </SwiftText>
+          <Spacer />
+          {
+            modalState === ModalState.DESCRIPTION &&
+            <Button onPress={() => displayIndex < totalUpdateCount - 1 ? setDisplayIndex(displayIndex + 1) : undefined} modifiers={[buttonStyle("glass"), buttonBorderShape("circle"), disabled(displayIndex === totalUpdateCount - 1)]}>
+              <Image systemName="chevron.right" size={17} color={colorTheme.headerTextColor} />
+            </Button>
+          }
+        </HStack>
+        <SwiftText modifiers={[font({ textStyle: "footnote" }), foregroundStyle({ type: "hierarchical", style: "secondary" }), multilineTextAlignment("leading"), frame({ maxWidth: Infinity, alignment: "leading" })]}>
+          All updates are required and will be installed sequentially. The module will restart multiple times throughout the process.
+        </SwiftText>
+      </VStack>
+  );
+
+  const title = modalState === ModalState.DESCRIPTION ?
+    "Update Module Firmware" :
+    modalState === ModalState.WAITING ?
+      "Module Rebooting" :
+      modalState === ModalState.ERROR_APP_VERSION ?
+        "App Out of Date" :
+        `Updating Firmware... (${updateProgress}%)`;
+
+  const subtitle = modalState === ModalState.DESCRIPTION ?
+    `Update v${version}` :
+    modalState === ModalState.WAITING ?
+      `Update ${displayIndex + 1}/${totalUpdateCount} successfully installed.\nWaiting for module to reconnect.` :
+      modalState === ModalState.ERROR_APP_VERSION ?
+        `Upgrading Module Firmware\nv${firmwareVersion} → v${version}` :
+        `(${updateSizeKB ? ((updateSizeKB * updateProgress) / 100).toFixed(2) : "Unknown "}KB/${updateSizeKB ? (updateSizeKB).toFixed(2) : "Unknown "}KB) – v${version}`;
+
+  const body = modalState === ModalState.WAITING ?
+    isConnecting ? "Reconnecting to Module..." : isScanning ? "Scanning for Module..." : (isConnected || (!isConnected && !isConnecting && !isScanning)) ? "Disconnecting from Module..." : "Unknown State" :
+    modalState === ModalState.ERROR_APP_VERSION ?
+      `App version v${updateData?.[displayIndex]?.app_version} is required before proceeding with updates.` :
+      description;
+
+  const warning = modalState === ModalState.WAITING ? "Do not close the app while updates are in progress." : "Do not disconnect while module updates are in progress.";
+
+  const content = updateData !== null && (
+    Platform.OS === "android" ? (
+      <Column spacing={16} style={{ width: "100%" }}>
+        <Column spacing={8} style={{ width: "100%" }}>
+          <Text textStyle={{ color: colorTheme.headerTextColor, fontSize: 24 }}>{title}</Text>
+          <Text textStyle={{ color: `${colorTheme.textColor}B3`, fontSize: 14 }}>{subtitle}</Text>
+        </Column>
+
+        {
+          modalState === ModalState.UPDATE &&
+          <LinearProgressIndicator
+            progress={updateProgress / 100}
+            color={colorTheme.buttonColor}
+            trackColor={`${colorTheme.disabledButtonColor}80`}
+            modifiers={[fillMaxWidth()]}
+          />
+        }
+
+        <Column spacing={12} style={{ width: "100%" }}>
+          {
+            modalState === ModalState.WAITING ?
+              <Row spacing={12} alignment="center">
+                <CircularProgressIndicator color={colorTheme.buttonColor} strokeWidth={3} modifiers={[size(24, 24)]} />
+                <Text textStyle={{ color: colorTheme.textColor, fontSize: 14 }} numberOfLines={10}>{body}</Text>
+              </Row>
+              : <Text textStyle={{ color: colorTheme.textColor, fontSize: 14 }} numberOfLines={10}>{body}</Text>
+          }
+        </Column>
+
+        {paging}
+
+        {
+          busy ?
+            <Row spacing={5} alignment="center">
+              <RNHostView matchContents>
+                <IonIcons name="warning-outline" color={colorTheme.warning} size={15} />
+              </RNHostView>
+              <Text textStyle={{ color: colorTheme.warning, fontSize: 12 }}>{warning}</Text>
+            </Row>
+            : <Column spacing={8} style={{ width: "100%" }}>
+              <ComposeButton
+                modifiers={[fillMaxWidth()]}
+                onClick={modalState === ModalState.DESCRIPTION ? () => __startUpdate(0) : updateApp}
+                colors={{ containerColor: colorTheme.buttonColor, contentColor: colorTheme.buttonTextColor }}
+              >
+                <Text>{modalState === ModalState.DESCRIPTION ? `Install Update${totalUpdateCount > 1 ? "s" : ""}` : "Update App"}</Text>
+              </ComposeButton>
+              {
+                modalState === ModalState.DESCRIPTION &&
+                <FilledTonalButton
+                  modifiers={[fillMaxWidth()]}
+                  onClick={() => close(true)}
+                  colors={{ containerColor: colorTheme.backgroundPrimaryColor, contentColor: colorTheme.headerTextColor }}
+                >
+                  <Text>Not Now</Text>
+                </FilledTonalButton>
+              }
+            </Column>
+        }
+      </Column>
+    ) : (
+      <Column spacing={20}>
+        <HStack alignment="top">
+          <VStack alignment="leading" spacing={4}>
+            <Image systemName="cpu" size={40} color={colorTheme.headerTextColor} />
+            <SwiftText modifiers={[font({ textStyle: "title2", weight: "bold" }), foregroundStyle(colorTheme.headerTextColor)]}>{title}</SwiftText>
+            <SwiftText modifiers={[font({ textStyle: "subheadline" }), foregroundStyle({ type: "hierarchical", style: "secondary" })]}>{subtitle}</SwiftText>
+          </VStack>
+          <Spacer />
+          {
+            !busy &&
+            <Button role="close" label="Close" systemImage="xmark" onPress={__requestClose} modifiers={[labelStyle("iconOnly"), buttonStyle("glass"), buttonBorderShape("circle"), tint(colorTheme.headerTextColor)]} />
+          }
+        </HStack>
+
+        {modalState === ModalState.UPDATE && <ProgressView value={updateProgress / 100} />}
+
+        <VStack alignment="leading" spacing={12}>
+          {
+            modalState === ModalState.WAITING ?
+              <Row spacing={12} alignment="center">
+                <ProgressView />
+                <SwiftText modifiers={[font({ textStyle: "body" }), foregroundStyle(colorTheme.textColor), multilineTextAlignment("leading"), frame({ maxWidth: Infinity, alignment: "leading" })]}>{body}</SwiftText>
+              </Row>
+              : <SwiftText modifiers={[font({ textStyle: "body" }), foregroundStyle(colorTheme.textColor), multilineTextAlignment("leading"), frame({ maxWidth: Infinity, alignment: "leading" })]}>{body}</SwiftText>
+          }
+        </VStack>
+
+        {paging}
+
+        {
+          busy ?
+            <HStack spacing={6}>
+              <Image systemName="exclamationmark.triangle.fill" size={13} color={colorTheme.warning} />
+              <SwiftText modifiers={[font({ textStyle: "footnote" }), foregroundStyle(colorTheme.warning)]}>{warning}</SwiftText>
+            </HStack>
+            : <VStack spacing={8}>
+              <Button modifiers={[buttonStyle("glassProminent"), controlSize("large")]} onPress={modalState === ModalState.DESCRIPTION ? () => __startUpdate(0) : updateApp}>
+                <SwiftText modifiers={[font({ textStyle: "headline" }), foregroundStyle(colorTheme.buttonTextColor), frame({ maxWidth: Infinity })]}>{modalState === ModalState.DESCRIPTION ? `Install Update${totalUpdateCount > 1 ? "s" : ""}` : "Update App"}</SwiftText>
+              </Button>
+            </VStack>
+        }
+      </Column>
+    )
+  );
+
+  return (
+    <Host
+      style={{ position: "absolute" }}
+      colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
+      seedColor={colorTheme.buttonColor}
+    >
+      {
+        Platform.OS === "android" ?
+          visible &&
+          <BasicAlertDialog
+            onDismissRequest={__requestClose}
+            properties={{ dismissOnBackPress: !busy, dismissOnClickOutside: !busy }}
+          >
+            <Column style={{ backgroundColor: colorTheme.backgroundSecondaryColor, borderRadius: 28, padding: 24 }}>
+              {content}
+            </Column>
+          </BasicAlertDialog>
+          : <BottomSheet
+            isPresented={visible}
+            onDismiss={() => visible && __requestClose()}
+            containerColor={colorTheme.backgroundPrimaryColor}
+            contentPadding={0}
+            modifiers={[interactiveDismissDisabled(busy)]}
+          >
+            <Column style={{ paddingTop: 20, paddingBottom: 20, paddingHorizontal: 20 }}>
+              {content}
+            </Column>
+          </BottomSheet>
+      }
+    </Host>
   )
 }

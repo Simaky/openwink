@@ -260,7 +260,7 @@ export function ButtonActions() {
 
 
       <Text style={{
-        fontFamily: "IBMPlexSans_700Bold",
+        fontWeight: "700",
         textAlign: "right",
         fontSize: 30,
         color: colorTheme.headerTextColor,
@@ -271,7 +271,6 @@ export function ButtonActions() {
 
 
       <Text style={{
-        fontFamily: "IBMPlexSans_400Regular",
         textAlign: "right",
         fontSize: 16.5,
         color: `${colorTheme.headerTextColor}B0`,

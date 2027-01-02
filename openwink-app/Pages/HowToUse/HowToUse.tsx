@@ -1,60 +1,120 @@
-import { View } from "react-native"
+import { useEffect, useState } from "react";
+import { Platform } from "react-native"
+import { useIsFocused, useNavigation } from "@react-navigation/native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { FieldGroup, Host } from "@expo/ui";
+import { font, foregroundStyle, opacity, padding as swiftPadding, scrollContentBackground, scrollEdgeEffectStyle, useScrollGeometryChange } from "@expo/ui/swift-ui/modifiers";
+import { Text as SwiftText } from "@expo/ui/swift-ui";
+import Animated from "react-native-reanimated";
+import { Column, LazyColumn, Text } from "@expo/ui/jetpack-compose";
+import { background, clip, fillMaxSize, fillMaxWidth, padding, Shapes } from "@expo/ui/jetpack-compose/modifiers";
 
 import { useColorTheme } from "../../hooks/useColorTheme";
-import { MainHeader } from "../../Components";
-import { InfoPageHeader } from "../../Components/InfoPageHeader";
-import { ScrollView } from "react-native-gesture-handler";
-import { AppUsageGuide } from "./AppUsageGuide/AppUsageGuide";
-import { Troubleshooting } from "./Troubleshooting/Troubleshooting";
-import { useState } from "react";
-import { AboutTheMod } from "./AboutTheMod/AboutTheMod";
-
-const pages = [
-  "App Usage",
-  // "About the Mod",
-  "Troubleshooting",
-] as const;
+import { AppUsageModules } from "./AppUsageGuide/Modules";
+import { TroubleshootingModules } from "./Troubleshooting/Modules";
 
 export function HowToUse() {
 
-  const { theme, colorTheme } = useColorTheme();
-  const [selectedPage, setSelectedPage] = useState<typeof pages[number]>("App Usage");
+  const { colorTheme, themeName } = useColorTheme();
+  const insets = useSafeAreaInsets();
+  const navigate = useNavigation();
+  const isFocused = useIsFocused();
+  const [titleCollapsed, setTitleCollapsed] = useState(false);
+  const titleScroll = useScrollGeometryChange(({ contentOffsetY }) => setTitleCollapsed(contentOffsetY + insets.top > -14));
+
+  useEffect(() => {
+    if (Platform.OS !== "ios" || !isFocused) return;
+    navigate.getParent()?.setOptions({
+      headerTitle: () => (
+        <Animated.Text
+          accessibilityRole="header"
+          accessibilityElementsHidden={!titleCollapsed}
+          style={{ fontSize: 17, fontWeight: "600", color: colorTheme.headerTextColor, opacity: titleCollapsed ? 1 : 0, transitionProperty: "opacity", transitionDuration: 200 }}
+        >
+          Help
+        </Animated.Text>
+      ),
+    });
+  }, [titleCollapsed, isFocused, colorTheme]);
 
   return (
-    <View style={theme.tabContainer}>
-      <MainHeader text="Help" logo />
+    <Host
+      style={{ flex: 1 }}
+      colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
+      seedColor={colorTheme.buttonColor}
+    >
+      {
+        Platform.OS === "ios" ? (
+          <FieldGroup
+            style={{ backgroundColor: colorTheme.backgroundPrimaryColor }}
+            modifiers={[scrollContentBackground("hidden"), scrollEdgeEffectStyle("soft", "top"), titleScroll!]}
+          >
+            <FieldGroup.Section>
+              <FieldGroup.SectionHeader>
+                <SwiftText modifiers={[font({ textStyle: "largeTitle", weight: "bold" }), foregroundStyle(colorTheme.headerTextColor), swiftPadding({ leading: -20, bottom: -16 }), opacity(titleCollapsed ? 0 : 1)]}>Help</SwiftText>
+              </FieldGroup.SectionHeader>
+            </FieldGroup.Section>
 
-      <InfoPageHeader
-        onSelect={(cat) => setSelectedPage(cat)}
-        categories={pages}
-        hiddenBorderColor={colorTheme.backgroundPrimaryColor}
-      />
+            <FieldGroup.Section title="App Usage">
+              {
+                AppUsageModules.map(({ Component, name }) => <Component key={name} />)
+              }
+            </FieldGroup.Section>
 
-      <View
-        style={{
-          width: "100%",
-          flex: 1,
-          marginBottom: 8,
-        }}
-      >
-        <ScrollView
-          contentContainerStyle={{
-            width: "100%",
-          }}
-        >
-          {
-            selectedPage === "App Usage" ? (
-              <AppUsageGuide />
-              // ) : selectedPage === "About the Mod" ? (
-              //   <AboutTheMod />
-            ) : selectedPage === "Troubleshooting" ? (
-              <Troubleshooting />
-            ) : <></>
-          }
-        </ScrollView>
-      </View>
+            <FieldGroup.Section title="Troubleshooting">
+              {
+                TroubleshootingModules.map(({ Component, name }) => <Component key={name} />)
+              }
+            </FieldGroup.Section>
+          </FieldGroup>
+        ) : (
+          <LazyColumn
+            verticalArrangement={{ spacedBy: 24 }}
+            contentPadding={{ start: 16, end: 16, top: 16, bottom: 16 }}
+            modifiers={[fillMaxSize(), background(colorTheme.backgroundPrimaryColor)]}
+          >
+            <Column verticalArrangement={{ spacedBy: 4 }} modifiers={[fillMaxWidth()]}>
+              <Text color={colorTheme.textColor} style={{ typography: "titleMedium" }} modifiers={[padding(16, 0, 16, 8)]}>App Usage</Text>
+              <Column verticalArrangement={{ spacedBy: 2 }} modifiers={[fillMaxWidth()]}>
+                {
+                  AppUsageModules.map(({ Component, name }, i) => (
+                    <Column
+                      key={name}
+                      modifiers={[
+                        fillMaxWidth(),
+                        clip(Shapes.RoundedCorner({ topStart: i === 0 ? 20 : 4, topEnd: i === 0 ? 20 : 4, bottomStart: i === AppUsageModules.length - 1 ? 20 : 4, bottomEnd: i === AppUsageModules.length - 1 ? 20 : 4 })),
+                        background(colorTheme.backgroundSecondaryColor),
+                      ]}
+                    >
+                      <Component />
+                    </Column>
+                  ))
+                }
+              </Column>
+            </Column>
 
-
-    </View>
+            <Column verticalArrangement={{ spacedBy: 4 }} modifiers={[fillMaxWidth()]}>
+              <Text color={colorTheme.textColor} style={{ typography: "titleMedium" }} modifiers={[padding(16, 0, 16, 8)]}>Troubleshooting</Text>
+              <Column verticalArrangement={{ spacedBy: 2 }} modifiers={[fillMaxWidth()]}>
+                {
+                  TroubleshootingModules.map(({ Component, name }, i) => (
+                    <Column
+                      key={name}
+                      modifiers={[
+                        fillMaxWidth(),
+                        clip(Shapes.RoundedCorner({ topStart: i === 0 ? 20 : 4, topEnd: i === 0 ? 20 : 4, bottomStart: i === TroubleshootingModules.length - 1 ? 20 : 4, bottomEnd: i === TroubleshootingModules.length - 1 ? 20 : 4 })),
+                        background(colorTheme.backgroundSecondaryColor),
+                      ]}
+                    >
+                      <Component />
+                    </Column>
+                  ))
+                }
+              </Column>
+            </Column>
+          </LazyColumn>
+        )
+      }
+    </Host>
   );
 }

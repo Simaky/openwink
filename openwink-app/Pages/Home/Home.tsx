@@ -1,19 +1,24 @@
-import { useCallback, useEffect, useState } from "react";
-import { Pressable, ScrollView, Text, View, ActivityIndicator } from "react-native"
-import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ActivityIndicator, Platform } from "react-native"
+import { useFocusEffect, useIsFocused, useNavigation, useRoute } from "@react-navigation/native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import Octicons from "@react-native-vector-icons/octicons";
+import { FieldGroup, Host, ListItem } from "@expo/ui";
+import { accessibilityRemoveTraits, font, foregroundStyle, listRowBackground, opacity, padding, scrollContentBackground, scrollEdgeEffectStyle, useScrollGeometryChange } from "@expo/ui/swift-ui/modifiers";
+import { Image, Text as SwiftText } from "@expo/ui/swift-ui";
+import Animated from "react-native-reanimated";
 
 import { AutoConnectStore, CustomOEMButtonStore, CustomWaveStore, OnboardingStore, QuickLinksStore, SleepyEyeStore } from "../../Storage";
 
 import {
   EditQuickLinksModal,
-  LongButton,
+  HostIcon,
   QuickLink,
   ModuleUpdateModal,
   AppUpdateModal,
-  MainHeader
+  PAGE_SYMBOLS,
 } from "../../Components";
 import { useColorTheme } from "../../hooks/useColorTheme";
 import { useBleConnection } from "../../Providers/BleConnectionProvider";
@@ -34,7 +39,27 @@ export function Home() {
 
   const navigate = useNavigation();
   const route = useRoute();
-  const { colorTheme, theme } = useColorTheme();
+  const { colorTheme, themeName } = useColorTheme();
+  const insets = useSafeAreaInsets();
+
+  const isFocused = useIsFocused();
+  const [titleCollapsed, setTitleCollapsed] = useState(false);
+  const titleScroll = useScrollGeometryChange(({ contentOffsetY }) => setTitleCollapsed(contentOffsetY + insets.top > -14));
+
+  useEffect(() => {
+    if (Platform.OS !== "ios" || !isFocused) return;
+    navigate.getParent()?.setOptions({
+      headerTitle: () => (
+        <Animated.Text
+          accessibilityRole="header"
+          accessibilityElementsHidden={!titleCollapsed}
+          style={{ fontSize: 17, fontWeight: "600", color: colorTheme.headerTextColor, opacity: titleCollapsed ? 1 : 0, transitionProperty: "opacity", transitionDuration: 200 }}
+        >
+          Home
+        </Animated.Text>
+      ),
+    });
+  }, [titleCollapsed, isFocused, colorTheme]);
 
   const [appUpdateVisible, setAppUpdateVisible] = useState(false);
   const [moduleUpdateVisible, setModuleUpdateVisible] = useState(false);
@@ -43,6 +68,7 @@ export function Home() {
   const [quickLinks, setQuickLinks] = useState(QuickLinksStore.getLinks());
 
   const [onboardingDone, setOnboardingDone] = useState(true);
+  const appToastOpen = useRef(false);
 
   const { updateFirmwareVersion, updatingStatus } = useBleMonitor();
 
@@ -112,19 +138,23 @@ export function Home() {
     setQuickLinks(() => QuickLinksStore.getLinks());
   }
 
+  const showAppUpdateToast = () => {
+    appToastOpen.current = true;
+    Toast.show({
+      text2: "App Update Available",
+      type: "update",
+      props: {
+        downloadAction: () => { setAppUpdateVisible(true); },
+      },
+      swipeable: false,
+      autoHide: false,
+      onHide: () => { appToastOpen.current = false; },
+    });
+  }
+
   const checkAppUpdate = useCallback(async () => {
     const available = await checkAppUpdateAvailable();
-    if (available) {
-      Toast.show({
-        text2: "App Update Available",
-        type: "update",
-        props: {
-          downloadAction: () => { setAppUpdateVisible(true); },
-        },
-        swipeable: false,
-        autoHide: false,
-      });
-    }
+    if (available) showAppUpdateToast();
   }, [checkAppUpdateAvailable]);
 
   const installAppUpdate = async () => setAppUpdateVisible(true);
@@ -142,6 +172,8 @@ export function Home() {
           type: "update",
           props: {
             downloadAction: () => { setModuleUpdateVisible(true); },
+            // only one toast fits, so the app update one comes back after this one is closed
+            closeAction: () => { if (appToastOpen.current) showAppUpdateToast(); },
           },
           swipeable: false,
           autoHide: false,
@@ -189,210 +221,219 @@ export function Home() {
     })();
   }, [isConnected]);
 
+  const rowBackground = Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor)] : undefined;
+  // voiceover announces list items as buttons
+  const statusRow = Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor), accessibilityRemoveTraits(["isButton"])] : undefined;
+  const rowColors = { containerColor: colorTheme.backgroundSecondaryColor };
+  const chevron = Platform.OS === "ios" ?
+    <Image systemName="chevron.right" modifiers={[font({ textStyle: "footnote", weight: "semibold" }), foregroundStyle({ type: "hierarchical", style: "tertiary" })]} />
+    : <HostIcon><IonIcons name="chevron-forward-outline" size={20} color={colorTheme.headerTextColor} /></HostIcon>;
+
   return (
     <>
-      <View style={theme.tabContainer}>
-
-        <MainHeader text="Home" logo />
-
-
-        <ScrollView
-          style={{ width: "100%", flex: 1 }}
-          contentContainerStyle={[theme.contentContainer, { paddingBottom: 20 }]}
-          showsVerticalScrollIndicator={false}
+      <Host
+        style={{ flex: 1 }}
+        colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
+        seedColor={colorTheme.buttonColor}
+      >
+        <FieldGroup
+          style={{ backgroundColor: colorTheme.backgroundPrimaryColor }}
+          modifiers={Platform.OS === "ios" ? [scrollContentBackground("hidden"), scrollEdgeEffectStyle("soft", "top"), titleScroll!] : undefined}
         >
 
-          {
-            isConnected ? (
-              <Pressable
-                style={({ pressed }) => pressed ? theme.homeScreenConnectionButtonPressed : theme.homeScreenConnectionButton}
-                onPress={() => disconnectFromModule()}
-              >
-                <Text style={theme.homeScreenConnectionButtonText}>
-                  Connected to Module
-                </Text>
-                <IonIcons name="checkmark-done-outline" size={20} color={colorTheme.headerTextColor} />
-              </Pressable>
-
-            ) : (
-              isScanning || isConnecting ? (
-                <View style={theme.homeScreenConnectionButton}>
-                  <Text style={theme.homeScreenConnectionButtonText}>
-                    {isScanning ? "Scanning for" : "Connecting to"} Module
-                  </Text>
-                  <ActivityIndicator color={colorTheme.buttonColor} size="small" />
-                </View>
-              ) : (
-                <Pressable
-                  style={({ pressed }) => pressed ? theme.homeScreenConnectionButtonPressed : theme.homeScreenConnectionButton}
-                  onPress={() => scanForDevice()}
-                >
-                  <Text style={theme.homeScreenConnectionButtonText}>
-                    Scan for Wink Module
-                  </Text>
-
-                  <IonIcons name="wifi-outline" size={20} color={colorTheme.headerTextColor} />
-                </Pressable>
+          <FieldGroup.Section>
+            {
+              Platform.OS === "ios" && (
+                <FieldGroup.SectionHeader>
+                  <SwiftText modifiers={[font({ textStyle: "largeTitle", weight: "bold" }), foregroundStyle(colorTheme.headerTextColor), padding({ leading: -20 }), opacity(titleCollapsed ? 0 : 1)]}>Home</SwiftText>
+                </FieldGroup.SectionHeader>
               )
-            )
-          }
+            }
+            {
+              isConnected ? (
+                <ListItem
+                  onPress={() => disconnectFromModule()}
+                  supportingText={Platform.OS === "ios" ? <SwiftText modifiers={[foregroundStyle({ type: "hierarchical", style: "secondary" })]}>Tap to disconnect</SwiftText> : undefined}
+                  trailing={<HostIcon symbol="checkmark"><IonIcons name="checkmark-done-outline" size={20} color={colorTheme.headerTextColor} /></HostIcon>}
+                  modifiers={rowBackground}
+                  colors={rowColors}
+                >
+                  Connected to Module
+                </ListItem>
+
+              ) : (
+                isScanning || isConnecting ? (
+                  <ListItem
+                    trailing={<HostIcon><ActivityIndicator color={colorTheme.headerTextColor} size="small" /></HostIcon>}
+                    modifiers={statusRow}
+                    colors={rowColors}
+                  >
+                    {`${isScanning ? "Scanning for" : "Connecting to"} Module`}
+                  </ListItem>
+                ) : (
+                  <ListItem
+                    onPress={() => scanForDevice()}
+                    trailing={<HostIcon symbol="wifi"><IonIcons name="wifi-outline" size={20} color={colorTheme.headerTextColor} /></HostIcon>}
+                    modifiers={rowBackground}
+                    colors={rowColors}
+                  >
+                    Scan for Wink Module
+                  </ListItem>
+                )
+              )
+            }
+          </FieldGroup.Section>
 
 
 
           {/* COMMANDS */}
-          <View style={theme.homeScreenButtonsContainer}>
-            <Text style={theme.labelHeader}>
-              Commands
-            </Text>
+          <FieldGroup.Section title="Commands">
 
             {/* Standard Commands */}
-            <LongButton
+            <ListItem
               //@ts-ignore
               onPress={() => navigate.navigate("StandardCommands", { back: route.name })}
               key={"StandardCommands"}
-              icons={{ names: ["color-wand-outline", "chevron-forward-outline"], size: [25, 20] }}
-              text="Default Commands"
-            />
+              leading={<HostIcon symbol="wand.and.stars"><IonIcons name="color-wand-outline" size={24} color={colorTheme.headerTextColor} /></HostIcon>}
+              trailing={chevron}
+              modifiers={rowBackground}
+              colors={rowColors}
+            >
+              Default Commands
+            </ListItem>
 
             {/* Custom Commands */}
-            <LongButton
+            <ListItem
               //@ts-ignore
               onPress={() => navigate.navigate("CustomCommands", { back: route.name })}
               key={"CustomCommands"}
-              icons={{ names: ["sparkles-outline", "chevron-forward-outline"], size: [25, 20] }}
-              text="Custom Commands"
-            />
+              leading={<HostIcon symbol="sparkles"><IonIcons name="sparkles-outline" size={24} color={colorTheme.headerTextColor} /></HostIcon>}
+              trailing={chevron}
+              modifiers={rowBackground}
+              colors={rowColors}
+            >
+              Custom Commands
+            </ListItem>
 
             {/* Create Custom Command */}
-            <LongButton
+            <ListItem
               //@ts-ignore
               onPress={() => navigate.navigate("CreateCustomCommands", { back: route.name })}
               key={"CreateCustomCommands"}
-              icons={{ names: ["construct-outline", "chevron-forward-outline"], size: [25, 20] }}
-              text="Create Custom Commands"
-            />
-          </View>
+              leading={<HostIcon symbol="hammer"><IonIcons name="construct-outline" size={24} color={colorTheme.headerTextColor} /></HostIcon>}
+              trailing={chevron}
+              modifiers={rowBackground}
+              colors={rowColors}
+            >
+              Create Custom Commands
+            </ListItem>
+          </FieldGroup.Section>
 
-          <View style={[theme.homeScreenButtonsContainer, { rowGap: 10, }]}>
-            {/* QUICK LINKS HEADER */}
-            <View style={{
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "space-between",
-              width: "100%"
-            }}>
-              <Text style={theme.labelHeader}>
-                Quick Links
-              </Text>
-
-              {/* EDIT Button */}
-              <Pressable
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  columnGap: 8
-                }}
-                hitSlop={10}
-                onPress={() => setQuickLinksModalVisible(true)}
-              >
-                {
-                  ({ pressed }) =>
-                    <>
-                      <Text style={{
-                        color: pressed ? colorTheme.buttonColor : colorTheme.headerTextColor,
-                        fontSize: 15,
-                        fontFamily: "IBMPlexSans_500Medium",
-
-                      }}>
-                        Edit
-                      </Text>
-                      <Octicons style={{ marginTop: 3 }} name="sliders" size={17} color={pressed ? colorTheme.buttonColor : colorTheme.headerTextColor} />
-                    </>
-                }
-              </Pressable>
-            </View>
-
+          {/* QUICK LINKS */}
+          <FieldGroup.Section title="Quick Links">
             {
               quickLinks.length > 0 ?
                 quickLinks.map((link) => (
-                  <LongButton
+                  <ListItem
                     key={link.title}
                     //@ts-ignore
                     onPress={() => navigate.navigate(link.navigation.page, { back: link.navigation.back, backHumanReadable: link.navigation.backHumanReadable })}
-                    icons={{ names: [link.icon, "chevron-forward-outline"], size: [20, 20] }}
-                    text={link.title}
-                  />
+                    leading={<HostIcon symbol={PAGE_SYMBOLS[link.icon!]}><IonIcons name={link.icon as any} size={24} color={colorTheme.headerTextColor} /></HostIcon>}
+                    trailing={chevron}
+                    modifiers={rowBackground}
+                    colors={rowColors}
+                  >
+                    {link.title}
+                  </ListItem>
                 ))
-                : <Text style={[theme.labelHeader, { alignSelf: "center", width: "100%", fontSize: 16 }]}>
+                : <ListItem
+                  modifiers={statusRow}
+                  colors={rowColors}
+                >
                   No Quick Links Selected
-                </Text>
+                </ListItem>
             }
-          </View>
+
+            {/* EDIT Button */}
+            <ListItem
+              onPress={() => setQuickLinksModalVisible(true)}
+              leading={<HostIcon symbol="slider.horizontal.3"><Octicons name="sliders" size={24} color={colorTheme.headerTextColor} /></HostIcon>}
+              modifiers={rowBackground}
+              colors={rowColors}
+            >
+              Edit
+            </ListItem>
+          </FieldGroup.Section>
 
 
 
 
           {/* Status about app/module Updates + if update is available -> press = update */}
-          <View style={theme.homeScreenButtonsContainer}>
-            <Text style={theme.labelHeader}>
-              Updates
-            </Text>
+          <FieldGroup.Section title="Updates">
 
             {
               appUpdateError !== ERROR_TYPE.ERR_NONE ? (
                 appUpdateError === ERROR_TYPE.ERR_TIMEOUT ? (
-                  <LongButton
-                    text="Failed to Check for App Updates"
+                  <ListItem
                     onPress={() => checkAppUpdate()}
-                    icons={{ names: [null, "alert-circle-outline"], size: [null, 18] }}
-                  />
+                    trailing={<HostIcon symbol="exclamationmark.circle"><IonIcons name="alert-circle-outline" size={18} color={colorTheme.headerTextColor} /></HostIcon>}
+                    modifiers={rowBackground}
+                    colors={rowColors}
+                  >
+                    Failed to Check for App Updates
+                  </ListItem>
                 ) : (
-                  <View style={theme.mainLongButtonPressableContainer}>
-                    <View style={theme.mainLongButtonPressableView}>
-                      <Text style={theme.mainLongButtonPressableText}>
-                        Failed to Install App Update
-                      </Text>
-                    </View>
-
-                    <IonIcons style={theme.mainLongButtonPressableIcon} size={20} name="alert-circle-outline" color='#ff6b6b' />
-                  </View>
+                  <ListItem
+                    trailing={<HostIcon symbol="exclamationmark.circle"><IonIcons size={20} name="alert-circle-outline" color='#ff6b6b' /></HostIcon>}
+                    modifiers={statusRow}
+                    colors={rowColors}
+                  >
+                    Failed to Install App Update
+                  </ListItem>
                 )
               ) : appUpdateStatus === UPDATE_STATUS.AVAILABLE ? (
-                <LongButton
+                <ListItem
                   onPress={() => installAppUpdate()}
-                  icons={{ names: [null, "cloud-download-outline"], size: [null, 18] }}
-                  text="Install App Update"
-                />
+                  trailing={<HostIcon symbol="icloud.and.arrow.down"><IonIcons name="cloud-download-outline" size={18} color={colorTheme.headerTextColor} /></HostIcon>}
+                  modifiers={rowBackground}
+                  colors={rowColors}
+                >
+                  Install App Update
+                </ListItem>
               ) : appUpdateStatus === UPDATE_STATUS.UP_TO_DATE ? (
-                <LongButton
+                <ListItem
                   onPress={() => checkAppUpdate()}
-                  icons={{ names: [null, "checkmark-done-outline"], size: [null, 18] }}
-                  text="App Is Up to Date"
-                />
+                  trailing={<HostIcon symbol="checkmark"><IonIcons name="checkmark-done-outline" size={18} color={colorTheme.headerTextColor} /></HostIcon>}
+                  modifiers={rowBackground}
+                  colors={rowColors}
+                >
+                  App Is Up to Date
+                </ListItem>
               ) : appUpdateStatus === UPDATE_STATUS.INSTALLING ? (
-                <View style={theme.mainLongButtonPressableContainer}>
-                  <View style={theme.mainLongButtonPressableView}>
-                    <Text style={theme.mainLongButtonPressableText}>
-                      Installing App Update
-                    </Text>
-                  </View>
-                  <ActivityIndicator style={theme.mainLongButtonPressableIcon} size={"small"} color={colorTheme.buttonColor} />
-                </View>
+                <ListItem
+                  trailing={<HostIcon><ActivityIndicator size={"small"} color={colorTheme.headerTextColor} /></HostIcon>}
+                  modifiers={statusRow}
+                  colors={rowColors}
+                >
+                  Installing App Update
+                </ListItem>
               ) : appUpdateStatus === UPDATE_STATUS.FETCHING ? (
-                <View style={theme.mainLongButtonPressableContainer}>
-                  <View style={theme.mainLongButtonPressableView}>
-                    <Text style={theme.mainLongButtonPressableText}>
-                      Checking for App Update
-                    </Text>
-                  </View>
-                  <ActivityIndicator style={theme.mainLongButtonPressableIcon} size={"small"} color={colorTheme.buttonColor} />
-                </View>
+                <ListItem
+                  trailing={<HostIcon><ActivityIndicator size={"small"} color={colorTheme.headerTextColor} /></HostIcon>}
+                  modifiers={statusRow}
+                  colors={rowColors}
+                >
+                  Checking for App Update
+                </ListItem>
               ) : (
-                <LongButton
+                <ListItem
                   onPress={() => checkAppUpdate()}
-                  icons={{ names: [null, "repeat-outline"], size: [null, 20] }}
-                  text="Check for App Update"
-                />
+                  trailing={<HostIcon symbol="arrow.clockwise"><IonIcons name="repeat-outline" size={20} color={colorTheme.headerTextColor} /></HostIcon>}
+                  modifiers={rowBackground}
+                  colors={rowColors}
+                >
+                  Check for App Update
+                </ListItem>
               )
             }
 
@@ -401,84 +442,91 @@ export function Home() {
               error !== ERROR_TYPE.ERR_NONE ? (
                 error === ERROR_TYPE.ERR_TIMEOUT ? (
                   // Specific case for timeout during fetch
-                  <LongButton
-                    text="Failed to Check for Module Updates"
+                  <ListItem
                     onPress={() => { if (device !== null) fetchModuleUpdate() }}
-                    icons={{ names: [null, "alert-circle-outline"], size: [null, 18] }}
-                  />
+                    trailing={<HostIcon symbol="exclamationmark.circle"><IonIcons name="alert-circle-outline" size={18} color={colorTheme.headerTextColor} /></HostIcon>}
+                    modifiers={rowBackground}
+                    colors={rowColors}
+                  >
+                    Failed to Check for Module Updates
+                  </ListItem>
                 ) : (
-                  <View style={theme.mainLongButtonPressableContainer}>
-                    <View style={theme.mainLongButtonPressableView}>
-                      <Text style={theme.mainLongButtonPressableText}>
-                        Failed to Install Firmware
-                      </Text>
-                    </View>
-
-                    <IonIcons style={theme.mainLongButtonPressableIcon} size={20} name="alert-circle-outline" color='#ff6b6b' />
-                  </View>
+                  <ListItem
+                    trailing={<HostIcon symbol="exclamationmark.circle"><IonIcons size={20} name="alert-circle-outline" color='#ff6b6b' /></HostIcon>}
+                    modifiers={statusRow}
+                    colors={rowColors}
+                  >
+                    Failed to Install Firmware
+                  </ListItem>
                 )
               ) : (updateStatus === UPDATE_STATUS.IDLE && !device) ? (
-                <View style={theme.mainLongButtonPressableContainer}>
-                  <View style={theme.mainLongButtonPressableView}>
-                    <Text style={theme.mainLongButtonPressableText}>
-                      Connect to Wink Module for Updates
-                    </Text>
-                  </View>
-                  <IonIcons style={theme.mainLongButtonPressableIcon} size={18} name="cloud-offline-outline" color={colorTheme.textColor} />
-                </View>
+                <ListItem
+                  trailing={<HostIcon symbol="icloud.slash"><IonIcons size={18} name="cloud-offline-outline" color={colorTheme.textColor} /></HostIcon>}
+                  modifiers={statusRow}
+                  colors={rowColors}
+                >
+                  Connect to Wink Module for Updates
+                </ListItem>
               ) : updateStatus === UPDATE_STATUS.AVAILABLE ? (
-                <LongButton
+                <ListItem
                   onPress={() => installModuleUpdate()}
-                  icons={{ names: [null, "cloud-download-outline"], size: [null, 18] }}
-                  text="Install Firmware Update"
-                />
+                  trailing={<HostIcon symbol="icloud.and.arrow.down"><IonIcons name="cloud-download-outline" size={18} color={colorTheme.headerTextColor} /></HostIcon>}
+                  modifiers={rowBackground}
+                  colors={rowColors}
+                >
+                  Install Firmware Update
+                </ListItem>
               ) : updateStatus === UPDATE_STATUS.UP_TO_DATE ? (
-                <LongButton
+                <ListItem
                   onPress={() => checkUpdateAvailable()}
-                  icons={{ names: [null, "checkmark-done-outline"], size: [null, 18] }}
-                  text="Module Is Up to Date"
-                />
+                  trailing={<HostIcon symbol="checkmark"><IonIcons name="checkmark-done-outline" size={18} color={colorTheme.headerTextColor} /></HostIcon>}
+                  modifiers={rowBackground}
+                  colors={rowColors}
+                >
+                  Module Is Up to Date
+                </ListItem>
               ) : updateStatus === UPDATE_STATUS.INSTALLING ? (
-                <View style={theme.mainLongButtonPressableContainer}>
-                  <View style={theme.mainLongButtonPressableView}>
-                    <Text style={theme.mainLongButtonPressableText}>
-                      Installing Firmware Update
-                    </Text>
-                  </View>
-                  <ActivityIndicator style={theme.mainLongButtonPressableIcon} size={"small"} color={colorTheme.buttonColor} />
-                </View>
+                <ListItem
+                  trailing={<HostIcon><ActivityIndicator size={"small"} color={colorTheme.headerTextColor} /></HostIcon>}
+                  modifiers={statusRow}
+                  colors={rowColors}
+                >
+                  Installing Firmware Update
+                </ListItem>
               ) : updateStatus === UPDATE_STATUS.FETCHING ? (
-                <View style={theme.mainLongButtonPressableContainer}>
-                  <View style={theme.mainLongButtonPressableView}>
-                    <Text style={theme.mainLongButtonPressableText}>
-                      Checking for Module Update
-                    </Text>
-                  </View>
-                  <ActivityIndicator style={theme.mainLongButtonPressableIcon} size={"small"} color={colorTheme.buttonColor} />
-                </View>
+                <ListItem
+                  trailing={<HostIcon><ActivityIndicator size={"small"} color={colorTheme.headerTextColor} /></HostIcon>}
+                  modifiers={statusRow}
+                  colors={rowColors}
+                >
+                  Checking for Module Update
+                </ListItem>
               ) : updateStatus === UPDATE_STATUS.IDLE && isConnected ? (
-                <LongButton
+                <ListItem
                   onPress={() => checkUpdateAvailable()}
-                  icons={{ names: [null, "repeat-outline"], size: [null, 20] }}
-                  text="Check for Module Update"
-                />
+                  trailing={<HostIcon symbol="arrow.clockwise"><IonIcons name="repeat-outline" size={20} color={colorTheme.headerTextColor} /></HostIcon>}
+                  modifiers={rowBackground}
+                  colors={rowColors}
+                >
+                  Check for Module Update
+                </ListItem>
               ) : (
                 // UNKNOWN STATE: SHOULD NOT REACH
-                <View style={theme.mainLongButtonPressableContainer}>
-                  <View style={theme.mainLongButtonPressableView}>
-                    <Text style={theme.mainLongButtonPressableText}>
-                      Unknown Status
-                    </Text>
-                  </View>
-                  <IonIcons style={theme.mainLongButtonPressableIcon} size={18} name="cloud-offline-outline" color={colorTheme.textColor} />
-                </View>
+                <ListItem
+                  trailing={<HostIcon symbol="icloud.slash"><IonIcons size={18} name="cloud-offline-outline" color={colorTheme.textColor} /></HostIcon>}
+                  modifiers={statusRow}
+                  colors={rowColors}
+                >
+                  Unknown Status
+                </ListItem>
               )
             }
-          </View>
+          </FieldGroup.Section>
 
-        </ScrollView>
+        </FieldGroup>
 
-      </View>
+      </Host>
+
 
       <EditQuickLinksModal
         close={() => setQuickLinksModalVisible(false)}

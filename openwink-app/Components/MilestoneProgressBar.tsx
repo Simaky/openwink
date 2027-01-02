@@ -50,7 +50,7 @@ export function MilestoneProgressBar({
             onPress={() => indexPressed(i)}
             style={{
               width: `${itemWidth}%`,
-              height: barHeight + (i === currentIndex ? (barHeight / 2) : 0),
+              height: barHeight,
               backgroundColor: i <= currentIndex ?
                 currentColor : incompleteColor,
               position: "relative",

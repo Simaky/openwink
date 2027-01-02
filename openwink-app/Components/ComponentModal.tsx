@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Modal, Pressable, Text, TextInput, View } from "react-native";
+import { Platform, Pressable, TextInput, View } from "react-native";
 import IonIcons from "@expo/vector-icons/Ionicons";
+import { SymbolView } from "expo-symbols";
+import { Column, FieldGroup, ListItem, RNHostView, Text } from "@expo/ui";
+import { RadioButton } from "@expo/ui/jetpack-compose";
+import { Image, Spacer } from "@expo/ui/swift-ui";
+import { font, foregroundStyle, frame, listRowBackground, padding, scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
 
 import { buttonBehaviorMap, buttonBehaviorMapReversed, DefaultCommandValue, DefaultCommandValueEnglish, MAX_CUSTOM_CMD_DELAY_MS } from "../helper/Constants";
 import { useColorTheme } from "../hooks/useColorTheme";
-import { ModalBlurBackground } from "./ModalBlurBackground";
-import { InfoPageHeader } from "./InfoPageHeader";
-import { ScrollView } from "react-native-gesture-handler";
 import { toProperCase } from "../helper/Functions";
-import { TooltipHeader } from "./TooltipHeader";
+import { SegmentedControl } from "./SegmentedControl";
+import { SheetModal } from "./SheetModal";
 import { useFocusEffect } from "@react-navigation/native";
 interface IComponentModalProps {
   visible: boolean;
@@ -27,7 +30,7 @@ export function ComponentModal({
 }: IComponentModalProps) {
 
 
-  const { theme, colorTheme } = useColorTheme();
+  const { colorTheme } = useColorTheme();
 
   const [selectedCommand, setSelectedCommand] = useState<typeof DefaultCommandValueEnglish[number] | null>(null);
   const [delay, setDelay] = useState<number>(0);
@@ -87,261 +90,138 @@ export function ComponentModal({
   const canSubmit = selectedCommand !== null || delay > 0;
 
   return (
-    <Modal
-      onRequestClose={onRequestClose}
-      transparent
-      animationType="none"
+    <SheetModal
       visible={visible}
+      title={initialValue !== null ? "Edit Component" : "Add Component"}
+      close={__onCancel}
+      submitText="Select Action"
+      submit={__onSelect}
+      disabled={!canSubmit}
+      snapPoints={Platform.OS === "ios" ? ["half", "full"] : undefined}
     >
+      {/* Sections: "Left", "Right", "Both", "Delay" */}
+      <Column style={{ paddingHorizontal: 20 }}>
+        <SegmentedControl options={COMPONENT_CATEGORIES} selected={selectedCategory} onSelect={setSelectedCategory} />
+      </Column>
 
-      <ModalBlurBackground>
-        <View
-          style={{
-            width: "88%",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "flex-start",
-            backgroundColor: colorTheme.backgroundSecondaryColor,
-            borderRadius: 10,
-            paddingVertical: 20,
-            paddingHorizontal: 20,
-            rowGap: 10,
-            height: selectedCategory === "Delay" ? "44%" : "48%",
-            minHeight: 400,
-          }}
-        >
-
-
-          <Text
-            style={{
-              color: colorTheme.headerTextColor,
-              fontSize: 24,
-              fontFamily: "IBMPlexSans_700Bold",
-              textAlign: "center"
-            }}
+      {
+        selectedCategory !== "Delay" ? (
+          <FieldGroup
+            style={{ backgroundColor: Platform.OS === "android" ? colorTheme.backgroundPrimaryColor : undefined }}
+            modifiers={Platform.OS === "ios" ? [scrollContentBackground("hidden"), padding({ bottom: -120 })] : undefined}
           >
-            {
-              initialValue !== null ?
-                "Edit Component" :
-                "Add Component"
-            }
-          </Text>
-
-          {/* Sections: "Left", "Right", "Both" */}
-          <InfoPageHeader
-            categories={COMPONENT_CATEGORIES}
-            onSelect={(category) => setSelectedCategory(category)}
-            hiddenBorderColor={colorTheme.backgroundSecondaryColor}
-            initialValue={selectedCategory}
-          />
-
-          <View style={{
-            flex: 1,
-            marginVertical: 10,
-            width: "100%",
-            position: "relative",
-            paddingHorizontal: selectedCategory === "Delay" ? 0 : 10,
-            // paddingTop: 5,
-          }}>
-
-
-            <ScrollView
-              contentContainerStyle={{
-                rowGap: 12,
-                alignItems: "center",
-                justifyContent: "flex-start",
-                width: "100%",
-                paddingHorizontal: 18,
-                flex: selectedCategory === "Delay" ? 1 : 0,
-              }}
-            >
+            <FieldGroup.Section>
               {
-                selectedCategory !== "Delay" ? (
-                  categories[selectedCategory].map((action, i) => (
-                    <>
-                      <Pressable
-                        key={`${action}-${i}`}
-                        onPress={() => { setSelectedCommand(action); setDelay(0); }}
-                        style={{
-                          flexDirection: "row",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                          width: "100%",
-                        }}
-                        hitSlop={15}
-                      >
-                        {({ pressed }) => (
-                          <>
-                            <Text
-                              style={{
-                                fontFamily: "IBMPlexSans_500Medium",
-                                fontSize: 18,
-                                color: pressed ? colorTheme.buttonColor : colorTheme.textColor,
-                              }}
-                            >
-                              {action}
-                            </Text>
-                            <IonIcons name={action === selectedCommand ? "radio-button-on-outline" : "radio-button-off-outline"} color={pressed ? colorTheme.buttonColor : colorTheme.textColor} size={22} style={{ top: 1 }} />
-                          </>
-                        )}
-
-                      </Pressable>
-                      {
-                        i !== (categories[selectedCategory].length - 1) ? (
-                          <View key={typeof action === "string" ? `view-${action}` : `view-${action}`} style={{ width: "100%", height: 1.5, borderRadius: 3, backgroundColor: `${colorTheme.disabledButtonColor}70` }} />
-                        ) : <></>
-                      }
-                    </>
-                  ))
-                ) : (
-                  // Delay entry
-                  <View
-                    style={{
-                      alignItems: "center",
-                      rowGap: 25,
-                      flex: 1,
-                      paddingHorizontal: 10,
-                    }}
+                categories[selectedCategory].map((action) => (
+                  <ListItem
+                    key={action}
+                    onPress={() => { setSelectedCommand(action); setDelay(0); }}
+                    trailing={
+                      Platform.OS === "android" ?
+                        <RadioButton
+                          selected={action === selectedCommand}
+                          onClick={() => { setSelectedCommand(action); setDelay(0); }}
+                          colors={{ selectedColor: colorTheme.headerTextColor, unselectedColor: colorTheme.disabledButtonColor }}
+                        />
+                        : action === selectedCommand ? <Image systemName="checkmark" color={colorTheme.headerTextColor} /> : undefined
+                    }
+                    modifiers={Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor)] : undefined}
+                    colors={{ containerColor: colorTheme.backgroundSecondaryColor }}
                   >
-
-                    <TooltipHeader
-                      tooltipContent={
-                        <Text style={theme.tooltipContainerText}>
-                          Add a delay, specified in milliseconds, between components of a command sequence to achieve your desired, unique timing and style.
-                        </Text>
-                      }
-                      tooltipTitle="Millisecond Delay"
-                      titleStyle={{
-                        fontSize: 21
-                      }}
-                    />
-
-                    <View
-                      style={{
-                        display: "flex",
-                        flexDirection: "row",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        columnGap: 20,
-                        width: "100%",
-                        backgroundColor: `${colorTheme.disabledButtonColor}33`,
-                        borderRadius: 100,
-                        paddingHorizontal: 10,
-                      }}
-                    >
-                      <Pressable
-                        hitSlop={10}
-                        onPress={() => { delay >= 10 ? setDelay((old) => old - 10) : setDelay(0); setSelectedCommand(null); }}
-                      >
-                        {({ pressed }) => (
-                          <IonIcons name="remove" color={pressed ? colorTheme.buttonColor : colorTheme.headerTextColor} size={25} />
-                        )}
-                      </Pressable>
-
-                      <TextInput
-                        keyboardType="number-pad"
-                        maxLength={5}
-                        style={{
-                          flex: 1,
-                          height: 50,
-                          // backgroundColor: colorTheme.backgroundSecondaryColor,
-                          color: colorTheme.textColor,
-                          textAlign: "center",
-                          fontSize: 18,
-                          fontFamily: "IBMPlexSans_500Medium"
-                        }}
-                        value={delay === 0 ? "" : delay.toString()}
-                        textContentType="none"
-                        onChangeText={(text) => {
-                          if (isNaN(parseInt(text)) && text !== "") return;
-                          const parsed = parseInt(text === "" ? "0" : text);
-                          setDelay(parsed > MAX_CUSTOM_CMD_DELAY_MS ? MAX_CUSTOM_CMD_DELAY_MS : parsed);
-                          setSelectedCommand(null);
-                        }}
-                        placeholder="Enter Delay"
-                        placeholderTextColor={colorTheme.disabledButtonColor}
-                      />
-
-                      <Pressable
-                        hitSlop={10}
-                        onPress={() => { delay <= (MAX_CUSTOM_CMD_DELAY_MS - 10) ? setDelay((old) => old + 10) : setDelay(MAX_CUSTOM_CMD_DELAY_MS); setSelectedCommand(null); }}
-                      >
-                        {({ pressed }) => (
-                          <IonIcons name="add" color={pressed ? colorTheme.buttonColor : colorTheme.headerTextColor} size={25} />
-                        )}
-                      </Pressable>
-
-                    </View>
-                  </View>
-                )
+                    {action}
+                  </ListItem>
+                ))
               }
-            </ScrollView>
+            </FieldGroup.Section>
 
-          </View>
-
-          <View style={{
-            width: "100%",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "flex-start",
-            rowGap: 8,
-            marginBottom: 10,
-          }}>
-            <Pressable
-              style={({ pressed }) => ({
-                backgroundColor: !canSubmit ? colorTheme.disabledButtonColor : pressed ? colorTheme.backgroundPrimaryColor : colorTheme.buttonColor,
-                width: "60%",
-                paddingHorizontal: 18,
-                paddingVertical: 6,
-                borderRadius: 20,
-                boxShadow: "0 2px 4px rgba(0, 0, 0, 0.2)"
-              })}
-              disabled={!canSubmit}
-              onPress={__onSelect}
+            {
+              Platform.OS === "ios" &&
+              <FieldGroup.Section>
+                <FieldGroup.SectionFooter>
+                  <Spacer modifiers={[frame({ height: 100 })]} />
+                </FieldGroup.SectionFooter>
+              </FieldGroup.Section>
+            }
+          </FieldGroup>
+        ) : (
+          // Delay entry
+          <Column spacing={12} style={{ paddingHorizontal: 20 }} modifiers={Platform.OS === "ios" ? [frame({ maxHeight: Infinity, alignment: "top" })] : undefined}>
+            <Text
+              textStyle={Platform.OS === "android" ? { fontSize: 16, fontWeight: "500", color: colorTheme.headerTextColor } : undefined}
+              modifiers={Platform.OS === "ios" ? [font({ textStyle: "headline" }), foregroundStyle(colorTheme.headerTextColor)] : undefined}
             >
-              {({ pressed }) =>
-                <Text
+              Millisecond Delay
+            </Text>
+
+            <RNHostView matchContents={{ vertical: true }}>
+              <View
+                style={{
+                  display: "flex",
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  columnGap: 20,
+                  width: "100%",
+                  backgroundColor: colorTheme.backgroundSecondaryColor,
+                  borderRadius: 100,
+                  paddingHorizontal: 16,
+                }}
+              >
+                <Pressable
+                  hitSlop={10}
+                  onPress={() => { delay >= 10 ? setDelay((old) => old - 10) : setDelay(0); setSelectedCommand(null); }}
+                >
+                  {({ pressed }) => (
+                    Platform.OS === "ios" ?
+                      <SymbolView name="minus" tintColor={pressed ? colorTheme.buttonColor : colorTheme.headerTextColor} size={20} />
+                      : <IonIcons name="remove" color={pressed ? colorTheme.buttonColor : colorTheme.headerTextColor} size={25} />
+                  )}
+                </Pressable>
+
+                <TextInput
+                  keyboardType="number-pad"
+                  maxLength={5}
                   style={{
+                    flex: 1,
+                    height: 50,
+                    color: colorTheme.textColor,
                     textAlign: "center",
                     fontSize: 18,
-                    fontFamily: "IBMPlexSans_500Medium",
-                    color: colorTheme.headerTextColor,
                   }}
-                >
-                  Select Action
-                </Text>
-              }
-            </Pressable>
+                  value={delay === 0 ? "" : delay.toString()}
+                  textContentType="none"
+                  onChangeText={(text) => {
+                    if (isNaN(parseInt(text)) && text !== "") return;
+                    const parsed = parseInt(text === "" ? "0" : text);
+                    setDelay(parsed > MAX_CUSTOM_CMD_DELAY_MS ? MAX_CUSTOM_CMD_DELAY_MS : parsed);
+                    setSelectedCommand(null);
+                  }}
+                  placeholder="Enter Delay"
+                  placeholderTextColor={colorTheme.disabledButtonColor}
+                />
 
-            <Pressable
-              onPress={() => __onCancel()}
+                <Pressable
+                  hitSlop={10}
+                  onPress={() => { delay <= (MAX_CUSTOM_CMD_DELAY_MS - 10) ? setDelay((old) => old + 10) : setDelay(MAX_CUSTOM_CMD_DELAY_MS); setSelectedCommand(null); }}
+                >
+                  {({ pressed }) => (
+                    Platform.OS === "ios" ?
+                      <SymbolView name="plus" tintColor={pressed ? colorTheme.buttonColor : colorTheme.headerTextColor} size={20} />
+                      : <IonIcons name="add" color={pressed ? colorTheme.buttonColor : colorTheme.headerTextColor} size={25} />
+                  )}
+                </Pressable>
+              </View>
+            </RNHostView>
+
+            <Text
+              textStyle={Platform.OS === "android" ? { fontSize: 14, color: `${colorTheme.textColor}B3` } : undefined}
+              modifiers={Platform.OS === "ios" ? [font({ textStyle: "footnote" }), foregroundStyle({ type: "hierarchical", style: "secondary" })] : undefined}
             >
-              {({ pressed }) =>
-                <Text
-                  style={{
-                    textAlign: "center",
-                    fontSize: 18,
-                    fontFamily: "IBMPlexSans_500Medium",
-                    color: pressed ? colorTheme.buttonColor : colorTheme.headerTextColor,
-                    textDecorationLine: "underline"
-                  }}
-                >
-                  Cancel
-                </Text>
-              }
-            </Pressable>
-          </View>
-
-
-
-
-        </View>
-
-        {/* </View> */}
-      </ModalBlurBackground>
-
-    </Modal >
+              Add a delay, specified in milliseconds, between components of a command sequence to achieve your desired, unique timing and style.
+            </Text>
+          </Column>
+        )
+      }
+    </SheetModal>
   )
-}
+}

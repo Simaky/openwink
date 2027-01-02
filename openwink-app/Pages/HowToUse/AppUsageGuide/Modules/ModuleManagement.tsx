@@ -1,6 +1,5 @@
-import { Text } from "react-native";
+import { Image, Platform, Text } from "react-native";
 import { AccordionDropdown } from "../../../../Components";
-import { ConfirmationPanelSVG, ModuleManagementSVG } from "../../../../Components/SVG";
 import { useColorTheme } from "../../../../hooks/useColorTheme";
 
 export function ModuleManagement() {
@@ -14,7 +13,6 @@ export function ModuleManagement() {
           <Text
             style={{
               color: `${colorTheme.headerTextColor}99`,
-              fontFamily: "IBMPlexSans_400Regular",
               width: "100%",
               textAlign: "left",
               fontSize: 15,
@@ -23,12 +21,21 @@ export function ModuleManagement() {
             There are three major management settings located in "Module Settings": one non-destructive action and two permanent, non-reversible actions.
           </Text>
 
-          <ModuleManagementSVG />
+          {
+            Platform.OS === "android" ?
+              <Image
+                source={require("../../../../assets/help/android/ModuleManagement.png")}
+                style={{ width: "100%", height: undefined, aspectRatio: 720 / 476, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
+              />
+              : <Image
+                source={require("../../../../assets/help/ios/ModuleManagement.png")}
+                style={{ width: "100%", minWidth: 240, height: undefined, aspectRatio: 720 / 454, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
+              />
+          }
 
           <Text
             style={{
               color: `${colorTheme.headerTextColor}99`,
-              fontFamily: "IBMPlexSans_400Regular",
               width: "90%",
               textAlign: "left",
               fontSize: 13,
@@ -40,7 +47,6 @@ export function ModuleManagement() {
           <Text
             style={{
               color: `${colorTheme.headerTextColor}99`,
-              fontFamily: "IBMPlexSans_400Regular",
               width: "90%",
               textAlign: "left",
               fontSize: 13,
@@ -52,7 +58,6 @@ export function ModuleManagement() {
           <Text
             style={{
               color: `${colorTheme.headerTextColor}99`,
-              fontFamily: "IBMPlexSans_400Regular",
               width: "90%",
               textAlign: "left",
               fontSize: 13,
@@ -62,12 +67,21 @@ export function ModuleManagement() {
           </Text>
 
 
-          <ConfirmationPanelSVG />
+          {
+            Platform.OS === "android" ?
+              <Image
+                source={require("../../../../assets/help/android/ConfirmationPanel.png")}
+                style={{ width: "100%", height: undefined, aspectRatio: 720 / 441, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
+              />
+              : <Image
+                source={require("../../../../assets/help/ios/ConfirmationPanel.png")}
+                style={{ width: "100%", minWidth: 240, height: undefined, aspectRatio: 720 / 430, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
+              />
+          }
 
           <Text
             style={{
               color: `${colorTheme.headerTextColor}99`,
-              fontFamily: "IBMPlexSans_400Regular",
               width: "100%",
               textAlign: "left",
               fontSize: 15,

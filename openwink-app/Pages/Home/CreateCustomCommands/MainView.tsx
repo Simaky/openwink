@@ -1,12 +1,11 @@
 import { useCallback, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
-import IonIcons from "@expo/vector-icons/Ionicons";
-import { useFocusEffect, useRoute } from "@react-navigation/native";
+import { View } from "react-native";
+import { useFocusEffect } from "@react-navigation/native";
 
 import { DefaultCommandValueEnglish } from "../../../helper/Constants";
 import { AUX_ID, AuxButtonStore, CustomCommandStore, CustomOEMButtonStore } from "../../../Storage";
 import { useColorTheme } from "../../../hooks/useColorTheme";
-import { HeaderWithBackButton, SearchBarFilter, CustomCommand } from "../../../Components";
+import { IconButton, List, Row, SearchBarFilter, Section, ThemeHost } from "../../../Components";
 import { ModifyType } from "./ModifyView";
 import { CommandOutput } from "../../../helper/Types";
 import { useBleMonitor } from "../../../Providers/BleMonitorProvider";
@@ -21,9 +20,6 @@ const FILTERS = ["Delay", ...DefaultCommandValueEnglish] as const;
 export function MainView({ setModifyType, setEditCommandName }: IMainViewProps) {
   const { theme, colorTheme } = useColorTheme();
   const { setAux1Action, setAux2Action } = useBleMonitor();
-  const route = useRoute();
-  //@ts-ignore
-  const { back } = route.params;
   const [customCommands, setCustomCommands] = useState([] as CommandOutput[]);
   const [filteredCommands, setFilteredCommands] = useState([] as CommandOutput[]);
 
@@ -72,119 +68,89 @@ export function MainView({ setModifyType, setEditCommandName }: IMainViewProps) 
   }, []));
 
   return (
-    <View style={theme.container}>
+    <View style={{ flex: 1, backgroundColor: colorTheme.backgroundPrimaryColor }}>
 
-      <HeaderWithBackButton
-        backText={back}
-        headerText="View Commands"
-        headerTextStyle={{ ...theme.settingsHeaderText, fontSize: 28 }}
-      />
-
-      <View style={{
-        width: "100%",
-        flex: 1,
-        display: "flex",
-        flexDirection: "column",
+      <View style={[theme.screenInset, {
+        flexDirection: "row",
         alignItems: "center",
-        justifyContent: "flex-start",
-        rowGap: 20,
-      }}>
+        columnGap: 10,
+        marginTop: 10,
+        zIndex: 1,
+      }]}>
 
-        <View style={{
-          width: "85%",
-          display: "flex",
-          flexDirection: "row",
-          alignItems: "center",
-          paddingHorizontal: 5,
-          columnGap: 10,
-          marginTop: 10,
-        }}>
-
-          <Pressable
-            hitSlop={10}
+        <ThemeHost matchContents>
+          <IconButton
+            icon="add"
+            label="Create Command"
+            large
             onPress={() => { setEditCommandName(""); setModifyType(ModifyType.CREATE); }}
-          >
-            {
-              ({ pressed }) =>
-                <IonIcons name="add" size={27} color={pressed ? colorTheme.buttonColor : colorTheme.headerTextColor} />
-            }
-          </Pressable>
-          <SearchBarFilter
-            useFilters
-            searchFilterKey="name"
-            filterTitleText="Filter by Command Type"
-            filters={FILTERS}
-            filterFn={({ filterType, itemsToFilter, selectedFilters }) => {
-              if (selectedFilters.length < 1) return itemsToFilter;
-
-              const filteredItems: CommandOutput[] = [];
-              for (const cmd of itemsToFilter) {
-                if (!cmd.command) continue;
-
-                const mappedCommands = cmd.command.map(c => c.delay ? "Delay" : (DefaultCommandValueEnglish[c.transmitValue! - 1]));
-
-                if (filterType === "inclusive") {
-                  for (const filter of selectedFilters) {
-                    if (mappedCommands.includes(filter)) {
-                      filteredItems.push(cmd);
-                      break;
-                    }
-                  }
-                } else {
-                  let includesAll = false;
-                  for (let i = 0; i < selectedFilters.length; i++) {
-                    const filter = selectedFilters[i];
-                    if (!mappedCommands.includes(filter)) break;
-                    if (i === selectedFilters.length - 1) includesAll = true;
-                  }
-
-                  if (includesAll) filteredItems.push(cmd);
-                }
-              }
-              return filteredItems;
-            }}
-            filterables={customCommands}
-            onFilteredItemsUpdate={(filteredItems) => setFilteredCommands(filteredItems)}
-            onFilterTextChange={(filterText) => { }}
-            onFiltersChange={(selectedFilters) => { }}
-            placeholderText="Find command by name..."
           />
-        </View>
+        </ThemeHost>
+        <SearchBarFilter
+          useFilters
+          searchFilterKey="name"
+          filterTitleText="Filter by Command Type"
+          filters={FILTERS}
+          filterFn={({ filterType, itemsToFilter, selectedFilters }) => {
+            if (selectedFilters.length < 1) return itemsToFilter;
 
-        <View style={{
-          flex: 1,
-          width: "100%",
-        }}>
-          <ScrollView
-            style={{ width: "100%", flex: 1 }}
-            contentContainerStyle={{
-              width: "100%",
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              justifyContent: "flex-start",
-              rowGap: 14,
-              paddingBottom: 20,
-            }}
-            showsVerticalScrollIndicator={false}
-          >
-            {
-              filteredCommands.length > 0 ?
-                filteredCommands.map(command => (
-                  <CustomCommand
-                    command={command}
-                    onEdit={() => { setModifyType(ModifyType.EDIT); setEditCommandName(command.name); }}
-                    onDelete={() => handleDeleteCommand(command.name)}
-                    key={command.name}
-                  />
-                ))
-                : <Text style={{ color: colorTheme.headerTextColor, fontSize: 22, fontFamily: "IBMPlexSans_700Bold" }}>
-                  No Commands Found
-                </Text>
+            const filteredItems: CommandOutput[] = [];
+            for (const cmd of itemsToFilter) {
+              if (!cmd.command) continue;
+
+              const mappedCommands = cmd.command.map(c => c.delay ? "Delay" : (DefaultCommandValueEnglish[c.transmitValue! - 1]));
+
+              if (filterType === "inclusive") {
+                for (const filter of selectedFilters) {
+                  if (mappedCommands.includes(filter)) {
+                    filteredItems.push(cmd);
+                    break;
+                  }
+                }
+              } else {
+                let includesAll = false;
+                for (let i = 0; i < selectedFilters.length; i++) {
+                  const filter = selectedFilters[i];
+                  if (!mappedCommands.includes(filter)) break;
+                  if (i === selectedFilters.length - 1) includesAll = true;
+                }
+
+                if (includesAll) filteredItems.push(cmd);
+              }
             }
-          </ScrollView>
-        </View>
+            return filteredItems;
+          }}
+          filterables={customCommands}
+          onFilteredItemsUpdate={(filteredItems) => setFilteredCommands(filteredItems)}
+          onFilterTextChange={(filterText) => { }}
+          onFiltersChange={(selectedFilters) => { }}
+          placeholderText="Find command by name..."
+        />
       </View>
+
+      <List>
+        <Section>
+          {
+            filteredCommands.length > 0 ?
+              filteredCommands.map(command => (
+                <Row key={command.name} title={command.name}>
+                  <IconButton
+                    icon="create-outline"
+                    label="Edit"
+                    onPress={() => { setModifyType(ModifyType.EDIT); setEditCommandName(command.name); }}
+                  />
+                  <IconButton
+                    icon="trash-outline"
+                    label="Delete"
+                    destructive
+                    onPress={() => handleDeleteCommand(command.name)}
+                  />
+                </Row>
+              ))
+              : <Row title="No Commands Found" />
+          }
+        </Section>
+      </List>
     </View>
   )
 

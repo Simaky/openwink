@@ -1,6 +1,11 @@
-import React, { useState } from "react";
-import { View, Text, Pressable } from "react-native";
+import React, { useEffect, useState } from "react";
+import { ImageSourcePropType, Platform, View } from "react-native";
 import IonIcons from "@expo/vector-icons/Ionicons";
+import { RNHostView, Text } from "@expo/ui";
+import { DisclosureGroup, VStack } from "@expo/ui/swift-ui";
+import { listRowBackground, listRowInsets } from "@expo/ui/swift-ui/modifiers";
+import { AnimatedVisibility, Column, EnterTransition, ExitTransition, Icon, ListItem } from "@expo/ui/jetpack-compose";
+import { clickable, fillMaxWidth, padding, rotate } from "@expo/ui/jetpack-compose/modifiers";
 
 import { useColorTheme } from "../hooks/useColorTheme";
 
@@ -15,72 +20,69 @@ export function AccordionDropdown({
 }: IAccordionDropdownProps) {
 
   const [open, setOpen] = useState(false);
+  const [chevron, setChevron] = useState(null as ImageSourcePropType | null);
   const { colorTheme } = useColorTheme();
 
-  return (
-    <View
-      style={{
-        width: "100%",
-        padding: 10,
-        paddingHorizontal: 16,
-        paddingBottom: open ? 20 : 10,
-        borderRadius: 7,
-        backgroundColor: colorTheme.backgroundSecondaryColor,
-        rowGap: 15,
-        alignItems: "center",
-      }}
-    >
-      <Pressable
-        onPress={() => setOpen((open) => !open)}
-        hitSlop={5}
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    IonIcons.getImageSource("chevron-down-outline", 20, colorTheme.headerTextColor).then((icon) => setChevron(icon as ImageSourcePropType));
+  }, []);
+
+  const content = (
+    <RNHostView matchContents={{ vertical: true }}>
+      <View
         style={{
-          flexDirection: "row",
+          width: "100%",
+          paddingVertical: 8,
+          rowGap: 15,
           alignItems: "center",
-          justifyContent: "space-between",
-          width: "100%"
-        }}>
+        }}
+      >
+        {dropdown}
+      </View>
+    </RNHostView>
+  );
 
-        {
-          ({ pressed }) => (
-            <>
-              <Text
-                style={{
-                  fontFamily: "IBMPlexSans_500Medium",
-                  fontSize: 18,
-                  color: pressed ? colorTheme.buttonColor : colorTheme.headerTextColor,
-                  width: "90%",
-                }}
-              >
-                {headerText}
-              </Text>
-
-
-              <IonIcons style={{ marginTop: 2, }} name={open ? "chevron-collapse-outline" : "chevron-expand-outline"} color={pressed ? colorTheme.buttonColor : colorTheme.textColor} size={25} />
-            </>
-          )
-
-        }
-      </Pressable>
-      {/* </View> */}
-
-      {
-        open ? (
-          <>
-            <View style={{
-              width: "100%",
-              height: 1.75,
-              borderRadius: 10,
-              backgroundColor: `${colorTheme.backgroundPrimaryColor}80`,
-            }}>
-            </View>
-            {dropdown}
-          </>
-        ) :
-          <></>
-      }
-      {/* } */}
-
-    </View >
+  return Platform.OS === "ios" ? (
+    <DisclosureGroup
+      isExpanded={open}
+      onIsExpandedChange={setOpen}
+      modifiers={[listRowBackground(colorTheme.backgroundSecondaryColor)]}
+    >
+      <DisclosureGroup.Label>
+        <Text>{headerText}</Text>
+      </DisclosureGroup.Label>
+      {/* always mounted so swiftui already knows the height when it animates open */}
+      <VStack modifiers={[listRowInsets({ top: 12, leading: 0, bottom: 12, trailing: 20 })]}>
+        {content}
+      </VStack>
+    </DisclosureGroup>
+  ) : (
+    <Column modifiers={[fillMaxWidth()]}>
+      <ListItem
+        colors={{ containerColor: "transparent" }}
+        modifiers={[clickable(() => setOpen((open) => !open))]}
+      >
+        <ListItem.HeadlineContent>
+          <Text>{headerText}</Text>
+        </ListItem.HeadlineContent>
+        <ListItem.TrailingContent>
+          {
+            chevron &&
+            <Icon source={chevron} tint={colorTheme.headerTextColor} size={20} modifiers={[rotate(open ? 180 : 0)]} />
+          }
+        </ListItem.TrailingContent>
+      </ListItem>
+      <AnimatedVisibility
+        visible={open}
+        enterTransition={EnterTransition.expandVertically().plus(EnterTransition.fadeIn())}
+        exitTransition={ExitTransition.shrinkVertically().plus(ExitTransition.fadeOut())}
+      >
+        <Column modifiers={[fillMaxWidth(), padding(16, 0, 16, 8)]}>
+          {content}
+        </Column>
+      </AnimatedVisibility>
+    </Column>
   )
 
 }

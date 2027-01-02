@@ -1,15 +1,16 @@
-import { Modal, Pressable, Text, View } from "react-native";
+import { Platform } from "react-native";
 import { useColorTheme } from "../../../hooks/useColorTheme";
 import { ApplyType, SettingsPresetsStore } from "../../../Storage/SettingsPresetsStore";
-import { ModalBlurBackground } from "../../../Components";
-import ToggleSwitch from "toggle-switch-react-native";
 import { useState } from "react";
-import Tooltip from "react-native-walkthrough-tooltip";
-import IonIcons from "@expo/vector-icons/Ionicons";
 import Toast from "react-native-toast-message";
+import { ListItem, Switch, Text } from "@expo/ui";
+import { clip, fillMaxWidth, Shapes } from "@expo/ui/jetpack-compose/modifiers";
+import { background, font, foregroundStyle, padding, shapes } from "@expo/ui/swift-ui/modifiers";
+import { Text as SwiftText } from "@expo/ui/swift-ui";
 import { useBleConnection } from "../../../Providers/BleConnectionProvider";
 import { useBleMonitor } from "../../../Providers/BleMonitorProvider";
 import { getDevicePasskey } from "../../../helper/Functions";
+import { SheetModal } from "../../../Components";
 
 interface IApplyConfirmationModal {
   visible: boolean;
@@ -19,13 +20,12 @@ interface IApplyConfirmationModal {
 
 export const ApplyConfirmationModal = (props: IApplyConfirmationModal) => {
 
-  const { colorTheme, theme, refreshTheme } = useColorTheme();
+  const { colorTheme, refreshTheme } = useColorTheme();
 
   const { updateProfile, disconnect, isConnected, mac, refreshConnection } = useBleConnection();
   const { refreshMonitorStatus } = useBleMonitor();
 
   const [applyAsNew, setApplyAsNew] = useState(false);
-  const [applyTooltipOpen, setApplyTooltipOpen] = useState(false);
 
   const applyPreset = async (type: ApplyType) => {
     const preset = SettingsPresetsStore.getPreset(props.presetName);
@@ -73,139 +73,38 @@ export const ApplyConfirmationModal = (props: IApplyConfirmationModal) => {
     }
   }
 
+  const apply = () => applyPreset(applyAsNew ? ApplyType.AS_NEW_DEVICE : ApplyType.AS_OLD_DEVICE);
+  const cancel = () => { setApplyAsNew(false); props.close(); };
+
   return (
-    <Modal
-      transparent
-      animationType="fade"
+    <SheetModal
       visible={props.visible}
-      onRequestClose={props.close}
+      title={`Apply Profile '${props.presetName}'`}
+      close={cancel}
+      submitText="Apply Profile"
+      submit={apply}
+      padded
     >
-      <ModalBlurBackground>
-        <View
-          style={{
-            width: "85%",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "flex-start",
-            backgroundColor: colorTheme.backgroundSecondaryColor,
-            borderRadius: 10,
-            paddingVertical: 10,
-            paddingHorizontal: 20,
-            rowGap: 10
-          }}
-        >
-          <Text
-            style={{
-              color: colorTheme.headerTextColor,
-              fontSize: 24,
-              fontFamily: "IBMPlexSans_700Bold",
-              textAlign: "center"
-            }}
-          >
-            Apply Profile '{props.presetName}'
+      <ListItem
+        trailing={<Switch value={applyAsNew} onValueChange={(isOn) => setApplyAsNew(isOn)} />}
+        supportingText={Platform.OS === "android" ?
+          <Text textStyle={{ fontSize: 14, color: `${colorTheme.textColor}99` }}>
+            If enabled, applying the settings profile will apply the Bluetooth pairing info stored in the profile. This is useful when switching between profiles for different modules. If disabled, applying the settings profile will keep the current Bluetooth pairing info.
           </Text>
+          : undefined
+        }
+        colors={{ containerColor: colorTheme.backgroundSecondaryColor }}
+        modifiers={Platform.OS === "android" ? [fillMaxWidth(), clip(Shapes.RoundedCorner(16))] : [padding({ all: 16 }), background(colorTheme.backgroundSecondaryColor, shapes.roundedRectangle({ cornerRadius: 20 }))]}
+      >
+        Apply Pairing Info
+      </ListItem>
 
-          <View style={[theme.mainLongButtonPressableContainer, { backgroundColor: undefined, padding: 0 }]}>
-            <View style={theme.mainLongButtonPressableView}>
-              <Text style={theme.mainLongButtonPressableText}>
-                Apply Pairing Info
-              </Text>
-              <Tooltip
-                isVisible={applyTooltipOpen}
-                onClose={() => setApplyTooltipOpen(false)}
-                content={
-                  <Text style={theme.tooltipContainerText}>
-                    If enabled, applying the settings profile will apply the Bluetooth pairing info stored in the profile. This is useful when switching between profiles for different modules. If disabled, applying the settings profile will keep the current Bluetooth pairing info.
-                  </Text>
-                }
-                closeOnBackgroundInteraction
-                closeOnContentInteraction
-                placement="bottom"
-                contentStyle={theme.tooltipContainer}
-              >
-                <Pressable
-                  hitSlop={20}
-                  onPress={() => setApplyTooltipOpen(true)}
-                >
-                  {
-                    ({ pressed }) => (
-                      <IonIcons style={{ marginTop: 2 }} color={pressed ? colorTheme.buttonColor : colorTheme.headerTextColor} size={22} name="help-circle-outline" />
-                    )
-                  }
-                </Pressable>
-              </Tooltip>
-            </View>
-
-            <View style={theme.mainLongButtonPressableIcon}>
-              <ToggleSwitch
-                onColor={colorTheme.buttonColor}
-                offColor={colorTheme.disabledButtonColor}
-                isOn={applyAsNew}
-                size="medium"
-                hitSlop={10}
-                circleColor={colorTheme.buttonTextColor}
-                onToggle={(isOn) => { setApplyAsNew(isOn) }}
-              />
-            </View>
-          </View>
-
-
-          <View style={{
-            width: "100%",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "flex-start",
-            rowGap: 8,
-            marginBottom: 10,
-          }}>
-            <Pressable
-              style={({ pressed }) => ({
-                backgroundColor: pressed ? colorTheme.backgroundPrimaryColor : colorTheme.buttonColor,
-                width: "60%",
-                paddingHorizontal: 18,
-                paddingVertical: 6,
-                borderRadius: 20,
-                boxShadow: "0 2px 4px rgba(0, 0, 0, 0.2)"
-              })}
-              onPress={() => applyPreset(applyAsNew ? ApplyType.AS_NEW_DEVICE : ApplyType.AS_OLD_DEVICE)}
-            >
-              {({ pressed }) =>
-                <Text
-                  style={{
-                    textAlign: "center",
-                    fontSize: 18,
-                    fontFamily: "IBMPlexSans_500Medium",
-                    color: colorTheme.headerTextColor,
-                  }}
-                >
-                  Apply Profile
-                </Text>
-              }
-            </Pressable>
-
-            <Pressable
-              onPress={() => { setApplyAsNew(false); props.close(); }}
-            >
-              {({ pressed }) =>
-                <Text
-                  style={{
-                    textAlign: "center",
-                    fontSize: 18,
-                    fontFamily: "IBMPlexSans_500Medium",
-                    color: pressed ? colorTheme.buttonColor : colorTheme.headerTextColor,
-                    textDecorationLine: "underline"
-                  }}
-                >
-                  Cancel
-                </Text>
-              }
-            </Pressable>
-          </View>
-
-        </View>
-      </ModalBlurBackground>
-    </Modal>
+      {
+        Platform.OS === "ios" &&
+        <SwiftText modifiers={[font({ textStyle: "footnote" }), foregroundStyle({ type: "hierarchical", style: "secondary" }), padding({ horizontal: 16 })]}>
+          If enabled, applying the settings profile will apply the Bluetooth pairing info stored in the profile. This is useful when switching between profiles for different modules. If disabled, applying the settings profile will keep the current Bluetooth pairing info.
+        </SwiftText>
+      }
+    </SheetModal>
   )
 }

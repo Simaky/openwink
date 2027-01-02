@@ -1,17 +1,18 @@
-import { Fragment, useCallback, useEffect, useState } from "react";
-import { Modal, Pressable, Text, View } from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import { Platform } from "react-native";
 import IonIcons from "@expo/vector-icons/Ionicons";
-import { ScrollView } from "react-native-gesture-handler";
+import { Button, FieldGroup, ListItem, RNHostView, Row, ScrollView, Switch, Text } from "@expo/ui";
+import { FilterChip } from "@expo/ui/jetpack-compose";
+import { weight } from "@expo/ui/jetpack-compose/modifiers";
+import { buttonStyle, foregroundStyle, frame, listRowBackground, padding, scrollClipDisabled, scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
+import { Image, Spacer } from "@expo/ui/swift-ui";
 
 import { ButtonBehaviors, CommandOutput, CustomButtonAction } from "../helper/Types";
 import { useColorTheme } from "../hooks/useColorTheme";
 import { CustomButtonFrequencyStore, CustomCommandStore, CustomOEMButtonStore } from "../Storage";
-import { ModalBlurBackground } from "./ModalBlurBackground";
 import { buttonBehaviorMap, countToEnglish } from "../helper/Constants";
-import { InfoPageHeader } from "./InfoPageHeader";
-import LinearGradient from "react-native-linear-gradient";
-import Tooltip from "react-native-walkthrough-tooltip";
-import ToggleSwitch from "toggle-switch-react-native";
+import { SheetModal } from "./SheetModal";
+
 
 
 type CustomButtonActionModalProps = {
@@ -25,13 +26,12 @@ type CustomButtonActionModalProps = {
 const MODAL_CATEGORIES = ["Frequently Used", "Left", "Right", "Both", "Macros"] as const;
 
 export function CustomButtonActionModal(props: CustomButtonActionModalProps) {
-  const { colorTheme, theme } = useColorTheme();
+  const { colorTheme } = useColorTheme();
 
   const [selectedAction, setSelectedAction] = useState(null as null | Exclude<ButtonBehaviors, "Default Behavior"> | CommandOutput);
   const [selectedCategory, setSelectedCategory] = useState("" as typeof MODAL_CATEGORIES[number]);
   const [filteredActions, setFilteredActions] = useState(null as null | (Exclude<ButtonBehaviors, "Default Behavior"> | CommandOutput)[]);
   const [macroLoop, setMacroLoop] = useState(false);
-  const [macroLoopTooltipOpen, setMacroLoopTooltipOpen] = useState(false);
 
   const canSave = selectedAction !== null;
 
@@ -141,272 +141,112 @@ export function CustomButtonActionModal(props: CustomButtonActionModalProps) {
   }, [selectedAction, macroLoop, props.action.presses, props.update, props.close]);
 
   return (
-    <Modal
-      transparent
-      animationType="fade"
+    <SheetModal
       visible={props.visible}
-      onRequestClose={props.close}
+      title={`${props.modalType === "edit" ? "Editing" : "Creating"} ${countToEnglish[props.action.presses]}`}
+      close={props.close}
+      submitText="Apply Action"
+      submit={saveAction}
+      disabled={!canSave}
+      snapPoints={Platform.OS === "android" ? ["full"] : ["half", "full"]}
     >
-      <ModalBlurBackground>
-        <View
-          style={{
-            width: "88%",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "flex-start",
-            backgroundColor: colorTheme.backgroundSecondaryColor,
-            borderRadius: 10,
-            paddingVertical: 10,
-            paddingHorizontal: 20,
-            rowGap: 10,
-            height: "52%",
-          }}
-        >
-          <Text
-            style={{
-              color: colorTheme.headerTextColor,
-              fontSize: 24,
-              fontFamily: "IBMPlexSans_700Bold",
-              textAlign: "center",
-              marginBottom: 15,
-            }}
-          >
+      {/* Sections: "Frequently Used", "Left", "Right", "Both", and "Macro/Custom" ??? */}
+      <ScrollView direction="horizontal" showsIndicators={false} modifiers={Platform.OS === "ios" ? [scrollClipDisabled()] : undefined}>
+        <Row spacing={8} style={{ paddingHorizontal: 20 }}>
+          {
+            MODAL_CATEGORIES.map((category) => Platform.OS === "android" ? (
+              <FilterChip
+                key={category}
+                selected={category === selectedCategory}
+                onClick={() => setSelectedCategory(category)}
+                colors={{
+                  containerColor: colorTheme.backgroundPrimaryColor,
+                  labelColor: colorTheme.headerTextColor,
+                  selectedContainerColor: colorTheme.buttonColor,
+                  selectedLabelColor: colorTheme.buttonTextColor,
+                  selectedLeadingIconColor: colorTheme.buttonTextColor,
+                }}
+              >
+                <FilterChip.Label>
+                  <Text>{category}</Text>
+                </FilterChip.Label>
+              </FilterChip>
+            ) : (
+              <Button
+                key={category}
+                modifiers={[buttonStyle(category === selectedCategory ? "glassProminent" : "glass")]}
+                onPress={() => setSelectedCategory(category)}
+              >
+                <Text modifiers={[foregroundStyle(category === selectedCategory ? colorTheme.buttonTextColor : colorTheme.headerTextColor)]}>{category}</Text>
+              </Button>
+            ))
+          }
+        </Row>
+      </ScrollView>
 
-            {
-              props.modalType === "edit" ?
-                "Editing" :
-                "Creating"
-            } {countToEnglish[props.action.presses]}
-
-          </Text>
-
-          {/* Sections: "Frequently Used", "Left", "Right", "Both", and "Macro/Custom" ??? */}
-          <InfoPageHeader
-            categories={MODAL_CATEGORIES}
-            onSelect={(category) => setSelectedCategory(category)}
-            hiddenBorderColor={colorTheme.backgroundSecondaryColor}
-            initialValue={selectedCategory}
-          />
-
-          <View style={{
-            flex: 1,
-            marginVertical: 10,
-            width: "95%",
-            paddingHorizontal: 10,
-            paddingTop: 5,
-          }}>
-
-
-            {
-              selectedCategory === "Macros" ? (
-                <View style={[theme.mainLongButtonPressableContainer, { backgroundColor: undefined, padding: 0, margin: 0, marginTop: -10, marginBottom: 10, }]}>
-                  <View style={theme.mainLongButtonPressableView}>
-                    <Text style={theme.mainLongButtonPressableText}>
-                      Macro Loop {macroLoop ? "Enabled" : "Disabled"}
-                    </Text>
-
-                    <Tooltip
-                      isVisible={macroLoopTooltipOpen}
-                      onClose={() => setMacroLoopTooltipOpen(false)}
-                      content={
-                        <Text style={theme.tooltipContainerText}>
-                          Macro Loop mode is useful for continuous operation at meets or in similar situations. If enabled, when the button action is executed, the macro will run continuously until canceled by an additional button press.{"\n\n"}
-                          Loop mode is only compatible with custom macros.
-                        </Text>
-                      }
-                      closeOnBackgroundInteraction
-                      closeOnContentInteraction
-                      placement="bottom"
-                      contentStyle={theme.tooltipContainer}
-                    >
-                      <Pressable
-                        hitSlop={20}
-                        onPress={() => setMacroLoopTooltipOpen(true)}
-                      >
-                        {
-                          ({ pressed }) => (
-                            <IonIcons style={theme.tooltipIcon} color={pressed ? colorTheme.buttonColor : colorTheme.headerTextColor} size={22} name="help-circle-outline" />
-                          )
-                        }
-                      </Pressable>
-                    </Tooltip>
-                  </View>
-
-                  <View style={theme.mainLongButtonPressableIcon}>
-                    <ToggleSwitch
-                      disabled={typeof selectedAction === "string"}
-                      onColor={typeof selectedAction === "string" ? colorTheme.disabledButtonColor : colorTheme.buttonColor}
-                      offColor={colorTheme.disabledButtonColor}
-                      isOn={macroLoop}
-                      size="medium"
-                      hitSlop={10}
-                      circleColor={colorTheme.buttonTextColor}
-                      onToggle={(isOn) => setMacroLoop(isOn)}
-                      labelStyle={theme.mainLongButtonPressableIcon}
-                    />
-                  </View>
-
-                </View>
-              ) : <></>
-            }
-
-
-            <LinearGradient
-              start={{ x: 0, y: 1 }}
-              end={{ x: 0, y: 0 }}
-              colors={[colorTheme.backgroundSecondaryColor, "transparent"]}
-              style={{
-                position: "absolute",
-                left: 0,
-                bottom: 0,
-                height: 10,
-                width: "100%",
-                zIndex: 1000,
-              }}
-              pointerEvents="none"
-            />
-
-            <ScrollView
-              contentContainerStyle={{
-                rowGap: 12,
-                alignItems: "center",
-                justifyContent: "flex-start",
-                width: "100%",
-                paddingHorizontal: 18,
-              }}
+      <FieldGroup
+        style={{ backgroundColor: Platform.OS === "android" ? colorTheme.backgroundPrimaryColor : undefined }}
+        modifiers={Platform.OS === "android" ? [weight(1)] : [scrollContentBackground("hidden"), padding({ bottom: -120 })]}
+      >
+        {
+          selectedCategory === "Macros" &&
+          <FieldGroup.Section>
+            <ListItem
+              trailing={<Switch value={macroLoop} onValueChange={(isOn) => setMacroLoop(isOn)} disabled={typeof selectedAction === "string"} />}
+              modifiers={Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor)] : undefined}
+              colors={{ containerColor: colorTheme.backgroundSecondaryColor }}
             >
+              Macro Loop
+            </ListItem>
+            <FieldGroup.SectionFooter>
+              <Text textStyle={Platform.OS === "android" ? { fontSize: 14, color: `${colorTheme.textColor}99` } : undefined}>
+                {"Macro Loop mode is useful for continuous operation at meets or in similar situations. If enabled, when the button action is executed, the macro will run continuously until canceled by an additional button press.\n\nLoop mode is only compatible with custom macros."}
+              </Text>
+            </FieldGroup.SectionFooter>
+          </FieldGroup.Section>
+        }
 
-              {
-                filteredActions !== null ? (
-                  filteredActions.map((action, i) => (
-                    <Fragment
-                      key={typeof action === "string" ? `${action}-${i}` : `${action.name}-${i}`}
-                    >
-                      <Pressable
-                        onPress={() => setSelectedAction(action)}
-                        style={{
-                          flexDirection: "row",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                          width: "100%",
-                        }}
-                        hitSlop={15}
-                      >
-                        {({ pressed }) => (
-                          <>
-                            <Text
-                              style={{
-                                fontFamily: "IBMPlexSans_500Medium",
-                                fontSize: 18,
-                                color: pressed ? colorTheme.buttonColor : colorTheme.textColor,
-                              }}
-                            >
-                              {
-                                typeof action === "string" ?
-                                  action
-                                  : action.name
-                              }
-                            </Text>
-                            <IonIcons name={getBoxType(action)} color={pressed ? colorTheme.buttonColor : colorTheme.textColor} size={22} style={{ top: 1 }} />
-                          </>
-                        )}
-
-                      </Pressable>
-                      {
-                        i !== (filteredActions.length - 1) ? (
-                          <View style={{ width: "100%", height: 1.5, borderRadius: 3, backgroundColor: `${colorTheme.disabledButtonColor}70` }} />
-                        ) : <></>
-                      }
-                    </Fragment>
-                  ))
-                ) : (
-                  <Text style={{
-                    color: colorTheme.textColor,
-                    fontFamily: "IBMPlexSans_500Medium",
-                    fontSize: 15,
-                  }}>
-                    Something went wrong here...
-                  </Text>
-                )
-              }
-
-            </ScrollView>
-
-            {/* Not sure about these gradients */}
-            <LinearGradient
-              start={{ x: 0, y: 0 }}
-              end={{ x: 0, y: 1 }}
-              colors={[colorTheme.backgroundSecondaryColor, "transparent"]}
-              style={{
-                position: "absolute",
-                left: 0,
-                top: 0,
-                height: 10,
-                width: "100%",
-                zIndex: 1000,
-              }}
-              pointerEvents="none"
-            />
-          </View>
-
-
-          <View style={{
-            width: "100%",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "flex-start",
-            rowGap: 8,
-            marginBottom: 10,
-          }}>
-            <Pressable
-              style={({ pressed }) => ({
-                backgroundColor: !canSave ? colorTheme.disabledButtonColor : pressed ? colorTheme.backgroundPrimaryColor : colorTheme.buttonColor,
-                width: "60%",
-                paddingHorizontal: 18,
-                paddingVertical: 6,
-                borderRadius: 20,
-                boxShadow: "0 2px 4px rgba(0, 0, 0, 0.2)"
-              })}
-              disabled={!canSave}
-              onPress={saveAction}
-            >
-              {({ pressed }) =>
-                <Text
-                  style={{
-                    textAlign: "center",
-                    fontSize: 18,
-                    fontFamily: "IBMPlexSans_500Medium",
-                    color: colorTheme.headerTextColor,
-                  }}
+        <FieldGroup.Section>
+          {
+            filteredActions !== null ? (
+              filteredActions.map((action, i) => (
+                <ListItem
+                  key={typeof action === "string" ? `${action}-${i}` : `${action.name}-${i}`}
+                  onPress={() => setSelectedAction(action)}
+                  trailing={
+                    Platform.OS === "android" ?
+                      <RNHostView matchContents>
+                        <IonIcons name={getBoxType(action)} color={getBoxType(action) === "radio-button-on-outline" ? colorTheme.headerTextColor : colorTheme.disabledButtonColor} size={22} />
+                      </RNHostView>
+                      : getBoxType(action) === "radio-button-on-outline" ? <Image systemName="checkmark" color={colorTheme.headerTextColor} /> : undefined
+                  }
+                  modifiers={Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor)] : undefined}
+                  colors={{ containerColor: colorTheme.backgroundSecondaryColor }}
                 >
-                  Apply Action
-                </Text>
-              }
-            </Pressable>
+                  {
+                    typeof action === "string" ?
+                      action
+                      : action.name
+                  }
+                </ListItem>
+              ))
+            ) : (
+              <ListItem modifiers={Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor)] : undefined} colors={{ containerColor: colorTheme.backgroundSecondaryColor }}>
+                Something went wrong here...
+              </ListItem>
+            )
+          }
+        </FieldGroup.Section>
 
-            <Pressable
-              onPress={() => props.close()}
-            >
-              {({ pressed }) =>
-                <Text
-                  style={{
-                    textAlign: "center",
-                    fontSize: 18,
-                    fontFamily: "IBMPlexSans_500Medium",
-                    color: pressed ? colorTheme.buttonColor : colorTheme.headerTextColor,
-                    textDecorationLine: "underline"
-                  }}
-                >
-                  Cancel
-                </Text>
-              }
-            </Pressable>
-          </View>
-
-        </View>
-      </ModalBlurBackground>
-    </Modal >
+        {
+          Platform.OS === "ios" &&
+          <FieldGroup.Section>
+            <FieldGroup.SectionFooter>
+              <Spacer modifiers={[frame({ height: 100 })]} />
+            </FieldGroup.SectionFooter>
+          </FieldGroup.Section>
+        }
+      </FieldGroup>
+    </SheetModal>
   )
 }

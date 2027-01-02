@@ -1,5 +1,4 @@
-import { Text } from "react-native";
-import { QuickLinksSVG } from "../../../../Components/SVG";
+import { Image, Platform, Text } from "react-native";
 import { AccordionDropdown } from "../../../../Components";
 import { useColorTheme } from "../../../../hooks/useColorTheme";
 
@@ -14,7 +13,6 @@ export function QuickLinks() {
           <Text
             style={{
               color: `${colorTheme.headerTextColor}99`,
-              fontFamily: "IBMPlexSans_400Regular",
               width: "100%",
               textAlign: "left",
               fontSize: 15,
@@ -22,12 +20,21 @@ export function QuickLinks() {
           >
             The "Quick Links" section allows you to customize which module settings you would prefer to have displayed on the home screen for ease of access.
           </Text>
-          <QuickLinksSVG />
+          {
+            Platform.OS === "android" ?
+              <Image
+                source={require("../../../../assets/help/android/QuickLinks.png")}
+                style={{ width: "100%", height: undefined, aspectRatio: 720 / 960, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
+              />
+              : <Image
+                source={require("../../../../assets/help/ios/QuickLinks.png")}
+                style={{ width: "100%", minWidth: 240, height: undefined, aspectRatio: 720 / 788, borderRadius: 16, borderWidth: 1, borderColor: `${colorTheme.textColor}26` }}
+              />
+          }
 
           <Text
             style={{
               color: `${colorTheme.headerTextColor}99`,
-              fontFamily: "IBMPlexSans_400Regular",
               width: "100%",
               textAlign: "left",
               fontSize: 15,
