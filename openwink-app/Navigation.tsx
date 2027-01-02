@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Appearance, ImageSourcePropType, Platform, Pressable, StatusBar, View } from 'react-native';
+import { ActivityIndicator, Appearance, ImageSourcePropType, Linking, Platform, Pressable, StatusBar, View } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createNativeBottomTabNavigator } from '@react-navigation/bottom-tabs/unstable';
 import { SafeAreaView } from 'react-native-screens/experimental';
@@ -34,6 +34,9 @@ import Toast, { BaseToast, ToastConfig, ToastConfigParams } from "react-native-t
 import { useBleConnection } from "./Providers/BleConnectionProvider";
 import { FlyinMiataLogoLongSVG } from "./Components/SVG";
 
+// temp until product page exists
+const FM_PRODUCT_URL = "https://flyinmiata.com/";
+
 const Tab = createNativeBottomTabNavigator();
 
 const withStatusBar = (Component: React.FC) => {
@@ -52,6 +55,9 @@ const withStatusBar = (Component: React.FC) => {
 const HomeTab = withStatusBar(Home);
 const HelpTab = withStatusBar(HowToUse);
 const SettingsTab = withStatusBar(Settings);
+
+// full page lists scroll under the ios bar
+const TRANSPARENT_HEADERS = ["Theme", "Info", "TermsOfUse", "ModuleSettings", "CustomWinkButton", "AuxButtons"];
 
 function DeviceStatus() {
   const { colorTheme } = useColorTheme();
@@ -94,7 +100,6 @@ function BottomTabs() {
     <Tab.Navigator
       initialRouteName="Home"
       screenOptions={{
-        // the stack draws the header so push and pop stay in one navigation bar
         headerShown: false,
         tabBarActiveTintColor: colorTheme.headerTextColor,
         tabBarInactiveTintColor: colorTheme.bottomTabsTextColor,
@@ -293,9 +298,8 @@ export function AppNavigator() {
         animation: Platform.OS === "ios" ? "default" : "slide_from_right",
         animationDuration: 100,
         headerBackButtonDisplayMode: "minimal",
-        // full page lists scroll under the ios bar
-        headerTransparent: Platform.OS === "ios" && ["Theme", "Info", "TermsOfUse", "ModuleSettings", "CustomWinkButton", "AuxButtons"].includes(route.name),
-        headerStyle: { backgroundColor: Platform.OS === "ios" && ["Theme", "Info", "TermsOfUse", "ModuleSettings", "CustomWinkButton", "AuxButtons"].includes(route.name) ? "transparent" : colorTheme.backgroundPrimaryColor },
+        headerTransparent: Platform.OS === "ios" && TRANSPARENT_HEADERS.includes(route.name),
+        headerStyle: { backgroundColor: Platform.OS === "ios" && TRANSPARENT_HEADERS.includes(route.name) ? "transparent" : colorTheme.backgroundPrimaryColor },
         headerTitleStyle: { color: colorTheme.headerTextColor },
         headerTintColor: colorTheme.headerTextColor,
         headerShadowVisible: false,
@@ -319,7 +323,15 @@ export function AppNavigator() {
                 locations={[0, 0.85, 1]}
               />
             ) : undefined,
-            headerRight: () => <FlyinMiataLogoLongSVG />,
+            headerRight: () => (
+              <Pressable hitSlop={10} onPress={() => Linking.openURL(FM_PRODUCT_URL)}>
+                {
+                  ({ pressed }) => (
+                    <FlyinMiataLogoLongSVG pressed={pressed} pressColor="#334fb4" />
+                  )
+                }
+              </Pressable>
+            ),
             headerRightBackgroundVisible: false,
           })}
         />
