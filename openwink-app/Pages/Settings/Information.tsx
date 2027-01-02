@@ -6,13 +6,13 @@ import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import { SymbolView } from "expo-symbols";
 import * as Application from "expo-application";
-import { FieldGroup, Host, ListItem, RNHostView } from "@expo/ui";
+import { FieldGroup, Host, ListItem } from "@expo/ui";
 import { accessibilityRemoveTraits, accessibilityValue, buttonStyle, imageScale, labelStyle, listRowBackground, scrollContentBackground, tint } from "@expo/ui/swift-ui/modifiers";
 import { Button as SwiftButton } from "@expo/ui/swift-ui";
 import { Icon, IconButton } from "@expo/ui/jetpack-compose";
 
 import { getDevicePasskey, getRunningAppVersion } from "../../helper/Functions";
-import { CommandSequenceBottomSheet, ConfirmationModal } from "../../Components";
+import { CommandSequenceBottomSheet, ConfirmationModal, HostIcon } from "../../Components";
 import {
   ColorTheme,
   countToEnglish,
@@ -143,21 +143,19 @@ export function Information() {
   const navigation = useNavigation();
 
   const rowBackground = Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor)] : undefined;
-  // list items are buttons on ios, voiceover should read plain rows as a label with its value
+  // voiceover announces list items as buttons
   const statusRow = (value: string) => Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor), accessibilityRemoveTraits(["isButton"]), accessibilityValue(value)] : undefined;
   const rowColors = { containerColor: colorTheme.backgroundSecondaryColor };
-  // ios wraps row icons itself, compose stretches them unless hosted
-  const hostIcon = (icon: React.ReactElement) => Platform.OS === "android" ? <RNHostView matchContents>{icon}</RNHostView> : icon;
   const valueText = { color: `${colorTheme.headerTextColor}99`, fontSize: Platform.OS === "ios" ? 17 : 15, maxWidth: 190, textAlign: "right" as const };
 
   const infoRows = (data: Array<Record<string, any>>) => data.map((row) => Object.keys(row).map((key) => (
     <ListItem
       key={key}
-      trailing={hostIcon(
+      trailing={<HostIcon>
         <Text numberOfLines={1} ellipsizeMode="middle" style={valueText}>
           {row[key]}
         </Text>
-      )}
+      </HostIcon>}
       modifiers={statusRow(`${row[key]}`)}
       colors={rowColors}
     >
@@ -178,7 +176,7 @@ export function Information() {
         >
           <FieldGroup.Section title="App Info">
             <ListItem
-              trailing={hostIcon(
+              trailing={<HostIcon>
                 <View style={{ flexDirection: "row", alignItems: "center", columnGap: 12 }}>
                   <Text
                     numberOfLines={1}
@@ -210,7 +208,7 @@ export function Information() {
                     ) : <></>
                   }
                 </View>
-              )}
+              </HostIcon>}
               modifiers={rowBackground}
               colors={rowColors}
             >
@@ -231,7 +229,7 @@ export function Information() {
 
           <FieldGroup.Section title="Button Quick Actions">
             <ListItem
-              trailing={hostIcon(<Text style={valueText}>Default Behavior</Text>)}
+              trailing={<HostIcon><Text style={valueText}>Default Behavior</Text></HostIcon>}
               modifiers={statusRow("Default Behavior")}
               colors={rowColors}
             >
@@ -242,7 +240,7 @@ export function Information() {
               buttonActions.map(action => (
                 <ListItem
                   key={countToEnglish[action.presses]}
-                  trailing={hostIcon(
+                  trailing={<HostIcon>
                     <View style={{ flexDirection: "row", alignItems: "center", columnGap: 8, }}>
                       <Text numberOfLines={1} style={valueText}>
                         {
@@ -268,7 +266,7 @@ export function Information() {
                           : <></>
                       }
                     </View>
-                  )}
+                  </HostIcon>}
                   modifiers={statusRow(action.customCommand ? (action.customCommand.name || "Deleted Command") : `${action.behaviorHumanReadable}`)}
                   colors={rowColors}
                 >

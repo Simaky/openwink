@@ -3,12 +3,12 @@ import { Platform, Text, View } from "react-native";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import { useNavigation } from "@react-navigation/native";
 import { FieldGroup, Host, ListItem, RNHostView, Row, Slider, Spacer, Text as NativeText } from "@expo/ui";
-import { disabled, frame, listRowBackground, pickerStyle, scrollContentBackground, tag } from "@expo/ui/swift-ui/modifiers";
+import { disabled, listRowBackground, pickerStyle, scrollContentBackground, tag } from "@expo/ui/swift-ui/modifiers";
 import { fillMaxWidth } from "@expo/ui/jetpack-compose/modifiers";
 import { SegmentedButton, SingleChoiceSegmentedButtonRow } from "@expo/ui/jetpack-compose";
-import { Image, ImageProps, Picker } from "@expo/ui/swift-ui";
+import { Picker } from "@expo/ui/swift-ui";
 
-import { TooltipHeader, MiataHeadlights, SettingsToolbar } from "../../../Components";
+import { HostIcon, TooltipHeader, MiataHeadlights, SettingsToolbar } from "../../../Components";
 import { useColorTheme } from "../../../hooks/useColorTheme";
 import { useBleCommand } from "../../../Providers/BleCommandProvider";
 import { useBleMonitor } from "../../../Providers/BleMonitorProvider";
@@ -109,17 +109,11 @@ export function WaveDelaySettings() {
 
   const rowBackground = Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor)] : undefined;
   const rowColors = { containerColor: colorTheme.backgroundSecondaryColor };
-  // ios wraps row icons itself, compose stretches them unless hosted
-  const hostIcon = (icon: React.ReactElement<{ size: number; color: string }>, symbol?: ImageProps["systemName"]) => Platform.OS === "android" ?
-    <RNHostView matchContents>{icon}</RNHostView>
-    : symbol ? <Image systemName={symbol} size={icon.props.size - 3} color={icon.props.color} modifiers={[frame({ width: icon.props.size + 6, height: icon.props.size })]} /> : icon;
-  // compose rows take the theme colour from a list item, swiftui rows from the modifier
   const controlRow = (control: React.ReactElement) => Platform.OS === "android" ? <ListItem colors={rowColors}>{control}</ListItem> : control;
-  const sectionTitle = { fontSize: 16, fontFamily: "IBMPlexSans_500Medium" };
   const testDelay = (
     <ListItem
       onPress={(!isConnected || animationRunning) ? undefined : () => animateWave()}
-      trailing={hostIcon(<IonIcons size={20} name="play" color={(!isConnected || animationRunning) ? colorTheme.disabledButtonColor : colorTheme.headerTextColor} />, "play.fill")}
+      trailing={<HostIcon symbol="play.fill"><IonIcons size={20} name="play" color={(!isConnected || animationRunning) ? colorTheme.disabledButtonColor : colorTheme.headerTextColor} /></HostIcon>}
       modifiers={rowBackground}
       colors={rowColors}
     >
@@ -157,7 +151,6 @@ export function WaveDelaySettings() {
                     </Text>
                   }
                   tooltipTitle="Delay Percentage"
-                  titleStyle={sectionTitle}
                 />
               </RNHostView>
             </FieldGroup.SectionHeader>
@@ -203,7 +196,6 @@ export function WaveDelaySettings() {
                     </Text>
                   }
                   tooltipTitle="Delay Presets"
-                  titleStyle={sectionTitle}
                 />
               </RNHostView>
             </FieldGroup.SectionHeader>
@@ -240,14 +232,12 @@ export function WaveDelaySettings() {
             )}
           </FieldGroup.Section>
 
-          {
-            Platform.OS === "ios" &&
-            <FieldGroup.Section>
-              <FieldGroup.SectionFooter>
-                <Spacer size={60} />
-              </FieldGroup.SectionFooter>
-            </FieldGroup.Section>
-          }
+          {/* room for the toolbar */}
+          <FieldGroup.Section>
+            <FieldGroup.SectionFooter>
+              <Spacer size={80} />
+            </FieldGroup.SectionFooter>
+          </FieldGroup.Section>
         </FieldGroup>
       </Host>
 

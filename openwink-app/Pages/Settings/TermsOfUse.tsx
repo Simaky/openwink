@@ -39,7 +39,6 @@ export function TermsOfUse() {
   const { colorTheme, themeName } = useColorTheme();
 
   const rowBackground = Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor)] : undefined;
-  // compose rows take the theme colour from a list item, swiftui rows from the modifier
   const controlRow = (control: React.ReactElement) => Platform.OS === "android" ? <ListItem colors={{ containerColor: colorTheme.backgroundSecondaryColor }}>{control}</ListItem> : control;
 
   return (

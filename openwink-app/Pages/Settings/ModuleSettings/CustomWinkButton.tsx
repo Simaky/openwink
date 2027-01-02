@@ -3,8 +3,8 @@ import { ImageSourcePropType, Platform, Text, View } from "react-native";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect, useNavigation, usePreventRemove } from "@react-navigation/native";
 import { FieldGroup, Host, ListItem, RNHostView, Row, Slider, Spacer, Switch, Text as NativeText } from "@expo/ui";
-import { accessibilityRemoveTraits, buttonStyle, contentShape, disabled, foregroundStyle, frame, imageScale, labelStyle, listRowBackground, scrollContentBackground, shapes, tint } from "@expo/ui/swift-ui/modifiers";
-import { Button as SwiftButton, HStack, Image, ImageProps, Spacer as SwiftSpacer, SwipeActions, Text as SwiftText, VStack } from "@expo/ui/swift-ui";
+import { accessibilityRemoveTraits, buttonStyle, contentShape, disabled, foregroundStyle, imageScale, labelStyle, listRowBackground, scrollContentBackground, shapes, tint } from "@expo/ui/swift-ui/modifiers";
+import { Button as SwiftButton, HStack, Spacer as SwiftSpacer, SwipeActions, Text as SwiftText, VStack } from "@expo/ui/swift-ui";
 import { fillMaxWidth } from "@expo/ui/jetpack-compose/modifiers";
 import { Icon, IconButton } from "@expo/ui/jetpack-compose";
 
@@ -12,7 +12,7 @@ import { CustomOEMButtonStore } from "../../../Storage";
 import { CustomButtonAction, Presses } from "../../../helper/Types";
 import { countToEnglish, buttonBehaviorMap, BehaviorEnum } from "../../../helper/Constants";
 import { sleep } from "../../../helper/Functions";
-import { TooltipHeader, CustomButtonActionModal, SettingsToolbar, UnsavedChangesModal } from "../../../Components";
+import { HostIcon, TooltipHeader, CustomButtonActionModal, SettingsToolbar, UnsavedChangesModal } from "../../../Components";
 import { useColorTheme } from "../../../hooks/useColorTheme";
 import { useBleCommand } from "../../../Providers/BleCommandProvider";
 import { useBleConnection } from "../../../Providers/BleConnectionProvider";
@@ -145,16 +145,10 @@ export function CustomWinkButton() {
   }
 
   const rowBackground = Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor)] : undefined;
-  // list items are buttons on ios, voiceover should not announce plain status rows as such
+  // voiceover announces list items as buttons
   const statusRow = Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor), accessibilityRemoveTraits(["isButton"])] : undefined;
   const rowColors = { containerColor: colorTheme.backgroundSecondaryColor, supportingContentColor: `${colorTheme.textColor}99` };
-  // ios wraps row icons itself, compose stretches them unless hosted
-  const hostIcon = (icon: React.ReactElement<{ size: number; color: string }>, symbol?: ImageProps["systemName"]) => Platform.OS === "android" ?
-    <RNHostView matchContents>{icon}</RNHostView>
-    : symbol ? <Image systemName={symbol} size={icon.props.size - 3} color={icon.props.color} modifiers={[frame({ width: icon.props.size + 6, height: icon.props.size })]} /> : icon;
-  // compose rows take the theme colour from a list item, swiftui rows from the modifier
   const controlRow = (control: React.ReactElement) => Platform.OS === "android" ? <ListItem colors={rowColors}>{control}</ListItem> : control;
-  const sectionTitle = { fontSize: 16, fontFamily: "IBMPlexSans_500Medium" };
 
   return (
     <>
@@ -191,7 +185,6 @@ export function CustomWinkButton() {
                       </Text>
                     }
                     tooltipTitle="Headlights Bypass"
-                    titleStyle={sectionTitle}
                   />
                 </RNHostView>
               </FieldGroup.SectionHeader>
@@ -218,7 +211,6 @@ export function CustomWinkButton() {
                       </Text>
                     }
                     tooltipTitle="Press Interval"
-                    titleStyle={sectionTitle}
                   />
                 </RNHostView>
               </FieldGroup.SectionHeader>
@@ -257,7 +249,6 @@ export function CustomWinkButton() {
                       </Text>
                     }
                     tooltipTitle="Button Actions"
-                    titleStyle={sectionTitle}
                   />
                 </RNHostView>
               </FieldGroup.SectionHeader>
@@ -265,12 +256,10 @@ export function CustomWinkButton() {
               {
                 actions.length > 0 ?
                   actions.map((action) => Platform.OS === "ios" ? (
-                    // the row edits, the x is its own native button so it fires alone
                     <SwipeActions key={`${action.presses}-${action.customCommand ? action.customCommand.name : action.behaviorHumanReadable}`}>
                       <HStack
                         spacing={20}
                         modifiers={[listRowBackground(colorTheme.backgroundSecondaryColor), disabled(!isConnected || !oemCustomButtonEnabled)]}
-                       
                       >
                         <SwiftButton
                           onPress={() => {
@@ -310,7 +299,8 @@ export function CustomWinkButton() {
                         setModalVisible(true);
                       }}
                       supportingText={action.customCommand ? (action.customCommand.name || "Deleted Command") : action.behaviorHumanReadable}
-                      trailing={androidIcon &&
+                      // false keeps the slot mounted, compose misses one added later
+                      trailing={androidIcon !== null &&
                         <IconButton
                           enabled={isConnected && oemCustomButtonEnabled}
                           onClick={() => deleteButtonActionLocal(action)}
@@ -322,7 +312,6 @@ export function CustomWinkButton() {
                           />
                         </IconButton>
                       }
-                      modifiers={rowBackground}
                       colors={rowColors}
                     >
                       {countToEnglish[action.presses]}
@@ -363,7 +352,7 @@ export function CustomWinkButton() {
                   setModalType("create");
                   setModalVisible(true);
                 }}
-                leading={hostIcon(<IonIcons size={22} name="add" color={(!isConnected || !oemCustomButtonEnabled || actions.length >= 8) ? colorTheme.disabledButtonColor : colorTheme.headerTextColor} />, "plus")}
+                leading={<HostIcon symbol="plus"><IonIcons size={22} name="add" color={(!isConnected || !oemCustomButtonEnabled || actions.length >= 8) ? colorTheme.disabledButtonColor : colorTheme.headerTextColor} /></HostIcon>}
                 modifiers={rowBackground}
                 colors={rowColors}
               >
@@ -373,14 +362,12 @@ export function CustomWinkButton() {
               </ListItem>
             </FieldGroup.Section>
 
-            {
-              Platform.OS === "ios" &&
-              <FieldGroup.Section>
-                <FieldGroup.SectionFooter>
-                  <Spacer size={60} />
-                </FieldGroup.SectionFooter>
-              </FieldGroup.Section>
-            }
+            {/* room for the toolbar */}
+            <FieldGroup.Section>
+              <FieldGroup.SectionFooter>
+                <Spacer size={80} />
+              </FieldGroup.SectionFooter>
+            </FieldGroup.Section>
           </FieldGroup>
         </Host>
 

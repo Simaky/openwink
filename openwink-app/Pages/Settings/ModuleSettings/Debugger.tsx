@@ -198,9 +198,6 @@ export function Debugger() {
 
   const rowBackground = Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor)] : undefined;
   const rowColors = { containerColor: colorTheme.backgroundSecondaryColor };
-  // compose rows take the theme colour from a list item, swiftui rows from the modifier
-  const controlRow = (control: React.ReactElement) => Platform.OS === "android" ? <ListItem colors={rowColors}>{control}</ListItem> : control;
-  const sectionTitle = { fontSize: 16, fontFamily: "IBMPlexSans_500Medium" };
 
   return (
     <View style={{
@@ -225,7 +222,6 @@ export function Debugger() {
                     </Text>
                   }
                   tooltipTitle="Debug Session"
-                  titleStyle={sectionTitle}
                 />
               </RNHostView>
             </FieldGroup.SectionHeader>
@@ -251,36 +247,37 @@ export function Debugger() {
                     </Text>
                   }
                   tooltipTitle="Log Verbosity"
-                  titleStyle={sectionTitle}
                 />
               </RNHostView>
             </FieldGroup.SectionHeader>
 
-            {controlRow(
+            {
               Platform.OS === "android" ?
-                <FlowRow horizontalArrangement={{ spacedBy: 8 }} modifiers={[fillMaxWidth()]}>
-                  {
-                    LEVEL_OPTIONS.map((opt) => (
-                      <FilterChip
-                        key={opt.name}
-                        selected={opt.level === selectedLevel}
-                        enabled={isConnected}
-                        onClick={() => handleSelectLevel(opt.level)}
-                        colors={{
-                          containerColor: colorTheme.backgroundSecondaryColor,
-                          labelColor: colorTheme.headerTextColor,
-                          selectedContainerColor: colorTheme.buttonColor,
-                          selectedLabelColor: colorTheme.buttonTextColor,
-                          selectedLeadingIconColor: colorTheme.buttonTextColor,
-                        }}
-                      >
-                        <FilterChip.Label>
-                          <NativeText>{opt.name}</NativeText>
-                        </FilterChip.Label>
-                      </FilterChip>
-                    ))
-                  }
-                </FlowRow>
+                <ListItem colors={rowColors}>
+                  <FlowRow horizontalArrangement={{ spacedBy: 8 }} modifiers={[fillMaxWidth()]}>
+                    {
+                      LEVEL_OPTIONS.map((opt) => (
+                        <FilterChip
+                          key={opt.name}
+                          selected={opt.level === selectedLevel}
+                          enabled={isConnected}
+                          onClick={() => handleSelectLevel(opt.level)}
+                          colors={{
+                            containerColor: colorTheme.backgroundSecondaryColor,
+                            labelColor: colorTheme.headerTextColor,
+                            selectedContainerColor: colorTheme.buttonColor,
+                            selectedLabelColor: colorTheme.buttonTextColor,
+                            selectedLeadingIconColor: colorTheme.buttonTextColor,
+                          }}
+                        >
+                          <FilterChip.Label>
+                            <NativeText>{opt.name}</NativeText>
+                          </FilterChip.Label>
+                        </FilterChip>
+                      ))
+                    }
+                  </FlowRow>
+                </ListItem>
                 : <Picker
                   selection={selectedLevel}
                   onSelectionChange={(level: DebugLevel) => handleSelectLevel(level)}
@@ -292,7 +289,7 @@ export function Debugger() {
                     ))
                   }
                 </Picker>
-            )}
+            }
           </FieldGroup.Section>
         </Column>
       </Host>
@@ -324,7 +321,7 @@ export function Debugger() {
       <View style={{
         backgroundColor: colorTheme.debugViewColor,
         marginHorizontal: Platform.OS === "ios" ? 20 : 16,
-        marginBottom: Platform.OS === "ios" ? 70 + insets.bottom : 0,
+        marginBottom: 80 + insets.bottom,
         flex: 1,
         borderRadius: 20,
         flexDirection: "column",

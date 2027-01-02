@@ -1,21 +1,18 @@
 import { useColorTheme } from "../../../hooks/useColorTheme";
-import { AuxSettingsModal, SettingsToolbar, TooltipHeader, UnsavedChangesModal } from "../../../Components";
+import { AuxSettingsModal, Icon, List, Row, Section, SettingsToolbar, TooltipHeader, UnsavedChangesModal } from "../../../Components";
 import { useNavigation, usePreventRemove } from "@react-navigation/native";
-import { Platform, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { useCallback, useEffect, useState } from "react";
 import { useBleMonitor } from "../../../Providers/BleMonitorProvider";
 import { useBleCommand } from "../../../Providers/BleCommandProvider";
 import { useBleConnection } from "../../../Providers/BleConnectionProvider";
-import IonIcons from "@expo/vector-icons/Ionicons";
-import { FieldGroup, Host, ListItem, RNHostView, Switch, Text as NativeText, Spacer } from "@expo/ui";
-import { accessibilityRemoveTraits, font, foregroundStyle, listRowBackground, scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
-import { HStack, Image } from "@expo/ui/swift-ui";
+import { Switch } from "@expo/ui";
 import { AUX_ID, AUX_SWITCH_TYPE, CustomCommandStore } from "../../../Storage";
 
 
 
 export function AuxButtons() {
-  const { theme, colorTheme, themeName } = useColorTheme();
+  const { theme, colorTheme } = useColorTheme();
   const { isConnected } = useBleConnection();
   // const isConnected = true;
   // const auxiliaryButtonsEnabled = true;
@@ -114,128 +111,58 @@ export function AuxButtons() {
     navigation.setOptions({ gestureEnabled: !(unsavedAux1 || unsavedAux2) });
   }, [unsavedAux1, unsavedAux2]);
 
-  const rowBackground = Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor)] : undefined;
-  // list items are buttons on ios, voiceover should not announce plain status rows as such
-  const statusRow = Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor), accessibilityRemoveTraits(["isButton"])] : undefined;
-  const rowColors = { containerColor: colorTheme.backgroundSecondaryColor, supportingContentColor: `${colorTheme.textColor}99` };
-  // ios wraps row icons itself, compose stretches them unless hosted
-  const hostIcon = (icon: React.ReactElement) => Platform.OS === "android" ? <RNHostView matchContents>{icon}</RNHostView> : icon;
-
   return (
     <>
       <View style={{ flex: 1, backgroundColor: colorTheme.backgroundPrimaryColor }}>
-        <Host
-          style={{ flex: 1 }}
-          colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
-          seedColor={colorTheme.buttonColor}
-        >
-          <FieldGroup
-            style={{ backgroundColor: colorTheme.backgroundPrimaryColor }}
-            modifiers={Platform.OS === "ios" ? [scrollContentBackground("hidden")] : undefined}
+        <List>
+          <Section
+            header={
+              <TooltipHeader
+                tooltipContent={
+                  <Text style={theme.tooltipContainerText}>
+                    Auxiliary Buttons are additional buttons that can be routed anywhere in the car, allowing quick access to commonly used actions. When enabled, the actions and behaviors programmed below will take effect. While disabled, auxiliary button actions will not function.
+                  </Text>
+                }
+                tooltipTitle="Auxiliary Buttons"
+              />
+            }
           >
-            <FieldGroup.Section>
-              <FieldGroup.SectionHeader>
-                <RNHostView matchContents>
-                  <TooltipHeader
-                    tooltipContent={
-                      <Text style={theme.tooltipContainerText}>
-                        Auxiliary Buttons are additional buttons that can be routed anywhere in the car, allowing quick access to commonly used actions. When enabled, the actions and behaviors programmed below will take effect. While disabled, auxiliary button actions will not function.
-                      </Text>
-                    }
-                    tooltipTitle="Auxiliary Buttons"
-                    titleStyle={{ fontSize: 16, fontFamily: "IBMPlexSans_500Medium" }}
-                  />
-                </RNHostView>
-              </FieldGroup.SectionHeader>
+            <Row title="Auxiliary Buttons">
+              <Switch value={auxiliaryButtonsEnabled} disabled={!isConnected} onValueChange={async (isOn) => await setAuxiliaryButtonStatus(isOn)} />
+            </Row>
+          </Section>
 
-              <ListItem
-                trailing={<Switch value={auxiliaryButtonsEnabled} disabled={!isConnected} onValueChange={async (isOn) => await setAuxiliaryButtonStatus(isOn)} />}
-                modifiers={rowBackground}
-                colors={rowColors}
+          {
+            auxData.map((aux) => (
+              <Section
+                key={`${aux.id}-${aux.name}`}
+                title={aux.name}
+                footer={
+                  ((aux.id === AUX_ID.AUX1 && unsavedAux1) ||
+                    (aux.id === AUX_ID.AUX2 && unsavedAux2)) ?
+                    <Text style={{ color: "#FFBF00E0" }}>Warning: Unsaved Changes</Text>
+                    : undefined
+                }
               >
-                Auxiliary Buttons
-              </ListItem>
-            </FieldGroup.Section>
+                <Row
+                  title="Edit"
+                  chevron
+                  disabled={!isConnected || !auxiliaryButtonsEnabled}
+                  onPress={() => { setAuxToDisplay(aux.id); setAuxModalOpen(true); }}
+                />
+                <Row title="Selected Action" value={typeof aux.action === "string" ? aux.action : (aux.action.name || "Deleted Command")}>
+                  {typeof aux.action === "object" && <Icon name="sparkles-outline" size={16} color={colorTheme.textColor} />}
+                </Row>
+                <Row title="Action Type" value={typeof aux.action === "string" ? "Built-in" : "Custom Macro"} />
+                <Row title="Button Type" value={aux.type === AUX_SWITCH_TYPE.LATCHING ? "Latching" : "Momentary"} />
+                <Row title="Macro Loop" value={aux.looping ? "Enabled" : "Disabled"} />
+              </Section>
+            ))
+          }
 
-            {
-              auxData.map((aux) => (
-                <FieldGroup.Section key={`${aux.id}-${aux.name}`} title={aux.name}>
-                  <ListItem
-                    onPress={(!isConnected || !auxiliaryButtonsEnabled) ? undefined : () => { setAuxToDisplay(aux.id); setAuxModalOpen(true); }}
-                    trailing={Platform.OS === "ios" ?
-                      <Image systemName="chevron.right" modifiers={[font({ textStyle: "footnote", weight: "semibold" }), foregroundStyle({ type: "hierarchical", style: "tertiary" })]} />
-                      : hostIcon(<IonIcons name="chevron-forward" size={20} color={(!isConnected || !auxiliaryButtonsEnabled) ? colorTheme.disabledButtonColor : colorTheme.headerTextColor} />)}
-                    modifiers={rowBackground}
-                    colors={rowColors}
-                  >
-                    <NativeText textStyle={(!isConnected || !auxiliaryButtonsEnabled) ? { color: colorTheme.disabledButtonColor } : undefined}>
-                      Edit
-                    </NativeText>
-                  </ListItem>
-
-                  <ListItem
-                    supportingText={Platform.OS === "android" ? typeof aux.action === "string" ? aux.action : (aux.action.name || "Deleted Command") : undefined}
-                    trailing={Platform.OS === "ios" ?
-                      <HStack spacing={6}>
-                        <NativeText textStyle={{ color: `${colorTheme.textColor}99` }}>{typeof aux.action === "string" ? aux.action : (aux.action.name || "Deleted Command")}</NativeText>
-                        {typeof aux.action === "object" && <Image systemName="sparkles" size={16} color={colorTheme.textColor} />}
-                      </HStack>
-                      : typeof aux.action === "object" ? hostIcon(<IonIcons name="sparkles-outline" size={16} color={colorTheme.textColor} />) : undefined}
-                    modifiers={statusRow}
-                    colors={rowColors}
-                  >
-                    Selected Action
-                  </ListItem>
-
-                  <ListItem
-                    supportingText={Platform.OS === "android" ? typeof aux.action === "string" ? "Built-in" : "Custom Macro" : undefined}
-                    trailing={Platform.OS === "ios" ? <NativeText textStyle={{ color: `${colorTheme.textColor}99` }}>{typeof aux.action === "string" ? "Built-in" : "Custom Macro"}</NativeText> : undefined}
-                    modifiers={statusRow}
-                    colors={rowColors}
-                  >
-                    Action Type
-                  </ListItem>
-
-                  <ListItem
-                    supportingText={Platform.OS === "android" ? aux.type === AUX_SWITCH_TYPE.LATCHING ? "Latching" : "Momentary" : undefined}
-                    trailing={Platform.OS === "ios" ? <NativeText textStyle={{ color: `${colorTheme.textColor}99` }}>{aux.type === AUX_SWITCH_TYPE.LATCHING ? "Latching" : "Momentary"}</NativeText> : undefined}
-                    modifiers={statusRow}
-                    colors={rowColors}
-                  >
-                    Button Type
-                  </ListItem>
-
-                  <ListItem
-                    supportingText={Platform.OS === "android" ? aux.looping ? "Enabled" : "Disabled" : undefined}
-                    trailing={Platform.OS === "ios" ? <NativeText textStyle={{ color: `${colorTheme.textColor}99` }}>{aux.looping ? "Enabled" : "Disabled"}</NativeText> : undefined}
-                    modifiers={statusRow}
-                    colors={rowColors}
-                  >
-                    Macro Loop
-                  </ListItem>
-
-                  {
-                    ((aux.id === AUX_ID.AUX1 && unsavedAux1) ||
-                      (aux.id === AUX_ID.AUX2 && unsavedAux2)) ?
-                      <FieldGroup.SectionFooter>
-                        <NativeText textStyle={{ color: "#FFBF00E0" }}>Warning: Unsaved Changes</NativeText>
-                      </FieldGroup.SectionFooter>
-                      : null
-                  }
-                </FieldGroup.Section>
-              ))
-            }
-
-            {
-              Platform.OS === "ios" &&
-              <FieldGroup.Section>
-                <FieldGroup.SectionFooter>
-                  <Spacer size={60} />
-                </FieldGroup.SectionFooter>
-              </FieldGroup.Section>
-            }
-          </FieldGroup>
-        </Host>
+          {/* room for the toolbar */}
+          <Section footer={<View style={{ height: 80 }} />} />
+        </List>
 
 
         <SettingsToolbar

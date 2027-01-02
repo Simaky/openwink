@@ -1,9 +1,10 @@
 import { Platform, Text, View } from "react-native";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import { FieldGroup, Host, ListItem, RNHostView } from "@expo/ui";
-import { frame, listRowBackground, scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
-import { Image, ImageProps } from "@expo/ui/swift-ui";
+import { listRowBackground, scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
+import { Image } from "@expo/ui/swift-ui";
 
+import { HostIcon } from "../../Components";
 import { useColorTheme } from "../../hooks/useColorTheme";
 import { ColorTheme } from "../../helper/Constants";
 
@@ -15,11 +16,6 @@ export function AppTheme() {
     setTheme,
     reset,
   } = useColorTheme();
-
-  // ios wraps row icons itself, compose stretches them unless hosted
-  const hostIcon = (icon: React.ReactElement<{ size: number; color: string }>, symbol?: ImageProps["systemName"]) => Platform.OS === "android" ?
-    <RNHostView matchContents>{icon}</RNHostView>
-    : symbol ? <Image systemName={symbol} size={icon.props.size - 3} color={icon.props.color} modifiers={[frame({ width: icon.props.size + 6, height: icon.props.size })]} /> : icon;
 
   return (
     <Host
@@ -54,7 +50,7 @@ export function AppTheme() {
                 leading={Platform.OS === "ios" ? <Image systemName="circle.fill" size={24} color={ColorTheme[themeKey].buttonColor} /> : undefined}
                 trailing={Platform.OS === "ios" ?
                   themeKey === themeName ? <Image systemName="checkmark" color={colorTheme.headerTextColor} /> : undefined
-                  : hostIcon(<IonIcons name={themeKey === themeName ? "checkmark-circle" : "ellipse-outline"} size={22} color={themeKey === themeName ? ColorTheme[themeKey].buttonTextColor : colorTheme.headerTextColor} />)}
+                  : <HostIcon><IonIcons name={themeKey === themeName ? "checkmark-circle" : "ellipse-outline"} size={22} color={themeKey === themeName ? ColorTheme[themeKey].buttonTextColor : colorTheme.headerTextColor} /></HostIcon>}
                 onPress={() => {
                   setTheme(themeKey);
                 }}
@@ -70,7 +66,7 @@ export function AppTheme() {
         <FieldGroup.Section>
           <ListItem
             onPress={() => reset()}
-            leading={hostIcon(<IonIcons name="refresh-outline" color={colorTheme.headerTextColor} size={24} />, "arrow.counterclockwise")}
+            leading={<HostIcon symbol="arrow.counterclockwise"><IonIcons name="refresh-outline" color={colorTheme.headerTextColor} size={24} /></HostIcon>}
             modifiers={Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor)] : undefined}
             colors={{ containerColor: colorTheme.backgroundSecondaryColor }}
           >
