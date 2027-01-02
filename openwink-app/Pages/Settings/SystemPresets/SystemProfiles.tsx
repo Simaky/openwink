@@ -288,7 +288,6 @@ export function SystemProfiles() {
                   filteredPresets.map((preset) => {
                     const editPreset = () => { setProfileNameForEdit(preset.name); setConfirmationModalOpen(true); RNHapticFeedback.trigger("longPress", { ignoreAndroidSystemSettings: false }); };
                     return Platform.OS === "ios" ? (
-                      // tap and long press live on the text, share and delete are their own native buttons
                       <SwipeActions key={`${preset.name}-${preset.createdAt}`}>
                         <HStack spacing={20} modifiers={rowBackground}>
                           <HStack modifiers={[contentShape(shapes.rectangle()), onTapGesture(() => setPresetToApply(preset.name)), onLongPressGesture(editPreset)]}>
@@ -321,7 +320,6 @@ export function SystemProfiles() {
                     ) : (
                       <ListItem
                         key={`${preset.name}-${preset.createdAt}`}
-                        // compose needs one modifier for both presses
                         supportingText={`Modified ${new Date(preset.updatedAt).toLocaleDateString()}`}
                         trailing={androidIcons.length > 3 &&
                           <ComposeRow>
@@ -382,7 +380,6 @@ export function SystemProfiles() {
       <ConfirmationModal
         body={`Are you sure you want to delete the profile '${profileNameForEdit}'? This cannot be undone.`}
         header="Are you sure?"
-        animationType="fade"
         cancelButton="Cancel"
         confirmButton="Delete"
         visible={deleteConfirmationOpen}

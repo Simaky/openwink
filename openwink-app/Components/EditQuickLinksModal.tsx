@@ -310,7 +310,7 @@ export function EditQuickLinksModal({
                   {item.title}
                 </Text>
                 <Text style={{
-                  color: item.visible ? colorTheme.disabledButtonColor : `${colorTheme.disabledButtonColor}80`,
+                  color: `${colorTheme.textColor}${item.visible ? "99" : "66"}`,
                   fontFamily: "IBMPlexSans_400Regular"
                 }}>
                   {item.visible ? "Visible on home page" : "Hidden from home page"}
@@ -326,20 +326,11 @@ export function EditQuickLinksModal({
             seedColor={colorTheme.buttonColor}
           >
             {
-              Platform.OS === "ios" ? (
-                <SwiftButton
-                  label={item.visible ? "Hide" : "Show"}
-                  systemImage={item.visible ? "eye" : "eye.slash"}
-                  onPress={() => onRoutesChange({ type: "toggle", link: item })}
-                  modifiers={[labelStyle("iconOnly"), buttonStyle("borderless"), tint(colorTheme.textColor)]}
-                />
-              ) : (
-                androidIcons.length > 2 ?
-                  <IconButton onClick={() => onRoutesChange({ type: "toggle", link: item })}>
-                    <Icon source={item.visible ? androidIcons[1] : androidIcons[2]} tint={colorTheme.textColor} size={19} />
-                  </IconButton>
-                  : <></>
-              )
+              androidIcons.length > 2 ?
+                <IconButton onClick={() => onRoutesChange({ type: "toggle", link: item })}>
+                  <Icon source={item.visible ? androidIcons[1] : androidIcons[2]} tint={colorTheme.textColor} size={19} />
+                </IconButton>
+                : <></>
             }
           </Host>
         </View>

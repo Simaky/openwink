@@ -5,7 +5,7 @@ import { RNHostView, Text } from "@expo/ui";
 import { DisclosureGroup, VStack } from "@expo/ui/swift-ui";
 import { listRowBackground, listRowInsets } from "@expo/ui/swift-ui/modifiers";
 import { AnimatedVisibility, Column, EnterTransition, ExitTransition, Icon, ListItem } from "@expo/ui/jetpack-compose";
-import { animated, clickable, fillMaxWidth, graphicsLayer, padding, spring } from "@expo/ui/jetpack-compose/modifiers";
+import { clickable, fillMaxWidth, padding, rotate } from "@expo/ui/jetpack-compose/modifiers";
 
 import { useColorTheme } from "../hooks/useColorTheme";
 
@@ -43,7 +43,6 @@ export function AccordionDropdown({
     </RNHostView>
   );
 
-  // swiftui has a native disclosure row, compose gets a list item header that fills the row
   return Platform.OS === "ios" ? (
     <DisclosureGroup
       isExpanded={open}
@@ -70,7 +69,7 @@ export function AccordionDropdown({
         <ListItem.TrailingContent>
           {
             chevron &&
-            <Icon source={chevron} tint={colorTheme.headerTextColor} size={20} modifiers={[graphicsLayer({ rotationZ: animated(open ? 180 : 0, spring()) })]} />
+            <Icon source={chevron} tint={colorTheme.headerTextColor} size={20} modifiers={[rotate(open ? 180 : 0)]} />
           }
         </ListItem.TrailingContent>
       </ListItem>

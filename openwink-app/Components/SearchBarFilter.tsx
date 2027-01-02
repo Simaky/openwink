@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { ImageSourcePropType, Platform } from "react-native";
 import IonIcons from "@expo/vector-icons/Ionicons";
-import { BottomSheet, Checkbox, Column, FieldGroup, Host, ListItem, Switch, Text } from "@expo/ui";
-import { Button as SwiftButton, HStack, Image, Spacer, Text as SwiftText, TextField, TextFieldRef } from "@expo/ui/swift-ui";
-import { buttonBorderShape, buttonStyle, controlSize, font, foregroundStyle, glassEffect, labelStyle, listRowBackground, padding, scrollContentBackground, submitLabel, tint } from "@expo/ui/swift-ui/modifiers";
+import { Checkbox, FieldGroup, Host, ListItem, Switch } from "@expo/ui";
+import { Button as SwiftButton, HStack, Image, TextField, TextFieldRef } from "@expo/ui/swift-ui";
+import { buttonBorderShape, buttonStyle, controlSize, foregroundStyle, glassEffect, labelStyle, listRowBackground, padding, scrollContentBackground, submitLabel, tint } from "@expo/ui/swift-ui/modifiers";
 import { DockedSearchBar, Icon, IconButton, Text as ComposeText } from "@expo/ui/jetpack-compose";
 import { fillMaxWidth } from "@expo/ui/jetpack-compose/modifiers";
 
 import { useColorTheme } from "../hooks/useColorTheme";
+import { SheetModal } from "./SheetModal";
 
 interface BaseSearchBarFilter<
   T extends ReadonlyArray<string>,
@@ -217,76 +218,50 @@ export function SearchBarFilter<
 
       {
         useFilters ?
-          <Host
-            style={{ position: "absolute" }}
-            colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
-            seedColor={colorTheme.buttonColor}
+          <SheetModal
+            visible={filtersOpen}
+            title={filterTitleText}
+            close={() => setFiltersOpen(false)}
+            snapPoints={["half", "full"]}
           >
-            <BottomSheet
-              isPresented={filtersOpen}
-              onDismiss={() => setFiltersOpen(false)}
-              snapPoints={["half", "full"]}
-              containerColor={colorTheme.backgroundPrimaryColor}
-              contentPadding={0}
+            <FieldGroup
+              style={{ backgroundColor: Platform.OS === "android" ? colorTheme.backgroundPrimaryColor : undefined }}
+              modifiers={Platform.OS === "ios" ? [scrollContentBackground("hidden")] : undefined}
             >
-              <Column spacing={Platform.OS === "ios" ? 12 : 16} style={{ paddingTop: Platform.OS === "ios" ? 20 : 0 }}>
-                {
-                  Platform.OS === "android" ?
-                    <Text
-                      style={{ paddingHorizontal: 24 }}
-                      textStyle={{ fontSize: 22, fontWeight: "400", color: colorTheme.headerTextColor }}
-                    >
-                      {filterTitleText}
-                    </Text>
-                    : <HStack modifiers={[padding({ horizontal: 20 })]}>
-                      <SwiftText modifiers={[font({ textStyle: "title2", weight: "bold" }), foregroundStyle(colorTheme.headerTextColor)]}>
-                        {filterTitleText}
-                      </SwiftText>
-                      <Spacer />
-                      <SwiftButton role="close" label="Close" systemImage="xmark" onPress={() => setFiltersOpen(false)} modifiers={[labelStyle("iconOnly"), buttonStyle("glass"), buttonBorderShape("circle"), tint(colorTheme.headerTextColor)]} />
-                    </HStack>
-                }
-
-                <FieldGroup
-                  style={{ backgroundColor: Platform.OS === "android" ? colorTheme.backgroundPrimaryColor : undefined }}
-                  modifiers={Platform.OS === "ios" ? [scrollContentBackground("hidden")] : undefined}
+              <FieldGroup.Section>
+                <ListItem
+                  trailing={<Switch value={filterType === "narrow"} onValueChange={(isOn) => setFilterType(isOn ? "narrow" : "inclusive")} />}
+                  modifiers={rowBackground}
+                  colors={rowColors}
                 >
-                  <FieldGroup.Section>
-                    <ListItem
-                      trailing={<Switch value={filterType === "narrow"} onValueChange={(isOn) => setFilterType(isOn ? "narrow" : "inclusive")} />}
-                      modifiers={rowBackground}
-                      colors={rowColors}
-                    >
-                      Filters Narrow
-                    </ListItem>
-                    <ListItem
-                      onPress={() => __setFilters([] as T[number][])}
-                      modifiers={rowBackground}
-                      colors={rowColors}
-                    >
-                      Clear Filters
-                    </ListItem>
-                  </FieldGroup.Section>
+                  Filters Narrow
+                </ListItem>
+                <ListItem
+                  onPress={() => __setFilters([] as T[number][])}
+                  modifiers={rowBackground}
+                  colors={rowColors}
+                >
+                  Clear Filters
+                </ListItem>
+              </FieldGroup.Section>
 
-                  <FieldGroup.Section>
-                    {
-                      filters.map(filter => (
-                        <ListItem
-                          key={filter}
-                          onPress={() => __onFiltersChange(filter)}
-                          trailing={Platform.OS === "android" ? <Checkbox value={__filters.includes(filter)} onValueChange={() => __onFiltersChange(filter)} /> : __filters.includes(filter) ? <Image systemName="checkmark" color={colorTheme.headerTextColor} /> : undefined}
-                          modifiers={rowBackground}
-                          colors={rowColors}
-                        >
-                          {filter}
-                        </ListItem>
-                      ))
-                    }
-                  </FieldGroup.Section>
-                </FieldGroup>
-              </Column>
-            </BottomSheet>
-          </Host>
+              <FieldGroup.Section>
+                {
+                  filters.map(filter => (
+                    <ListItem
+                      key={filter}
+                      onPress={() => __onFiltersChange(filter)}
+                      trailing={Platform.OS === "android" ? <Checkbox value={__filters.includes(filter)} onValueChange={() => __onFiltersChange(filter)} /> : __filters.includes(filter) ? <Image systemName="checkmark" color={colorTheme.headerTextColor} /> : undefined}
+                      modifiers={rowBackground}
+                      colors={rowColors}
+                    >
+                      {filter}
+                    </ListItem>
+                  ))
+                }
+              </FieldGroup.Section>
+            </FieldGroup>
+          </SheetModal>
           : <></>
       }
     </>

@@ -3,13 +3,13 @@ import { useColorTheme } from "../hooks/useColorTheme";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import { useCallback, useEffect, useState } from "react";
 import { useFocusEffect } from "@react-navigation/native";
-import { BottomSheet, Button, Column, FieldGroup, Host, ListItem, Switch, Text } from "@expo/ui";
-import { Button as ComposeButton, FilledTonalButton } from "@expo/ui/jetpack-compose";
-import { fillMaxWidth, weight } from "@expo/ui/jetpack-compose/modifiers";
-import { buttonBorderShape, buttonStyle, controlSize, font, foregroundStyle, frame, labelStyle, listRowBackground, padding, scrollContentBackground, tint } from "@expo/ui/swift-ui/modifiers";
-import { Button as SwiftButton, HStack, Spacer, Text as SwiftText, VStack } from "@expo/ui/swift-ui";
+import { FieldGroup, ListItem, Switch } from "@expo/ui";
+import { weight } from "@expo/ui/jetpack-compose/modifiers";
+import { font, foregroundStyle, frame, listRowBackground, padding, scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
+import { Spacer, Text as SwiftText } from "@expo/ui/swift-ui";
 import { AutoConnectStore, AUX_ID, AuxButtonStore, CustomCommandStore, CustomOEMButtonStore, CustomWaveStore, DeviceMACStore, HeadlightOrientationStore, QuickLinksStore, SleepyEyeStore, ThemeStore } from "../Storage";
 import { getDevicePasskey } from "../helper/Functions";
+import { SheetModal } from "./SheetModal";
 import { File, Paths } from "expo-file-system";
 import * as FileSharing from "expo-sharing";
 import * as DocumentPicker from "expo-document-picker";
@@ -102,7 +102,7 @@ export function ExportModal({
   close
 }: IImportExportModal) {
 
-  const { colorTheme, themeName } = useColorTheme();
+  const { colorTheme } = useColorTheme();
   const [selectedSettings, setSelectedSettings] = useState({} as Partial<ExportSettingOptions>);
 
   useFocusEffect(useCallback(() => {
@@ -264,105 +264,45 @@ export function ExportModal({
   const canExport = Object.keys(selectedSettings).map((key) => selectedSettings[key as keyof ExportSettingOptions]).includes(true);
 
   return (
-    <Host
-      style={{ position: "absolute" }}
-      colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
-      seedColor={colorTheme.buttonColor}
+    <SheetModal
+      visible={visible}
+      title="Export Configuration"
+      subtitle={`Exporting profile information for\n'${profile}'`}
+      close={close}
+      submitText="Export"
+      submit={exportSettings}
+      disabled={!canExport}
+      snapPoints={Platform.OS === "android" ? ["full"] : ["half", "full"]}
     >
-      <BottomSheet
-        isPresented={visible}
-        onDismiss={close}
-        snapPoints={Platform.OS === "android" ? ["full"] : ["half", "full"]}
-        containerColor={colorTheme.backgroundPrimaryColor}
-        contentPadding={0}
+      <FieldGroup
+        style={{ backgroundColor: Platform.OS === "android" ? colorTheme.backgroundPrimaryColor : undefined }}
+        modifiers={Platform.OS === "android" ? [weight(1)] : [scrollContentBackground("hidden"), padding({ bottom: -120 })]}
       >
-        <Column spacing={Platform.OS === "ios" ? 12 : 16} style={{ paddingTop: Platform.OS === "ios" ? 20 : 0, paddingBottom: Platform.OS === "ios" ? 20 : 24 }}>
+        <FieldGroup.Section>
           {
-            Platform.OS === "android" ?
-              <Column spacing={8} style={{ paddingHorizontal: 24 }}>
-                <Text textStyle={{ fontSize: 22, fontWeight: "400", color: colorTheme.headerTextColor }}>
-                  Export Configuration
-                </Text>
-                <Text textStyle={{ fontSize: 14, color: `${colorTheme.textColor}B3` }}>
-                  {`Exporting profile information for\n'${profile}'`}
-                </Text>
-              </Column>
-              : <HStack alignment="top" modifiers={[padding({ horizontal: 20 })]}>
-                <VStack alignment="leading" spacing={4}>
-                  <SwiftText modifiers={[font({ textStyle: "title2", weight: "bold" }), foregroundStyle(colorTheme.headerTextColor)]}>
-                    Export Configuration
-                  </SwiftText>
-                  <SwiftText modifiers={[font({ textStyle: "subheadline" }), foregroundStyle({ type: "hierarchical", style: "secondary" })]}>
-                    {`Exporting profile information for\n'${profile}'`}
-                  </SwiftText>
-                </VStack>
-                <Spacer />
-                <SwiftButton role="close" label="Close" systemImage="xmark" onPress={close} modifiers={[labelStyle("iconOnly"), buttonStyle("glass"), buttonBorderShape("circle"), tint(colorTheme.headerTextColor)]} />
-              </HStack>
+            options.map((option) => (
+              <ListItem
+                key={option.type}
+                trailing={<Switch value={selectedSettings[option.type] ? true : false} onValueChange={(isOn) => toggleSwitch(option.type, isOn)} />}
+                supportingText={Platform.OS === "ios" && option.tooltipText ? <SwiftText modifiers={[font({ textStyle: "footnote" }), foregroundStyle({ type: "hierarchical", style: "secondary" })]}>{option.tooltipText}</SwiftText> : option.tooltipText}
+                modifiers={Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor)] : undefined}
+                colors={{ containerColor: colorTheme.backgroundSecondaryColor }}
+              >
+                {option.name}
+              </ListItem>
+            ))
           }
+        </FieldGroup.Section>
 
-          <FieldGroup
-            style={{ backgroundColor: Platform.OS === "android" ? colorTheme.backgroundPrimaryColor : undefined }}
-            modifiers={Platform.OS === "android" ? [weight(1)] : [scrollContentBackground("hidden"), padding({ bottom: -120 })]}
-          >
-            <FieldGroup.Section>
-              {
-                options.map((option) => (
-                  <ListItem
-                    key={option.type}
-                    trailing={<Switch value={selectedSettings[option.type] ? true : false} onValueChange={(isOn) => toggleSwitch(option.type, isOn)} />}
-                    supportingText={Platform.OS === "ios" && option.tooltipText ? <SwiftText modifiers={[font({ textStyle: "footnote" }), foregroundStyle({ type: "hierarchical", style: "secondary" })]}>{option.tooltipText}</SwiftText> : option.tooltipText}
-                    modifiers={Platform.OS === "ios" ? [listRowBackground(colorTheme.backgroundSecondaryColor)] : undefined}
-                    colors={{ containerColor: colorTheme.backgroundSecondaryColor }}
-                  >
-                    {option.name}
-                  </ListItem>
-                ))
-              }
-            </FieldGroup.Section>
-
-            {
-              Platform.OS === "ios" &&
-              <FieldGroup.Section>
-                <FieldGroup.SectionFooter>
-                  <Spacer modifiers={[frame({ height: 100 })]} />
-                </FieldGroup.SectionFooter>
-              </FieldGroup.Section>
-            }
-          </FieldGroup>
-
-          {
-            Platform.OS === "android" ?
-              <Column spacing={8} style={{ paddingHorizontal: 24 }}>
-                <ComposeButton
-                  modifiers={[fillMaxWidth()]}
-                  enabled={canExport}
-                  onClick={() => exportSettings()}
-                  colors={{
-                    containerColor: colorTheme.buttonColor,
-                    contentColor: colorTheme.buttonTextColor,
-                    disabledContainerColor: `${colorTheme.textColor}1F`,
-                    disabledContentColor: `${colorTheme.textColor}61`,
-                  }}
-                >
-                  <Text>Export</Text>
-                </ComposeButton>
-                <FilledTonalButton
-                  modifiers={[fillMaxWidth()]}
-                  onClick={close}
-                  colors={{ containerColor: colorTheme.backgroundSecondaryColor, contentColor: colorTheme.headerTextColor }}
-                >
-                  <Text>Cancel</Text>
-                </FilledTonalButton>
-              </Column>
-              : <Column spacing={8} style={{ paddingHorizontal: 20 }}>
-                <Button modifiers={[buttonStyle("glassProminent"), controlSize("large")]} disabled={!canExport} onPress={() => exportSettings()}>
-                  <Text modifiers={[font({ textStyle: "headline" }), foregroundStyle(canExport ? colorTheme.buttonTextColor : { type: "hierarchical", style: "tertiary" }), frame({ maxWidth: Infinity })]}>Export</Text>
-                </Button>
-              </Column>
-          }
-        </Column>
-      </BottomSheet>
-    </Host>
+        {
+          Platform.OS === "ios" &&
+          <FieldGroup.Section>
+            <FieldGroup.SectionFooter>
+              <Spacer modifiers={[frame({ height: 100 })]} />
+            </FieldGroup.SectionFooter>
+          </FieldGroup.Section>
+        }
+      </FieldGroup>
+    </SheetModal>
   )
 }
