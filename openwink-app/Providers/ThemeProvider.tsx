@@ -15,7 +15,27 @@ const ICON_NAME_BY_THEME: Record<ColorTheme.ThemeKey, string> = {
   britishRacingGreen: "green",
 };
 
+// the ios system font takes a weight, ibm plex has a family per weight
+const FONTS: Record<"regular" | "medium" | "bold", TextStyle> = Platform.OS === "ios" ? {
+  regular: { fontFamily: "System", fontWeight: "400" },
+  medium: { fontFamily: "System", fontWeight: "600" },
+  bold: { fontFamily: "System", fontWeight: "700" },
+} : {
+  regular: { fontFamily: "IBMPlexSans_400Regular" },
+  medium: { fontFamily: "IBMPlexSans_500Medium" },
+  bold: { fontFamily: "IBMPlexSans_700Bold" },
+};
+
+// native lists are inset by this much, everything else on the screen lines up with them
+const SCREEN_INSET = Platform.OS === "ios" ? 20 : 16;
+
 type StyleSheetInterface = {
+  fontRegular: TextStyle;
+  fontMedium: TextStyle;
+  fontBold: TextStyle;
+
+  screenInset: ViewStyle;
+
   container: ViewStyle;
   infoContainer: ViewStyle;
   infoBoxOuter: ViewStyle;
@@ -80,6 +100,11 @@ type StyleSheetInterface = {
   modalHeaderClose: ViewStyle;
   modalHeaderText: TextStyle;
   modalViewText: TextStyle;
+
+  listRow: ViewStyle;
+  listRowFirst: ViewStyle;
+  listRowLast: ViewStyle;
+  listRowText: TextStyle;
 
   buttonActionPressable: ViewStyle;
   buttonActionPressableView: ViewStyle;
@@ -182,6 +207,13 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
 function createThemeStyles(themeColors: ThemeColors, insets: EdgeInsets) {
   return StyleSheet.create<StyleSheetInterface>({
+    fontRegular: FONTS.regular,
+    fontMedium: FONTS.medium,
+    fontBold: FONTS.bold,
+    screenInset: {
+      paddingLeft: SCREEN_INSET,
+      paddingRight: SCREEN_INSET,
+    },
     container: {
       backgroundColor: themeColors.backgroundPrimaryColor,
       height: "100%",
@@ -455,19 +487,21 @@ function createThemeStyles(themeColors: ThemeColors, insets: EdgeInsets) {
     tooltipContainerText: {
       color: themeColors.textColor,
       textAlign: "left",
-      fontFamily: Platform.OS === "ios" ? "System" : "IBMPlexSans_400Regular",
+      ...FONTS.regular,
     },
     tooltipContainerView: {
       display: "flex",
       flexDirection: "row",
       alignItems: "center",
+      justifyContent: "center",
       alignSelf: "flex-start",
       columnGap: 6,
     },
     tooltipText: {
       color: themeColors.headerTextColor,
-      fontFamily: "IBMPlexSans_500Medium",
+      ...FONTS.medium,
       fontSize: 16,
+      flexShrink: 1,
     },
     rangeSliderButtonsView: {
       display: "flex",
@@ -596,6 +630,32 @@ function createThemeStyles(themeColors: ThemeColors, insets: EdgeInsets) {
       color: themeColors.textColor,
       textAlign: "center",
       marginVertical: 15,
+    },
+    listRow: {
+      display: "flex",
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      width: "100%",
+      height: 56,
+      paddingHorizontal: 16,
+      overflow: "hidden",
+      backgroundColor: themeColors.backgroundSecondaryColor,
+      borderColor: `${themeColors.textColor}26`,
+      borderTopWidth: StyleSheet.hairlineWidth,
+    },
+    listRowFirst: {
+      borderTopLeftRadius: 20,
+      borderTopRightRadius: 20,
+      borderTopWidth: 0,
+    },
+    listRowLast: {
+      borderBottomLeftRadius: 20,
+      borderBottomRightRadius: 20,
+    },
+    listRowText: {
+      color: themeColors.headerTextColor,
+      fontSize: 16,
     },
     buttonActionPressable: {
       display: "flex",

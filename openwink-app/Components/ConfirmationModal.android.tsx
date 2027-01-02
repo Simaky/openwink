@@ -1,21 +1,9 @@
-import { useEffect } from "react";
-import { Alert, Platform } from "react-native";
-import { Host, Text } from "@expo/ui";
+import { Text } from "@expo/ui";
 import { AlertDialog, TextButton } from "@expo/ui/jetpack-compose";
 
 import { useColorTheme } from "../hooks/useColorTheme";
-
-interface IConfirmationModalProps {
-  animationType?: "slide" | "none" | "fade" | undefined;
-  visible: boolean;
-  onRequestClose: () => void;
-  onConfirm: () => void;
-  header: string;
-  body: string;
-  confirmButton: string;
-  cancelButton: string;
-  disableConfirmation?: boolean;
-}
+import { IConfirmationModalProps } from "./ConfirmationModal.ios";
+import { ThemeHost } from "./ThemeHost";
 
 export function ConfirmationModal({
   visible,
@@ -28,26 +16,12 @@ export function ConfirmationModal({
   disableConfirmation,
 }: IConfirmationModalProps) {
 
-  const { colorTheme, themeName } = useColorTheme();
+  const { colorTheme } = useColorTheme();
 
-  // ios uses the system alert
-  useEffect(() => {
-    if (Platform.OS !== "ios" || !visible) return;
-
-    Alert.alert(header, body, [
-      { text: cancelButton, style: "cancel", onPress: onRequestClose },
-      ...(disableConfirmation ? [] : [{ text: confirmButton, style: "destructive" as const, onPress: onConfirm }]),
-    ]);
-  }, [visible]);
-
-  if (Platform.OS === "ios" || !visible) return null;
+  if (!visible) return null;
 
   return (
-    <Host
-      style={{ position: "absolute" }}
-      colorScheme={themeName === "crystalWhite" ? "light" : "dark"}
-      seedColor={colorTheme.buttonColor}
-    >
+    <ThemeHost style={{ position: "absolute" }}>
       <AlertDialog
         onDismissRequest={onRequestClose}
         colors={{
@@ -77,6 +51,6 @@ export function ConfirmationModal({
           </TextButton>
         </AlertDialog.DismissButton>
       </AlertDialog>
-    </Host>
+    </ThemeHost>
   )
 }
